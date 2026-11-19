@@ -1,0 +1,379 @@
+<!-- mockup
+feature: quiet-exposure
+screen: 07-settings
+level: L2
+platform: macos
+viewport: 1280x800
+states: default, dark
+status: review
+-->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickNihongo — 설정 (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .settings-side {
+    width: 198px; flex: 0 0 198px;
+    border-right: 1px solid var(--qn-line);
+    background: color-mix(in srgb, var(--qn-surface) 55%, var(--qn-bg));
+    padding: 14px 10px 12px;
+    display: flex; flex-direction: column;
+  }
+  .ss-brand { display: flex; align-items: center; gap: 8px; padding: 2px 8px 16px; }
+  .ss-brand .m { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--qn-accent); color: #fff; font-family: var(--qn-jp); font-size: 15px; font-weight: 700; }
+  .ss-brand b { font-size: 12px; }
+  .ss-nav { display: flex; flex-direction: column; gap: 2px; }
+  .ss-item { display: flex; align-items: center; gap: 9px; height: 31px; padding: 0 9px; border-radius: 7px; color: var(--qn-muted); font-size: 12px; font-weight: 500; text-decoration: none; }
+  .ss-item svg { opacity: .8; }
+  .ss-item:hover { background: var(--qn-surface2); color: var(--qn-text); }
+  .ss-item.active { background: var(--qn-surface); color: var(--qn-text); box-shadow: var(--qn-shadow-card); font-weight: 600; }
+  .ss-head { padding: 18px 9px 5px; font-size: 8.5px; font-weight: 700; letter-spacing: .12em; color: var(--qn-faint); text-transform: uppercase; }
+  .ss-foot { margin-top: auto; padding: 0 9px; font-size: 8.5px; line-height: 13px; color: var(--qn-faint); }
+
+  .settings-main { flex: 1; min-width: 0; display: flex; }
+  .form-scroll { flex: 1; min-width: 0; overflow: auto; padding: 24px 34px 34px; scrollbar-width: thin; scrollbar-color: var(--qn-line-strong) transparent; }
+  .form-scroll::-webkit-scrollbar { width: 9px; }
+  .form-scroll::-webkit-scrollbar-thumb { background: var(--qn-line-strong); border-radius: 999px; border: 3px solid var(--qn-bg); }
+  .form { max-width: 620px; }
+  .form h1 { margin: 0; font-size: 23px; line-height: 29px; letter-spacing: -0.02em; }
+  .form .sub { margin-top: 3px; font-size: 11px; color: var(--qn-muted); }
+  .cat-strip { display: flex; align-items: center; gap: 5px; margin-top: 12px; padding: 7px 9px; border: 1px solid var(--qn-line); border-radius: 10px; background: var(--qn-surface); }
+  .cs-label { font-size: 8.5px; color: var(--qn-faint); font-weight: 700; letter-spacing: .08em; margin: 0 3px 0 1px; white-space: nowrap; }
+  .cs-chip { height: 22px; padding: 0 8px; border-radius: 999px; background: var(--qn-accent-soft); color: var(--qn-accent); font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; }
+  .cs-edit { margin-left: auto; font-size: 9.5px; color: var(--qn-muted); text-decoration: none; }
+  .cs-edit:hover { color: var(--qn-accent); }
+
+  .group { margin-top: 22px; }
+  .group-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .group-head h2 { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; }
+  .group-head .hint { font-size: 9.5px; color: var(--qn-faint); }
+  .card { border: 1px solid var(--qn-line); border-radius: 12px; background: var(--qn-surface); box-shadow: var(--qn-shadow-card); padding: 3px 14px; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--qn-line); }
+  .row:last-child { border-bottom: none; }
+  .row .label { flex: 1; min-width: 0; }
+  .row .label b { display: block; font-size: 11.5px; font-weight: 600; }
+  .row .label span { display: block; margin-top: 2px; font-size: 9.5px; line-height: 14px; color: var(--qn-muted); }
+  .row .ctl { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; }
+
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--qn-surface2); gap: 2px; }
+  .seg button { height: 24px; padding: 0 9px; border: none; border-radius: 6px; background: transparent; color: var(--qn-muted); font-size: 10.5px; font-weight: 600; }
+  .seg button:hover { color: var(--qn-text); }
+  .seg button.on { background: var(--qn-surface); color: var(--qn-text); box-shadow: 0 1px 2px rgba(27,34,48,0.1); }
+
+  .tgl { width: 34px; height: 20px; border-radius: 999px; background: var(--qn-surface3); border: none; position: relative; flex: 0 0 34px; }
+  .tgl i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.18); transition: left 150ms ease; }
+  .tgl.on { background: var(--qn-jade); }
+  .tgl.on i { left: 16px; }
+
+  .select { height: 28px; padding: 0 26px 0 9px; border-radius: 7px; border: 1px solid var(--qn-line); background: var(--qn-surface); color: var(--qn-text); font-size: 10.5px; appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--qn-muted) 50%), linear-gradient(135deg, var(--qn-muted) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 12px, calc(100% - 8px) 12px;
+    background-size: 4px 4px, 4px 4px;
+    background-repeat: no-repeat;
+  }
+  .time { height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--qn-line); background: var(--qn-surface); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .dash { color: var(--qn-faint); font-size: 10px; }
+
+  .mini-tri { display: flex; align-items: center; gap: 10px; padding: 10px 0 11px; }
+  .mini-tri .jp { font-family: var(--qn-jp); font-size: 15px; font-weight: 600; }
+  .mini-tri .pr { font-size: 10.5px; color: var(--qn-jade); font-weight: 600; }
+  .mini-tri .me { font-size: 10.5px; color: var(--qn-muted); }
+  .mini-tri .arrow { color: var(--qn-line-strong); }
+
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 13px; }
+  .cat {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 28px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--qn-line);
+    background: var(--qn-surface); color: var(--qn-muted);
+    font-size: 11px; font-weight: 600;
+  }
+  .cat .box { width: 13px; height: 13px; border-radius: 4px; border: 1px solid var(--qn-line-strong); display: grid; place-items: center; color: transparent; font-size: 8px; }
+  .cat.on { border-color: color-mix(in srgb, var(--qn-accent) 34%, var(--qn-line)); background: var(--qn-accent-soft); color: var(--qn-accent); }
+  .cat.on .box { background: var(--qn-accent); border-color: var(--qn-accent); color: #fff; }
+  .cat-add { border-style: dashed; color: var(--qn-faint); background: transparent; }
+
+  .note { display: flex; gap: 8px; margin-top: 9px; padding: 9px 11px; border-radius: 9px; background: var(--qn-surface2); font-size: 9.5px; line-height: 15px; color: var(--qn-muted); }
+  .note b { color: var(--qn-text-soft); }
+  .note .dot { flex: 0 0 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--qn-jade); margin-top: 5px; }
+
+  .preview {
+    width: 318px; flex: 0 0 318px;
+    border-left: 1px solid var(--qn-line);
+    padding: 24px 20px;
+    background: color-mix(in srgb, var(--qn-surface) 38%, var(--qn-bg));
+  }
+  .pv-label { font-size: 8.5px; font-weight: 700; letter-spacing: .12em; color: var(--qn-faint); text-transform: uppercase; }
+  .pv-card {
+    margin-top: 9px;
+    border-radius: 16px;
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    box-shadow: var(--qn-shadow-card);
+    padding: 13px 14px 11px;
+  }
+  .pv-head { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--qn-muted); font-weight: 600; }
+  .pv-head .m { width: 18px; height: 18px; border-radius: 5px; background: var(--qn-accent); color: #fff; display: grid; place-items: center; font-family: var(--qn-jp); font-size: 10px; font-weight: 700; }
+  .pv-head .x { margin-left: auto; color: var(--qn-faint); }
+  .pv-tri { margin-top: 9px; display: flex; flex-direction: column; gap: 1px; }
+  .pv-jp { font-family: var(--qn-jp); font-size: 17px; line-height: 1.7; font-weight: 600; }
+  .pv-pr { font-size: 10.5px; line-height: 15px; color: var(--qn-jade); font-weight: 600; }
+  .pv-me { font-size: 10.5px; line-height: 15px; color: var(--qn-muted); }
+  .pv-foot { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+  .pv-foot .av { width: 16px; height: 16px; border-radius: 50%; background: var(--qn-surface2); border: 1px solid var(--qn-line); display: grid; place-items: center; font-family: var(--qn-jp); font-size: 8px; color: var(--qn-muted); }
+  .pv-foot .meta { font-size: 8.5px; color: var(--qn-faint); }
+  .pv-foot .play { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--qn-accent); color: #fff; display: grid; place-items: center; }
+  .pv-foot .play svg { width: 7px; height: 8px; }
+  .pv-foot .open { height: 22px; padding: 0 7px; border-radius: 6px; background: var(--qn-accent); color: #fff; border: none; font-size: 8.5px; font-weight: 700; }
+  .pv-bar { height: 3px; border-radius: 999px; background: var(--qn-surface3); margin-top: 9px; overflow: hidden; }
+  .pv-bar i { display: block; width: 62%; height: 100%; background: var(--qn-accent); border-radius: 999px; }
+  .pv-sum { margin-top: 8px; font-size: 9px; color: var(--qn-faint); text-align: center; }
+  .pv-sep { height: 1px; background: var(--qn-line); margin: 16px 0 14px; }
+  .pv-small { font-size: 9px; line-height: 14px; color: var(--qn-muted); }
+  .pv-small b { color: var(--qn-text-soft); }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="titlebar-title" data-en="Settings" data-ko="설정">설정</div>
+    <div class="titlebar-spacer"></div>
+    <span class="pill" style="height:22px;font-size:9px;">v0.3 mockup</span>
+  </div>
+
+  <div class="window-body">
+    <aside class="settings-side">
+      <div class="ss-brand"><div class="m">あ</div><b>QuickNihongo</b></div>
+      <nav class="ss-nav">
+        <a class="ss-item" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 1.5"/></svg><span>일반</span></a>
+        <a class="ss-item active" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 15l2-9h12l2 9M4 15h16v4H4z"/></svg><span>노출</span></a>
+        <a class="ss-item" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>카테고리</span></a>
+        <a class="ss-item" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg><span>읽기</span></a>
+        <a class="ss-item" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span>수집</span></a>
+      </nav>
+      <div class="ss-head">소스</div>
+      <a class="ss-item" href="#"><span style="width:5px;height:5px;border-radius:50%;background:var(--qn-accent);"></span><span>note.com</span></a>
+      <div class="ss-foot">본문은 개인 열람용으로만<br>캐시합니다.</div>
+    </aside>
+
+    <div class="settings-main">
+      <div class="form-scroll">
+        <div class="form">
+          <h1 data-en="Exposure" data-ko="노출">노출</h1>
+          <div class="sub" data-en="How often, and how quietly." data-ko="얼마나 자주, 얼마나 조용히 보여줄지 정해요.">얼마나 자주, 얼마나 조용히 보여줄지 정해요.</div>
+          <div class="cat-strip">
+            <span class="cs-label">모으는 중</span>
+            <span class="cs-chip">여행</span>
+            <span class="cs-chip">일상</span>
+            <span class="cs-chip">음식</span>
+            <span class="cs-chip">IT·일</span>
+            <a class="cs-edit" href="#">편집 →</a>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><h2>리듬</h2><span class="hint">가장 중요한 설정</span></div>
+            <div class="card">
+              <div class="row">
+                <div class="label"><b>노출 간격</b><span>새 글이 있을 때만, 이 간격으로 한 번씩</span></div>
+                <div class="ctl">
+                  <div class="seg">
+                    <button>15분</button><button class="on">30분</button><button>1시간</button><button>2시간</button>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="label"><b>유지 시간</b><span>이 시간이 지나면 슬라이드로 사라져요</span></div>
+                <div class="ctl">
+                  <div class="seg"><button>8초</button><button class="on">12초</button><button>20초</button></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="label"><b>화면 위치</b><span>포커스를 빼앗지 않는 패널로 띄워요</span></div>
+                <div class="ctl">
+                  <select class="select"><option>우측 상단</option><option>우측 하단</option><option>좌측 상단</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="note"><span class="dot"></span><span><b>다음 소식은 18분 후</b>예요. 새 글이 없으면 아무것도 띄우지 않아요.</span></div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><h2>3줄 표시</h2><span class="hint">일본어 · 발음 · 뜻</span></div>
+            <div class="card">
+              <div class="row">
+                <div class="label"><b>후리가나</b><span>한자 위에 히라가나 읽기를 작게</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>한국어 발음</b><span>쿄-토데, 히토리타비처럼 한글로 읽는 법</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>뜻</b><span>자연스러운 한국어로 한 줄</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="mini-tri">
+                <span class="jp">京都で、ひとり旅</span><span class="arrow">/</span>
+                <span class="pr">쿄-토데, 히토리타비</span><span class="arrow">/</span>
+                <span class="me">교토에서, 혼자 여행</span>
+              </div>
+            </div>
+            <div class="note"><span class="dot"></span><span>발음은 기계 번역이 아니라 <b>가나 → 한글 대응표</b>로 만들어요. 장음은 <b>-</b>, 촉음은 받침으로 표기합니다.</span></div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><h2>읽어주기</h2></div>
+            <div class="card">
+              <div class="row">
+                <div class="label"><b>나타날 때 자동으로 1회</b><span>조용한 시간·집중 모드에서는 자동으로 꺼요</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>목소리</b><span>시스템의 일본어 음성</span></div>
+                <div class="ctl"><select class="select"><option>Kyoko (기본)</option><option>Otoya</option><option>O-ren</option></select></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>속도</b><span>처음에는 조금 느리게</span></div>
+                <div class="ctl"><div class="seg"><button class="on">0.7×</button><button>0.85×</button><button>1.0×</button></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><h2>조용한 시간</h2><span class="hint">방해하지 않는 게 기본</span></div>
+            <div class="card">
+              <div class="row">
+                <div class="label"><b>조용한 시간</b><span>이 시간에는 플로팅을 띄우지 않아요</span></div>
+                <div class="ctl">
+                  <input class="time" value="22:00"> <span class="dash">–</span> <input class="time" value="08:00">
+                  <button class="tgl on"><i></i></button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="label"><b>집중 모드</b><span>집중 모드가 켜져 있으면 건너뛰기</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>전체 화면 앱</b><span>전체 화면 위에는 띄우지 않기</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>배터리 절약 모드</b><span>배터리가 부족하면 노출을 쉬어요</span></div>
+                <div class="ctl"><button class="tgl"><i></i></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><h2>카테고리</h2><span class="hint">이 주제의 글만 모아요</span></div>
+            <div class="card">
+              <div class="cats">
+                <button class="cat on"><span class="box">✓</span>여행</button>
+                <button class="cat on"><span class="box">✓</span>일상</button>
+                <button class="cat on"><span class="box">✓</span>음식</button>
+                <button class="cat"><span class="box">✓</span>에세이</button>
+                <button class="cat"><span class="box">✓</span>만화·창작</button>
+                <button class="cat on"><span class="box">✓</span>IT·일</button>
+                <button class="cat cat-add">+ 직접 추가</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-head"><h2>수집</h2></div>
+            <div class="card">
+              <div class="row">
+                <div class="label"><b>새 글 확인</b><span>제목과 본문을 저장해 오프라인에서도 읽어요</span></div>
+                <div class="ctl"><select class="select"><option>30분마다</option><option>1시간마다</option><option>6시간마다</option></select></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>Wi-Fi에서만 본문 받기</b><span>셀룰러에서는 제목만 먼저</span></div>
+                <div class="ctl"><button class="tgl on"><i></i></button></div>
+              </div>
+              <div class="row">
+                <div class="label"><b>보관 한도</b><span>오래된 글부터 자동 정리</span></div>
+                <div class="ctl"><select class="select"><option>500MB</option><option>1GB</option><option>2GB</option></select></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height: 10px;"></div>
+        </div>
+      </div>
+
+      <aside class="preview">
+        <div class="pv-label">미리보기</div>
+        <div class="pv-card">
+          <div class="pv-head"><span class="m">あ</span><span>새 글 · 여행</span><span class="x">✕</span></div>
+          <div class="pv-tri">
+            <span class="pv-jp"><ruby>京都<rt>きょうと</rt></ruby>で、<ruby>ひとり旅<rt>ひとりたび</rt></ruby></span>
+            <span class="pv-pr">쿄-토데, 히토리타비</span>
+            <span class="pv-me">교토에서, 혼자 여행</span>
+          </div>
+          <div class="pv-foot">
+            <span class="av">は</span><span class="meta">はるか · 4분</span>
+            <span class="play"><svg viewBox="0 0 12 14" fill="currentColor"><path d="M1.5 1.2c0-.7.8-1.1 1.4-.7l7.4 5.1c.5.4.5 1.1 0 1.5L2.9 12.2c-.6.4-1.4 0-1.4-.7V1.2z"/></svg></span>
+            <button class="open">열기</button>
+          </div>
+          <div class="pv-bar"><i></i></div>
+        </div>
+        <div class="pv-sum">30분마다 · 12초 동안 · 자동 1회</div>
+
+        <div class="pv-sep"></div>
+        <div class="pv-label">지금 상태</div>
+        <div class="pv-small" style="margin-top:7px;">
+          <b>조용히 노출 중</b><br>
+          오늘 3개 보여줬어요 · 2개 열어봤어요<br>
+          다음 소식 18분 후<br>
+          조용한 시간 22:00–08:00
+        </div>
+
+        <div class="pv-sep"></div>
+        <div class="pv-label">이렇게 보여요</div>
+        <div class="pv-small" style="margin-top:7px;">
+          일본어 → 발음 → 뜻, 항상 3줄.<br>
+          점수·스트릭·알림 없이 조용히.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="mockbar">
+    <b>07 settings</b>
+    <span class="sep"></span>
+    <a href="index.html">index</a>
+    <a href="06-floating.html">floating</a>
+    <a href="05-menubar.html">menubar</a>
+    <a href="02-feed.html">feed</a>
+    <a href="03-reader.html">reader</a>
+    <a href="07-settings.html">settings</a>
+    <span class="sep"></span>
+    <a href="?theme=dark">dark</a>
+    <a href="?clean=1">clean</a>
+  </div>
+</div>
+<script src="mock.js"></script>
+<script>
+  (function () {
+    document.querySelectorAll(".tgl").forEach(function (b) {
+      b.addEventListener("click", function () { b.classList.toggle("on"); });
+    });
+    document.querySelectorAll(".seg").forEach(function (g) {
+      g.addEventListener("click", function (e) {
+        if (e.target.tagName !== "BUTTON") return;
+        g.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+        e.target.classList.add("on");
+      });
+    });
+    document.querySelectorAll(".cat").forEach(function (c) {
+      if (c.classList.contains("cat-add")) return;
+      c.addEventListener("click", function () { c.classList.toggle("on"); });
+    });
+  })();
+</script>
+</body>
+</html>

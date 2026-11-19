@@ -113,7 +113,7 @@ status: review
     line-height: 1.1;
     transition: transform 110ms ease, border-color 110ms ease, background 110ms ease;
   }
-  .kana span { font-family: var(--qn-mono); font-size: 7px; letter-spacing: .02em; opacity: .75; }
+  .kana span { font-family: var(--qn-font); font-size: 8.5px; font-weight: 600; letter-spacing: -0.01em; opacity: .8; }
   .kana.known {
     background: var(--qn-jade-soft);
     border-color: color-mix(in srgb, var(--qn-jade) 26%, var(--qn-line));
@@ -200,7 +200,7 @@ status: review
   }
   .detail-glyph.dim { color: var(--qn-faint); }
   .detail-title { display: flex; align-items: baseline; gap: 7px; margin-top: 8px; }
-  .detail-title b { font-family: var(--qn-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--qn-accent); font-weight: 700; text-transform: uppercase; }
+  .detail-title b { font-family: var(--qn-font); font-size: 13px; letter-spacing: -0.01em; color: var(--qn-jade); font-weight: 700; }
   .detail-title span { font-family: var(--qn-jp); font-size: 12px; color: var(--qn-muted); }
   .detail-meaning { margin: 4px 0 0; font-size: 11.5px; color: var(--qn-text-soft); }
   .ex-list { display: flex; flex-direction: column; gap: 1px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--qn-line); }
@@ -218,9 +218,6 @@ status: review
   .detail-play { width: 100%; height: 32px; margin-top: 9px; font-size: 11.5px; }
   .detail-note { margin: 7px 0 0; font-size: 9px; line-height: 13px; color: var(--qn-faint); text-align: center; }
 
-  @media (max-height: 900px) {
-    .window { height: calc(100vh - 32px); }
-  }
 </style>
 </head>
 <body>
@@ -239,7 +236,7 @@ status: review
         <div class="brand-mark">あ</div>
         <div>
           <div class="brand-name">QuickNihongo</div>
-          <div class="brand-sub" data-en="read · listen · collect" data-ko="읽고 · 듣고 · 모으기">읽고 · 듣고 · 모으기</div>
+          <div class="brand-sub" data-en="quiet exposure · 3 lines" data-ko="조용한 노출 · 3줄 읽기">조용한 노출 · 3줄 읽기</div>
         </div>
       </div>
 
@@ -295,8 +292,8 @@ status: review
       <div class="col-scroll">
         <div class="empty-banner" id="emptyBanner">
           <span class="spark">✦</span>
-          <span><b data-en="Your first sentence is in." data-ko="첫 문장을 읽었어요.">첫 문장을 읽었어요.</b>
-            <span data-en=" 9 characters are waiting below." data-ko=" 9글자가 아래에서 기다리고 있어요."> 9글자가 아래에서 기다리고 있어요.</span></span>
+          <span><b data-en="Your first character is in." data-ko="첫 글자를 만났어요.">첫 글자를 만났어요.</b>
+            <span data-en=" 9 characters are waiting below. They're recorded when you listen or tap a word." data-ko=" 9글자가 아래에서 기다리고 있어요. 재생하거나 단어를 누르면 자동으로 쌓여요."> 9글자가 아래에서 기다리고 있어요. 재생하거나 단어를 누르면 자동으로 쌓여요.</span></span>
           <a class="btn" href="03-reader.html" data-en="Read one more" data-ko="한 문장 더">한 문장 더</a>
         </div>
 
@@ -348,64 +345,64 @@ status: review
             </div>
             <div class="kana-wrap">
               <div class="kana-grid" id="kanaGrid">
-                <button class="kana known" data-kana="あ" data-romaji="a">あ<span>a</span></button>
-                <button class="kana known" data-kana="か" data-romaji="ka">か<span>ka</span></button>
-                <button class="kana known" data-kana="さ" data-romaji="sa">さ<span>sa</span></button>
-                <button class="kana known" data-kana="た" data-romaji="ta">た<span>ta</span></button>
-                <button class="kana" data-kana="な" data-romaji="na">な<span>na</span></button>
-                <button class="kana known" data-kana="は" data-romaji="ha">は<span>ha</span></button>
-                <button class="kana" data-kana="ま" data-romaji="ma">ま<span>ma</span></button>
-                <button class="kana" data-kana="や" data-romaji="ya">や<span>ya</span></button>
-                <button class="kana" data-kana="ら" data-romaji="ra">ら<span>ra</span></button>
-                <button class="kana" data-kana="わ" data-romaji="wa">わ<span>wa</span></button>
-                <button class="kana" data-kana="ん" data-romaji="n">ん<span>n</span></button>
+                <button class="kana known" data-kana="あ" data-romaji="a">あ<span>아</span></button>
+                <button class="kana known" data-kana="か" data-romaji="ka">か<span>카</span></button>
+                <button class="kana known" data-kana="さ" data-romaji="sa">さ<span>사</span></button>
+                <button class="kana known" data-kana="た" data-romaji="ta">た<span>타</span></button>
+                <button class="kana" data-kana="な" data-romaji="na">な<span>나</span></button>
+                <button class="kana known" data-kana="は" data-romaji="ha">は<span>하</span></button>
+                <button class="kana" data-kana="ま" data-romaji="ma">ま<span>마</span></button>
+                <button class="kana" data-kana="や" data-romaji="ya">や<span>야</span></button>
+                <button class="kana" data-kana="ら" data-romaji="ra">ら<span>라</span></button>
+                <button class="kana" data-kana="わ" data-romaji="wa">わ<span>와</span></button>
+                <button class="kana" data-kana="ん" data-romaji="n">ん<span>응</span></button>
 
-                <button class="kana known" data-kana="い" data-romaji="i">い<span>i</span></button>
-                <button class="kana known selected" data-kana="き" data-romaji="ki">き<span>ki</span></button>
-                <button class="kana known" data-kana="し" data-romaji="shi">し<span>shi</span></button>
-                <button class="kana" data-kana="ち" data-romaji="chi">ち<span>chi</span></button>
-                <button class="kana" data-kana="に" data-romaji="ni">に<span>ni</span></button>
-                <button class="kana" data-kana="ひ" data-romaji="hi">ひ<span>hi</span></button>
-                <button class="kana" data-kana="み" data-romaji="mi">み<span>mi</span></button>
+                <button class="kana known" data-kana="い" data-romaji="i">い<span>이</span></button>
+                <button class="kana known selected" data-kana="き" data-romaji="ki">き<span>키</span></button>
+                <button class="kana known" data-kana="し" data-romaji="shi">し<span>시</span></button>
+                <button class="kana" data-kana="ち" data-romaji="chi">ち<span>치</span></button>
+                <button class="kana" data-kana="に" data-romaji="ni">に<span>니</span></button>
+                <button class="kana" data-kana="ひ" data-romaji="hi">ひ<span>히</span></button>
+                <button class="kana" data-kana="み" data-romaji="mi">み<span>미</span></button>
                 <span class="kana empty"></span>
-                <button class="kana" data-kana="り" data-romaji="ri">り<span>ri</span></button>
-                <span class="kana empty"></span>
-                <span class="kana empty"></span>
-
-                <button class="kana known" data-kana="う" data-romaji="u">う<span>u</span></button>
-                <button class="kana known" data-kana="く" data-romaji="ku">く<span>ku</span></button>
-                <button class="kana known" data-kana="す" data-romaji="su">す<span>su</span></button>
-                <button class="kana" data-kana="つ" data-romaji="tsu">つ<span>tsu</span></button>
-                <button class="kana" data-kana="ぬ" data-romaji="nu">ぬ<span>nu</span></button>
-                <button class="kana" data-kana="ふ" data-romaji="fu">ふ<span>fu</span></button>
-                <button class="kana" data-kana="む" data-romaji="mu">む<span>mu</span></button>
-                <button class="kana" data-kana="ゆ" data-romaji="yu">ゆ<span>yu</span></button>
-                <button class="kana" data-kana="る" data-romaji="ru">る<span>ru</span></button>
+                <button class="kana" data-kana="り" data-romaji="ri">り<span>리</span></button>
                 <span class="kana empty"></span>
                 <span class="kana empty"></span>
 
-                <button class="kana known" data-kana="え" data-romaji="e">え<span>e</span></button>
-                <button class="kana known" data-kana="け" data-romaji="ke">け<span>ke</span></button>
-                <button class="kana known" data-kana="せ" data-romaji="se">せ<span>se</span></button>
-                <button class="kana" data-kana="て" data-romaji="te">て<span>te</span></button>
-                <button class="kana" data-kana="ね" data-romaji="ne">ね<span>ne</span></button>
-                <button class="kana" data-kana="へ" data-romaji="he">へ<span>he</span></button>
-                <button class="kana" data-kana="め" data-romaji="me">め<span>me</span></button>
-                <span class="kana empty"></span>
-                <button class="kana" data-kana="れ" data-romaji="re">れ<span>re</span></button>
+                <button class="kana known" data-kana="う" data-romaji="u">う<span>우</span></button>
+                <button class="kana known" data-kana="く" data-romaji="ku">く<span>쿠</span></button>
+                <button class="kana known" data-kana="す" data-romaji="su">す<span>스</span></button>
+                <button class="kana" data-kana="つ" data-romaji="tsu">つ<span>츠</span></button>
+                <button class="kana" data-kana="ぬ" data-romaji="nu">ぬ<span>누</span></button>
+                <button class="kana" data-kana="ふ" data-romaji="fu">ふ<span>후</span></button>
+                <button class="kana" data-kana="む" data-romaji="mu">む<span>무</span></button>
+                <button class="kana" data-kana="ゆ" data-romaji="yu">ゆ<span>유</span></button>
+                <button class="kana" data-kana="る" data-romaji="ru">る<span>루</span></button>
                 <span class="kana empty"></span>
                 <span class="kana empty"></span>
 
-                <button class="kana known" data-kana="お" data-romaji="o">お<span>o</span></button>
-                <button class="kana known" data-kana="こ" data-romaji="ko">こ<span>ko</span></button>
-                <button class="kana known" data-kana="そ" data-romaji="so">そ<span>so</span></button>
-                <button class="kana known" data-kana="と" data-romaji="to">と<span>to</span></button>
-                <button class="kana" data-kana="の" data-romaji="no">の<span>no</span></button>
-                <button class="kana" data-kana="ほ" data-romaji="ho">ほ<span>ho</span></button>
-                <button class="kana" data-kana="も" data-romaji="mo">も<span>mo</span></button>
-                <button class="kana" data-kana="よ" data-romaji="yo">よ<span>yo</span></button>
-                <button class="kana" data-kana="ろ" data-romaji="ro">ろ<span>ro</span></button>
-                <button class="kana" data-kana="を" data-romaji="wo">を<span>wo</span></button>
+                <button class="kana known" data-kana="え" data-romaji="e">え<span>에</span></button>
+                <button class="kana known" data-kana="け" data-romaji="ke">け<span>케</span></button>
+                <button class="kana known" data-kana="せ" data-romaji="se">せ<span>세</span></button>
+                <button class="kana" data-kana="て" data-romaji="te">て<span>테</span></button>
+                <button class="kana" data-kana="ね" data-romaji="ne">ね<span>네</span></button>
+                <button class="kana" data-kana="へ" data-romaji="he">へ<span>헤</span></button>
+                <button class="kana" data-kana="め" data-romaji="me">め<span>메</span></button>
+                <span class="kana empty"></span>
+                <button class="kana" data-kana="れ" data-romaji="re">れ<span>레</span></button>
+                <span class="kana empty"></span>
+                <span class="kana empty"></span>
+
+                <button class="kana known" data-kana="お" data-romaji="o">お<span>오</span></button>
+                <button class="kana known" data-kana="こ" data-romaji="ko">こ<span>코</span></button>
+                <button class="kana known" data-kana="そ" data-romaji="so">そ<span>소</span></button>
+                <button class="kana known" data-kana="と" data-romaji="to">と<span>토</span></button>
+                <button class="kana" data-kana="の" data-romaji="no">の<span>노</span></button>
+                <button class="kana" data-kana="ほ" data-romaji="ho">ほ<span>호</span></button>
+                <button class="kana" data-kana="も" data-romaji="mo">も<span>모</span></button>
+                <button class="kana" data-kana="よ" data-romaji="yo">よ<span>요</span></button>
+                <button class="kana" data-kana="ろ" data-romaji="ro">ろ<span>로</span></button>
+                <button class="kana" data-kana="を" data-romaji="wo">を<span>오</span></button>
                 <span class="kana empty"></span>
               </div>
 
@@ -444,7 +441,7 @@ status: review
             </div>
             <div class="detail-glyph" id="detailGlyph">き</div>
             <div class="detail-title">
-              <b id="detailRomaji">ki</b>
+              <b id="detailRomaji">키</b>
               <span id="detailReading">き</span>
             </div>
             <p class="detail-meaning" id="detailMeaning" style="display:none"></p>
@@ -556,18 +553,26 @@ status: review
     "な": [["夏","なつ","여름","summer"],["名前","なまえ","이름","name"]]
   };
 
+  const KO_KANA = {
+    "あ":"아","か":"카","さ":"사","た":"타","な":"나","は":"하","ま":"마","や":"야","ら":"라","わ":"와","ん":"응",
+    "い":"이","き":"키","し":"시","ち":"치","に":"니","ひ":"히","み":"미","り":"리",
+    "う":"우","く":"쿠","す":"스","つ":"츠","ぬ":"누","ふ":"후","む":"무","ゆ":"유","る":"루",
+    "え":"에","け":"케","せ":"세","て":"테","ね":"네","へ":"헤","め":"메","れ":"레",
+    "お":"오","こ":"코","そ":"소","と":"토","の":"노","ほ":"호","も":"모","よ":"요","ろ":"로","を":"오"
+  };
+
   const kanjiData = {
-    "京": { read: "きょう", romaji: "kyō", ko: "수도", en: "capital",
+    "京": { read: "きょう", koRead: "쿄-", ko: "수도", en: "capital",
       ex: [["京都","きょうと","교토","Kyoto"],["東京","とうきょう","도쿄","Tokyo"]] },
-    "都": { read: "と", romaji: "to", ko: "도시", en: "city",
+    "都": { read: "と", koRead: "토", ko: "도시", en: "city",
       ex: [["京都","きょうと","교토","Kyoto"],["都会","とかい","도시","city"]] },
-    "朝": { read: "あさ", romaji: "asa", ko: "아침", en: "morning", isNew: true,
+    "朝": { read: "あさ", koRead: "아사", ko: "아침", en: "morning", isNew: true,
       ex: [["朝ごはん","あさごはん","아침밥","breakfast"],["毎朝","まいあさ","매일 아침","every morning"]] },
-    "静": { read: "しず", romaji: "shizu", ko: "조용함", en: "quiet", isNew: true,
+    "静": { read: "しず", koRead: "시즈", ko: "조용함", en: "quiet", isNew: true,
       ex: [["静か","しずか","조용함","quiet"],["静けさ","しずけさ","고요함","stillness"]] },
-    "旅": { read: "たび", romaji: "tabi", ko: "여행", en: "travel",
+    "旅": { read: "たび", koRead: "타비", ko: "여행", en: "travel",
       ex: [["旅行","りょこう","여행","travel"],["一人旅","ひとりたび","혼자 여행","solo trip"]] },
-    "食": { read: "たべる", romaji: "taberu", ko: "먹다", en: "eat",
+    "食": { read: "たべる", koRead: "타베루", ko: "먹다", en: "eat",
       ex: [["食べる","たべる","먹다","to eat"],["食べ物","たべもの","음식","food"]] }
   };
 
@@ -611,7 +616,7 @@ status: review
     cell.classList.add("selected");
     detail.glyph.textContent = ch;
     detail.glyph.classList.toggle("dim", !known);
-    detail.romaji.textContent = cell.dataset.romaji;
+    detail.romaji.textContent = KO_KANA[ch] || ch;
     detail.reading.textContent = ch;
     detail.meaning.style.display = "none";
     detail.source.textContent = known ? "京都で、ひとり旅" : "—";
@@ -644,7 +649,7 @@ status: review
     chip.classList.add("selected");
     detail.glyph.textContent = ch;
     detail.glyph.classList.remove("dim");
-    detail.romaji.textContent = data.romaji;
+    detail.romaji.textContent = data.koRead;
     detail.reading.textContent = data.read;
     detail.meaning.style.display = "block";
     detail.meaning.textContent = i18n(data.ko, data.en);

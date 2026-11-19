@@ -4,7 +4,7 @@ screen: 01-onboarding
 level: L2
 platform: macos
 viewport: 1280x800
-states: default, none-selected, custom-source
+states: default, none-selected, custom-source, rhythm
 status: review
 -->
 <!DOCTYPE html>
@@ -89,6 +89,8 @@ status: review
     line-height: 38px;
     color: #F7F5F1;
   }
+  .sample .s-pr { margin-top: 2px; font-family: var(--qn-font); font-size: 12px; line-height: 18px; color: #6FD3BC; font-weight: 600; }
+  .sample .s-me { margin-top: 0; font-family: var(--qn-font); font-size: 12px; line-height: 18px; color: rgba(244,242,238,0.62); }
   .sample rt { color: rgba(244,242,238,0.55); font-size: 10px; }
   .sample .foot {
     display: flex; align-items: center; gap: 8px; margin-top: 14px;
@@ -110,8 +112,71 @@ status: review
   .steps .bar { width: 34px; height: 2px; border-radius: 2px; background: var(--qn-line); }
   .steps .bar.on { background: var(--qn-accent); }
 
-  .setup h2 { margin: 18px 0 0; font-size: 28px; line-height: 34px; letter-spacing: -0.03em; }
+  .setup h2 { margin: 16px 0 0; font-size: 28px; line-height: 34px; letter-spacing: -0.03em; }
   .setup .sub { margin: 6px 0 0; color: var(--qn-muted); font-size: 13px; line-height: 21px; max-width: 540px; }
+
+  /* step 02 — exposure rhythm */
+  .steps .s { color: var(--qn-faint); }
+  .steps .s.on { color: var(--qn-accent); font-weight: 700; }
+  #stepRhythm[hidden] { display: none; }
+  .step-panel[hidden] { display: none; }
+  .step-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  .rhythm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .rhythm-card { border: 1px solid var(--qn-line); background: var(--qn-surface); border-radius: 12px; padding: 10px 12px 9px; box-shadow: var(--qn-shadow-card); }
+  .rc-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--qn-faint); }
+  .rc-value { margin-top: 4px; display: flex; align-items: baseline; gap: 5px; }
+  .rc-value b { font-size: 21px; letter-spacing: -.02em; }
+  .rc-value span { font-size: 10px; color: var(--qn-muted); }
+  .rc-seg { display: flex; gap: 3px; margin-top: 9px; padding: 2px; border-radius: 8px; background: var(--qn-surface2); }
+  .rc-seg button { flex: 1; height: 24px; border: none; border-radius: 6px; background: transparent; color: var(--qn-muted); font-size: 10px; font-weight: 600; }
+  .rc-seg button:hover { color: var(--qn-text); }
+  .rc-seg button.on { background: var(--qn-surface); color: var(--qn-text); box-shadow: 0 1px 2px rgba(27,34,48,.1); }
+  .rc-note { margin-top: 8px; font-size: 9.5px; color: var(--qn-faint); }
+
+  .opt-row { display: flex; align-items: center; gap: 12px; padding: 7px 2px; border-bottom: 1px solid var(--qn-line); }
+  .opt-row:last-of-type { border-bottom: none; }
+  .opt-row .ol { flex: 1; min-width: 0; }
+  .opt-row .ol b { display: block; font-size: 11.5px; font-weight: 600; }
+  .opt-row .ol span { display: block; margin-top: 2px; font-size: 9.5px; line-height: 14px; color: var(--qn-muted); }
+  .tgl { width: 34px; height: 20px; border-radius: 999px; background: var(--qn-surface3); border: none; position: relative; flex: 0 0 34px; }
+  .tgl i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); transition: left 150ms ease; }
+  .tgl.on { background: var(--qn-jade); }
+  .tgl.on i { left: 16px; }
+  .opt-select { height: 27px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--qn-line); background: var(--qn-surface); color: var(--qn-text); font-size: 10.5px; }
+
+  .float-stage {
+    position: relative; margin-top: 8px; border-radius: 13px; overflow: hidden;
+    padding: 14px 16px 15px; flex: 0 0 196px;
+    background:
+      radial-gradient(420px 220px at 12% 10%, #2b3b5c 0%, transparent 62%),
+      radial-gradient(360px 260px at 88% 96%, #1d5654 0%, transparent 60%),
+      linear-gradient(158deg, #121a2b 0%, #0a101c 100%);
+    border: 1px solid var(--qn-line);
+  }
+  .fs-bar { display: flex; align-items: center; gap: 9px; font-size: 8.5px; color: rgba(255,255,255,.45); }
+  .fs-bar .dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.3); }
+  .fs-bar .sp { margin-left: auto; }
+  .fs-card {
+    position: absolute; right: 16px; top: 30px; width: 306px;
+    border-radius: 14px; background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    box-shadow: 0 20px 46px rgba(0,0,0,.45);
+    padding: 10px 12px 9px; color: var(--qn-text);
+  }
+  .fs-head { display: flex; align-items: center; gap: 6px; font-size: 8.5px; color: var(--qn-muted); font-weight: 600; }
+  .fs-head .m { width: 16px; height: 16px; border-radius: 4px; background: var(--qn-accent); color: #fff; display: grid; place-items: center; font-family: var(--qn-jp); font-size: 9px; }
+  .fs-tri { margin-top: 6px; display: flex; flex-direction: column; gap: 1px; }
+  .fs-jp { font-family: var(--qn-jp); font-size: 17px; line-height: 1.65; font-weight: 600; }
+  .fs-pr { font-size: 10.5px; line-height: 15px; color: var(--qn-jade); font-weight: 600; }
+  .fs-me { font-size: 10.5px; line-height: 15px; color: var(--qn-muted); }
+  .fs-foot { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+  .fs-foot .meta { font-size: 8px; color: var(--qn-faint); }
+  .fs-foot .play { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--qn-accent); color: #fff; display: grid; place-items: center; }
+  .fs-foot .play svg { width: 6px; height: 7px; }
+  .fs-hint { position: absolute; left: 16px; bottom: 14px; font-size: 8.5px; line-height: 13px; color: rgba(255,255,255,.38); max-width: 250px; }
+
+  .setup-foot .btn-back { margin-right: auto; }
 
   .cat-grid {
     display: grid;
@@ -229,82 +294,147 @@ status: review
         <div class="app-icon">あ</div>
         <div>
           <div class="app-name">QuickNihongo</div>
-          <div class="app-tag" data-en="read · listen · collect" data-ko="읽고 · 듣고 · 모으기">읽고 · 듣고 · 모으기</div>
+          <div class="app-tag" data-en="quiet exposure · 3 lines" data-ko="조용한 노출 · 3줄 읽기">조용한 노출 · 3줄 읽기</div>
         </div>
       </div>
 
-      <h1 data-en="Read a real story. Keep a character." data-ko="진짜 글을 읽고, 글자를 남기세요.">진짜 글을 읽고,<br>글자를 남기세요.</h1>
-      <p class="lede" data-en="Not a textbook. Read note.com stories you actually want to read, one sentence at a time." data-ko="교과서가 아니에요. 읽고 싶은 note.com의 글을 한 문장씩 읽어요.">교과서가 아니에요. 읽고 싶은 note.com의 글을 한 문장씩 읽어요.</p>
+      <h1 data-en="Japanese, without opening the app." data-ko="앱을 열지 않아도, 일본어가 조금씩.">앱을 열지 않아도, 일본어가 조금씩.</h1>
+      <p class="lede" data-en="Every 30 minutes, one new note.com story appears as three quiet lines. Open it if you're curious, or let it pass." data-ko="30분마다 note.com의 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요.">30분마다 note.com의 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요.</p>
 
       <div class="sample">
-        <div class="label" data-en="TODAY'S SENTENCE" data-ko="오늘의 한 문장">오늘의 한 문장</div>
-        <p lang="ja"><ruby>今日<rt>きょう</rt></ruby>は <ruby>京都<rt>きょうと</rt></ruby>に <ruby>行<rt>い</rt></ruby>きました。</p>
+        <div class="label" data-en="HOW IT SHOWS UP" data-ko="이렇게 보여드려요">이렇게 보여드려요</div>
+        <p class="s-jp" lang="ja"><ruby>京都<rt>きょうと</rt></ruby>で、<ruby>ひとり旅<rt>ひとりたび</rt></ruby></p>
+        <p class="s-pr">쿄-토데, 히토리타비</p>
+        <p class="s-me">교토에서, 혼자 여행</p>
         <div class="foot">
           <span class="dot"></span>
-          <span data-en="Kyoto, today. 3 new characters." data-ko="교토, 오늘. 새 글자 3개.">교토, 오늘. 새 글자 3개.</span>
+          <span data-en="Every 30 min · 12 sec · read once" data-ko="30분마다 · 12초 · 자동 1회">30분마다 · 12초 · 자동 1회</span>
         </div>
       </div>
     </section>
 
     <section class="setup">
       <div class="steps">
-        <b>01</b><span class="bar on"></span><span>02</span><span class="bar"></span><span>03</span>
+        <span class="s on" data-step="1">01 <span data-en="TOPICS" data-ko="관심사">관심사</span></span>
+        <span class="bar on"></span>
+        <span class="s" data-step="2">02 <span data-en="RHYTHM" data-ko="노출">노출</span></span>
         <span style="margin-left:8px" data-en="SETUP" data-ko="설정">설정</span>
       </div>
 
-      <h2 data-en="What do you want to read?" data-ko="무엇을 읽고 싶나요?">무엇을 읽고 싶나요?</h2>
-      <p class="sub" data-en="Pick 2–3. We'll prepare a starter pack of public note.com stories. You can change this anytime." data-ko="2~3개를 골라 주세요. 공개 note.com 글을 기본 소스로 준비해요. 언제든 바꿀 수 있어요.">2~3개를 골라 주세요. 공개 note.com 글을 기본 소스로 준비해요. 언제든 바꿀 수 있어요.</p>
+      <div class="step-panel" id="stepTopics">
+        <h2 data-en="What do you want to read?" data-ko="무엇을 읽고 싶나요?">무엇을 읽고 싶나요?</h2>
+        <p class="sub" data-en="Pick 2–3. We'll collect public note.com stories in those topics. You can change this anytime." data-ko="2~3개를 골라 주세요. 그 주제의 공개 note.com 글을 모아 둬요. 언제든 바꿀 수 있어요.">2~3개를 골라 주세요. 그 주제의 공개 note.com 글을 모아 둬요. 언제든 바꿀 수 있어요.</p>
 
-      <div class="cat-grid" id="cats">
-        <button class="cat selected" data-cat="旅行">
-          <span class="check">✓</span><span class="glyph">旅</span>
-          <span class="jp-name">旅行</span><span class="local" data-en="Travel" data-ko="여행">여행</span>
-        </button>
-        <button class="cat selected" data-cat="暮らし">
-          <span class="check">✓</span><span class="glyph">暮</span>
-          <span class="jp-name">暮らし</span><span class="local" data-en="Everyday life" data-ko="일상">일상</span>
-        </button>
-        <button class="cat" data-cat="食べ物">
-          <span class="check">✓</span><span class="glyph">食</span>
-          <span class="jp-name">食べ物</span><span class="local" data-en="Food" data-ko="음식">음식</span>
-        </button>
-        <button class="cat" data-cat="エッセイ">
-          <span class="check">✓</span><span class="glyph">文</span>
-          <span class="jp-name">エッセイ</span><span class="local" data-en="Essays &amp; diaries" data-ko="에세이·일기">에세이·일기</span>
-        </button>
-        <button class="cat" data-cat="マンガ">
-          <span class="check">✓</span><span class="glyph">漫</span>
-          <span class="jp-name">マンガ</span><span class="local" data-en="Comics &amp; fiction" data-ko="만화·창작">만화·창작</span>
-        </button>
-        <button class="cat" data-cat="IT">
-          <span class="check">✓</span><span class="glyph">仕</span>
-          <span class="jp-name">IT・仕事</span><span class="local" data-en="Work &amp; tech" data-ko="IT·일">IT·일</span>
-        </button>
-      </div>
-
-      <div class="selection-line">
-        <span id="selCount" data-en="2 selected" data-ko="2개 선택">2개 선택</span>
-        <span>·</span>
-        <span data-en="2–3 recommended" data-ko="2~3개 추천">2~3개 추천</span>
-      </div>
-
-      <div class="source-box">
-        <div class="row">
-          <input class="input" id="sourceInput" placeholder="https://note.com/..." data-ph-en="Add your own note.com site (optional)" data-ph-ko="내 note.com 사이트 추가 (선택)">
-          <button class="btn" id="addSource" data-en="Check" data-ko="확인">확인</button>
+        <div class="cat-grid" id="cats">
+          <button class="cat selected" data-cat="旅行">
+            <span class="check">✓</span><span class="glyph">旅</span>
+            <span class="jp-name">旅行</span><span class="local" data-en="Travel" data-ko="여행">여행</span>
+          </button>
+          <button class="cat selected" data-cat="暮らし">
+            <span class="check">✓</span><span class="glyph">暮</span>
+            <span class="jp-name">暮らし</span><span class="local" data-en="Everyday life" data-ko="일상">일상</span>
+          </button>
+          <button class="cat" data-cat="食べ物">
+            <span class="check">✓</span><span class="glyph">食</span>
+            <span class="jp-name">食べ物</span><span class="local" data-en="Food" data-ko="음식">음식</span>
+          </button>
+          <button class="cat" data-cat="エッセイ">
+            <span class="check">✓</span><span class="glyph">文</span>
+            <span class="jp-name">エッセイ</span><span class="local" data-en="Essays &amp; diaries" data-ko="에세이·일기">에세이·일기</span>
+          </button>
+          <button class="cat" data-cat="マンガ">
+            <span class="check">✓</span><span class="glyph">漫</span>
+            <span class="jp-name">マンガ</span><span class="local" data-en="Comics &amp; fiction" data-ko="만화·창작">만화·창작</span>
+          </button>
+          <button class="cat" data-cat="IT">
+            <span class="check">✓</span><span class="glyph">仕</span>
+            <span class="jp-name">IT・仕事</span><span class="local" data-en="Work &amp; tech" data-ko="IT·일">IT·일</span>
+          </button>
         </div>
-        <div class="hint" data-en="Creator, magazine, hashtag, or a single article URL." data-ko="크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.">크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.</div>
-        <div class="detected" id="detected">
-          <span class="source-chip"><span class="badge" id="srcType">RSS</span><span id="srcName">note.com/hikari_tabi</span><button id="removeSrc" aria-label="Remove">✕</button></span>
-          <span class="pill pill-jade" data-en="Ready" data-ko="준비됨">준비됨</span>
+
+        <div class="selection-line">
+          <span id="selCount" data-en="2 selected" data-ko="2개 선택">2개 선택</span>
+          <span>·</span>
+          <span data-en="2–3 recommended" data-ko="2~3개 추천">2~3개 추천</span>
+        </div>
+
+        <div class="source-box">
+          <div class="row">
+            <input class="input" id="sourceInput" placeholder="https://note.com/..." data-ph-en="Add your own note.com site (optional)" data-ph-ko="내 note.com 사이트 추가 (선택)">
+            <button class="btn" id="addSource" data-en="Check" data-ko="확인">확인</button>
+          </div>
+          <div class="hint" data-en="Creator, magazine, hashtag, or a single article URL." data-ko="크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.">크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.</div>
+          <div class="detected" id="detected">
+            <span class="source-chip"><span class="badge" id="srcType">RSS</span><span id="srcName">note.com/hikari_tabi</span><button id="removeSrc" aria-label="Remove">✕</button></span>
+            <span class="pill pill-jade" data-en="Ready" data-ko="준비됨">준비됨</span>
+          </div>
+        </div>
+
+        <div class="setup-foot">
+          <div class="policy" data-en="Reads public note.com stories only. No account, no tracking. Full text stays on this Mac." data-ko="note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.">note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.</div>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost" id="skipBtn" data-en="Skip for now" data-ko="나중에 할게요">나중에 할게요</button>
+          <button class="btn btn-primary btn-start" id="nextBtn" data-en="Next: rhythm" data-ko="다음 · 노출 리듬">다음 · 노출 리듬</button>
         </div>
       </div>
 
-      <div class="setup-foot">
-        <div class="policy" data-en="Reads public note.com stories only. No account, no tracking. Full text stays on this Mac." data-ko="note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.">note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.</div>
-        <div class="spacer"></div>
-        <button class="btn btn-ghost" id="skipBtn" data-en="Skip for now" data-ko="나중에 할게요">나중에 할게요</button>
-        <button class="btn btn-primary btn-start" id="startBtn" data-en="Start reading" data-ko="읽기 시작">읽기 시작</button>
+      <div class="step-panel" id="stepRhythm" hidden>
+        <h2 data-en="How often should it appear?" data-ko="얼마나 자주 보여드릴까요?">얼마나 자주 보여드릴까요?</h2>
+        <p class="sub" data-en="You don't have to keep the app open. One title appears as three lines, reads itself once, then slides away." data-ko="앱을 보고 있지 않아도 괜찮아요. 제목 하나가 3줄로 잠깐 나타나고, 한 번 읽어준 뒤 사라져요.">앱을 보고 있지 않아도 괜찮아요. 제목 하나가 3줄로 잠깐 나타나고, 한 번 읽어준 뒤 사라져요.</p>
+
+        <div class="rhythm-grid">
+          <div class="rhythm-card">
+            <div class="rc-label" data-en="INTERVAL" data-ko="노출 간격">노출 간격</div>
+            <div class="rc-value"><b id="ivalue">30분</b><span data-en="between stories" data-ko="새 글 사이">새 글 사이</span></div>
+            <div class="rc-seg" id="intervalSeg">
+              <button data-v="15" data-en="15 min" data-ko="15분">15분</button><button class="on" data-v="30" data-en="30 min" data-ko="30분">30분</button><button data-v="60" data-en="1 hr" data-ko="1시간">1시간</button><button data-v="120" data-en="2 hr" data-ko="2시간">2시간</button>
+            </div>
+            <div class="rc-note" data-en="Only when there is something new" data-ko="새 글이 있을 때만">새 글이 있을 때만</div>
+          </div>
+          <div class="rhythm-card">
+            <div class="rc-label" data-en="STAY" data-ko="유지 시간">유지 시간</div>
+            <div class="rc-value"><b id="dvalue">12초</b><span data-en="then slides away" data-ko="뒤 사라져요">뒤 사라져요</span></div>
+            <div class="rc-seg" id="durationSeg">
+              <button data-v="8" data-en="8 sec" data-ko="8초">8초</button><button class="on" data-v="12" data-en="12 sec" data-ko="12초">12초</button><button data-v="20" data-en="20 sec" data-ko="20초">20초</button>
+            </div>
+            <div class="rc-note" data-en="Hover pauses the timer" data-ko="마우스를 올리면 멈춰요">마우스를 올리면 멈춰요</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="opt-row">
+            <div class="ol"><b data-en="Read it aloud once" data-ko="나타날 때 한 번 읽어주기">나타날 때 한 번 읽어주기</b><span data-en="Kyoko · 0.7× · you can turn this off" data-ko="Kyoko · 0.7배속 · 설정에서 끌 수 있어요">Kyoko · 0.7배속 · 설정에서 끌 수 있어요</span></div>
+            <button class="tgl on" aria-label="auto read"><i></i></button>
+          </div>
+          <div class="opt-row">
+            <div class="ol"><b data-en="Quiet hours" data-ko="조용한 시간">조용한 시간</b><span data-en="No floating between 22:00 and 08:00" data-ko="22:00–08:00에는 띄우지 않아요">22:00–08:00에는 띄우지 않아요</span></div>
+            <button class="tgl on" aria-label="quiet hours"><i></i></button>
+          </div>
+        </div>
+
+        <div class="float-stage">
+          <div class="fs-bar"><span>QuickNihongo</span><span class="dot"></span><span>menu bar</span><span class="sp">11:24</span></div>
+          <div class="fs-card">
+            <div class="fs-head"><span class="m">あ</span><span data-en="New · Travel" data-ko="새 글 · 여행">새 글 · 여행</span><span style="margin-left:auto;font-weight:500;" data-en="just now" data-ko="방금">방금</span></div>
+            <div class="fs-tri">
+              <span class="fs-jp"><ruby>京都<rt>きょうと</rt></ruby>で、<ruby>ひとり旅<rt>ひとりたび</rt></ruby></span>
+              <span class="fs-pr">쿄-토데, 히토리타비</span>
+              <span class="fs-me">교토에서, 혼자 여행</span>
+            </div>
+            <div class="fs-foot">
+              <span class="meta">はるか · 4분</span>
+              <span class="play"><svg viewBox="0 0 12 14" fill="currentColor"><path d="M1.5 1.2c0-.7.8-1.1 1.4-.7l7.4 5.1c.5.4.5 1.1 0 1.5L2.9 12.2c-.6.4-1.4 0-1.4-.7V1.2z"/></svg></span>
+            </div>
+          </div>
+          <div class="fs-hint" data-en="Right, above other apps. Never steals focus." data-ko="다른 앱 위, 오른쪽 위에 떠요. 포커스를 빼앗지 않아요.">다른 앱 위, 오른쪽 위에 떠요. 포커스를 빼앗지 않아요.</div>
+        </div>
+
+        <div class="setup-foot">
+          <button class="btn btn-ghost btn-back" id="backBtn" data-en="Back" data-ko="이전">이전</button>
+          <div class="policy" data-en="Starts quietly. You can pause anytime from the menu bar." data-ko="조용하게 시작해요. 메뉴바에서 언제든 멈출 수 있어요.">조용하게 시작해요. 메뉴바에서 언제든 멈출 수 있어요.</div>
+          <div class="spacer"></div>
+          <button class="btn btn-primary btn-start" id="startBtn" data-en="Start" data-ko="시작하기">시작하기</button>
+        </div>
       </div>
     </section>
   </div>
@@ -317,6 +447,7 @@ status: review
     <a href="?state=default" id="st-default" class="on">default</a>
     <a href="?state=none" id="st-none">none</a>
     <a href="?state=custom" id="st-custom">custom</a>
+    <a href="?state=rhythm" id="st-rhythm">rhythm</a>
     <span class="sep"></span>
     <span>lang</span><a href="?lang=ko" data-l="ko">KO</a><a href="?lang=en" data-l="en">EN</a>
     <span class="sep"></span>
@@ -354,17 +485,49 @@ status: review
 
   const cats = [...document.querySelectorAll(".cat")];
   const countEl = document.getElementById("selCount");
+  const nextBtn = document.getElementById("nextBtn");
   const startBtn = document.getElementById("startBtn");
+  const stepTopics = document.getElementById("stepTopics");
+  const stepRhythm = document.getElementById("stepRhythm");
+  const stepMarks = [...document.querySelectorAll(".steps .s")];
+  const stepBars = [...document.querySelectorAll(".steps .bar")];
   function refresh() {
     const n = cats.filter(c => c.classList.contains("selected")).length;
     countEl.textContent = lang === "en" ? `${n} selected` : `${n}개 선택`;
-    startBtn.disabled = n < 2;
-    startBtn.classList.toggle("btn-primary", n >= 2);
+    nextBtn.disabled = n < 2;
+    nextBtn.classList.toggle("btn-primary", n >= 2);
+  }
+  function showStep(n) {
+    stepTopics.hidden = n !== 1;
+    stepRhythm.hidden = n !== 2;
+    stepMarks.forEach(s => s.classList.toggle("on", Number(s.dataset.step) === n));
+    stepBars.forEach((b, i) => b.classList.toggle("on", i < n - 1 || n === 2));
+    document.querySelector(".setup").scrollTop = 0;
   }
   cats.forEach(c => c.addEventListener("click", () => {
     c.classList.toggle("selected");
     refresh();
   }));
+  nextBtn.addEventListener("click", () => showStep(2));
+  document.getElementById("backBtn").addEventListener("click", () => showStep(1));
+  stepMarks.forEach(s => s.addEventListener("click", () => {
+    if (Number(s.dataset.step) === 2) showStep(2); else showStep(1);
+  }));
+  document.querySelectorAll(".rc-seg").forEach(g => {
+    g.addEventListener("click", (e) => {
+      if (e.target.tagName !== "BUTTON") return;
+      g.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+      e.target.classList.add("on");
+      if (g.id === "intervalSeg") {
+        const v = Number(e.target.dataset.v);
+        document.getElementById("ivalue").textContent = v >= 60 ? (v / 60) + (lang === "en" ? " hr" : "시간") : v + (lang === "en" ? " min" : "분");
+      }
+      if (g.id === "durationSeg") {
+        document.getElementById("dvalue").textContent = e.target.dataset.v + (lang === "en" ? " sec" : "초");
+      }
+    });
+  });
+  document.querySelectorAll(".tgl").forEach(t => t.addEventListener("click", () => t.classList.toggle("on")));
 
   if (state === "none") { cats.forEach(c => c.classList.remove("selected")); }
 
@@ -410,9 +573,13 @@ status: review
     toast.classList.add("show");
     setTimeout(() => { location.href = "02-feed.html?lang=" + lang + "&theme=" + theme; }, 900);
   });
-
   applyLang(lang);
   refresh();
+  showStep(state === "rhythm" ? 2 : 1);
+  if (lang === "en") {
+    document.getElementById("ivalue").textContent = "30 min";
+    document.getElementById("dvalue").textContent = "12 sec";
+  }
   document.querySelectorAll(".mockbar a").forEach(a => a.classList.remove("on"));
   document.querySelectorAll(".mockbar a[data-l]").forEach(a => a.classList.toggle("on", a.dataset.l === lang));
   document.querySelectorAll(".mockbar a[data-t]").forEach(a => a.classList.toggle("on", a.dataset.t === theme));
@@ -421,7 +588,7 @@ status: review
     u.searchParams.set("lang", lang); u.searchParams.set("theme", theme);
     a.setAttribute("href", u.search);
   });
-  const st = { default: "st-default", none: "st-none", custom: "st-custom" }[state];
+  const st = { default: "st-default", none: "st-none", custom: "st-custom", rhythm: "st-rhythm" }[state];
   if (st) document.getElementById(st).classList.add("on");
   if (params.get("clean") === "1") document.body.classList.add("clean");
 </script>

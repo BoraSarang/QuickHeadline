@@ -414,6 +414,39 @@ rt {
 .content-scroll::-webkit-scrollbar { width: 10px; }
 .content-scroll::-webkit-scrollbar-thumb { background: var(--qn-line-strong); border-radius: 999px; border: 3px solid var(--qn-bg); }
 
+/* ---------- 3-line reading unit (일본어 / 한국어 발음 / 뜻) ---------- */
+.tri { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tri-jp {
+  font-family: var(--qn-jp);
+  font-size: 19px;
+  line-height: 1.8;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--qn-text);
+}
+.tri-pron {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--qn-jade);
+}
+.tri-meaning {
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--qn-text-soft);
+}
+.tri-lg .tri-jp { font-size: 30px; line-height: 1.65; letter-spacing: 0.005em; }
+.tri-lg .tri-pron { font-size: 15px; line-height: 22px; }
+.tri-lg .tri-meaning { font-size: 15.5px; line-height: 23px; }
+.tri-sm .tri-jp { font-size: 16px; line-height: 1.75; }
+.tri-sm .tri-pron { font-size: 11.5px; line-height: 16px; }
+.tri-sm .tri-meaning { font-size: 12.5px; line-height: 18px; }
+.tri rt { font-size: 10px; color: var(--qn-muted); }
+.tri-lg rt { font-size: 11px; }
+body.no-furigana rt { display: none; }
+body.no-furigana .tri-jp { line-height: 1.45; }
+
 /* ---------- mock review bar ---------- */
 .mockbar {
   position: absolute;

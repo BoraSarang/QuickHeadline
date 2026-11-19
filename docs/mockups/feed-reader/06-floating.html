@@ -1,0 +1,463 @@
+<!-- mockup
+feature: quiet-exposure
+screen: 06-floating
+level: L2
+platform: macos
+viewport: 1280x800
+states: default, hover, quiet, dark
+status: review
+-->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickNihongo — 플로팅 노출 (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body.desk-body {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    background: #070b13;
+  }
+
+  .desk {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 700px at 10% 14%, #2b3b5c 0%, transparent 58%),
+      radial-gradient(820px 680px at 90% 94%, #1d5654 0%, transparent 56%),
+      radial-gradient(700px 520px at 72% 6%, #4a2f3f 0%, transparent 62%),
+      linear-gradient(158deg, #121a2b 0%, #0a101c 62%, #060a11 100%);
+  }
+  .desk::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(1100px 600px at 50% 120%, rgba(0,0,0,0.5), transparent 60%);
+    pointer-events: none;
+  }
+
+  /* ---------- macOS menu bar ---------- */
+  .menubar {
+    position: relative; z-index: 20;
+    height: 28px;
+    display: flex; align-items: center; gap: 18px;
+    padding: 0 14px;
+    background: rgba(12, 16, 26, 0.52);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    color: rgba(255,255,255,0.86);
+    font-size: 12px;
+    letter-spacing: 0.01em;
+  }
+  .mb-left, .mb-right { display: flex; align-items: center; gap: 16px; white-space: nowrap; }
+  .mb-right { margin-left: auto; gap: 13px; color: rgba(255,255,255,0.72); }
+  .mb-left b { font-weight: 700; color: #fff; }
+  .apple { width: 12px; height: 14px; opacity: 0.9; }
+  .mb-app {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: #FF9A94; font-weight: 700;
+  }
+  .mb-app .a { font-family: var(--qn-jp); font-size: 14px; line-height: 1; }
+  .mb-app .nm { font-family: var(--qn-font); font-size: 11px; color: rgba(255,255,255,0.62); font-weight: 600; }
+  .mb-ico { opacity: 0.7; }
+
+  /* ---------- ghost window (다른 앱) ---------- */
+  .ghost-window {
+    position: absolute;
+    left: 60px; top: 72px;
+    width: 730px; height: 596px;
+    border-radius: 12px;
+    background: #F7F5F1;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    overflow: hidden;
+    opacity: 0.72;
+    filter: saturate(0.82);
+    transform: perspective(1400px) rotateY(1.4deg);
+    transform-origin: left center;
+  }
+  .ghost-bar {
+    height: 36px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    background: #ECE9E3;
+    border-bottom: 1px solid #DED9D0;
+  }
+  .ghost-traffic { display: flex; gap: 6px; }
+  .ghost-traffic i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .ghost-traffic i:nth-child(1) { background: #FF5F57; }
+  .ghost-traffic i:nth-child(2) { background: #FEBC2E; }
+  .ghost-traffic i:nth-child(3) { background: #28C840; }
+  .ghost-url {
+    flex: 1; height: 22px; border-radius: 6px;
+    background: #E1DDD5; color: #6B655C;
+    font-size: 10px; display: flex; align-items: center; justify-content: center;
+    letter-spacing: 0.01em;
+  }
+  .ghost-body { padding: 30px 54px; color: #2A2F39; }
+  .ghost-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #A39C91; text-transform: uppercase; }
+  .ghost-title {
+    margin-top: 8px;
+    font-family: var(--qn-jp);
+    font-size: 30px; line-height: 42px; font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .ghost-meta { margin-top: 8px; font-size: 11px; color: #8B857B; }
+  .ghost-lead {
+    margin-top: 22px;
+    font-family: var(--qn-jp);
+    font-size: 14px; line-height: 30px; color: #4A4F58;
+  }
+  .ghost-lines { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .ghost-lines i { height: 9px; border-radius: 4px; background: #E5E1D9; display: block; }
+  .ghost-lines i:nth-child(1) { width: 92%; }
+  .ghost-lines i:nth-child(2) { width: 84%; }
+  .ghost-lines i:nth-child(3) { width: 61%; }
+  .ghost-cover {
+    margin-top: 20px; height: 150px; border-radius: 8px;
+    background:
+      radial-gradient(220px 120px at 20% 0%, rgba(255,255,255,0.5), transparent 60%),
+      linear-gradient(135deg, #C9D6CF 0%, #9FB3AC 48%, #6E8580 100%);
+    position: relative; overflow: hidden;
+  }
+  .ghost-cover::after {
+    content: "京都";
+    position: absolute; right: 22px; bottom: -18px;
+    font-family: var(--qn-jp); font-size: 104px; line-height: 1;
+    color: rgba(255,255,255,0.22);
+  }
+
+  /* ---------- floating card ---------- */
+  .float-card {
+    position: absolute;
+    z-index: 30;
+    top: 64px; right: 40px;
+    width: 438px;
+    padding: 18px 20px 14px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--qn-surface) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--qn-line) 80%, transparent);
+    box-shadow:
+      0 34px 90px rgba(0,0,0,0.5),
+      0 6px 20px rgba(0,0,0,0.28),
+      inset 0 1px 0 rgba(255,255,255,0.55);
+    backdrop-filter: blur(34px) saturate(1.6);
+    -webkit-backdrop-filter: blur(34px) saturate(1.6);
+    color: var(--qn-text);
+    animation: slide-in 520ms cubic-bezier(.22,1,.36,1) both;
+  }
+  [data-theme="dark"] .float-card {
+    box-shadow:
+      0 34px 90px rgba(0,0,0,0.72),
+      0 6px 20px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(26px) translateY(-4px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .fc-head { display: flex; align-items: center; gap: 8px; }
+  .fc-mark {
+    width: 24px; height: 24px; border-radius: 7px;
+    display: grid; place-items: center;
+    background: var(--qn-accent); color: #fff;
+    font-family: var(--qn-jp); font-size: 14px; font-weight: 700;
+    box-shadow: 0 4px 10px rgba(242,69,61,0.28);
+  }
+  .fc-source { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--qn-text-soft); }
+  .fc-source i { font-style: normal; color: var(--qn-faint); font-weight: 500; }
+  .fc-new { margin-left: 2px; }
+  .fc-time { margin-left: auto; font-size: 10px; color: var(--qn-faint); }
+  .fc-close {
+    width: 24px; height: 24px; margin-left: 2px;
+    border: none; border-radius: 6px;
+    background: transparent; color: var(--qn-faint);
+    font-size: 15px; line-height: 1;
+  }
+  .fc-close:hover { background: var(--qn-surface2); color: var(--qn-text); }
+
+  .fc-tri { margin-top: 12px; }
+  .fc-tri .tri-jp { font-size: 25px; line-height: 1.72; }
+  .fc-tri .tri-pron { font-size: 13.5px; }
+  .fc-tri .tri-meaning { font-size: 14px; }
+
+  .fc-meta {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 14px;
+    font-size: 11px; color: var(--qn-muted);
+  }
+  .avatar {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--qn-surface2);
+    border: 1px solid var(--qn-line);
+    font-family: var(--qn-jp); font-size: 10px; font-weight: 700;
+    color: var(--qn-text-soft);
+  }
+  .fc-cat { height: 18px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--qn-surface2); font-size: 10px; font-weight: 600; }
+  .fc-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+  .fc-play {
+    position: relative;
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid var(--qn-line);
+    background: var(--qn-surface);
+    color: var(--qn-text);
+    display: grid; place-items: center;
+  }
+  .fc-play svg { width: 13px; height: 13px; margin-left: 1px; }
+  .fc-play::after {
+    content: "";
+    position: absolute; inset: -5px;
+    border-radius: 50%;
+    border: 1px solid var(--qn-accent);
+    opacity: 0;
+    animation: ring 2.4s ease-out infinite;
+  }
+  @keyframes ring {
+    0% { transform: scale(.82); opacity: .38; }
+    70% { transform: scale(1.18); opacity: 0; }
+    100% { opacity: 0; }
+  }
+  .fc-open {
+    height: 32px; padding: 0 11px;
+    border-radius: 8px; border: 1px solid var(--qn-accent);
+    background: var(--qn-accent); color: var(--qn-accent-ink);
+    font-size: 11.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 6px 16px rgba(242,69,61,0.24);
+  }
+  .fc-open kbd {
+    font-family: var(--qn-font); font-size: 9px; font-weight: 600;
+    padding: 1px 4px; border-radius: 4px;
+    background: rgba(255,255,255,0.22);
+  }
+
+  .fc-hold { display: flex; align-items: center; gap: 8px; margin-top: 13px; }
+  .hold-track { flex: 1; height: 4px; border-radius: 999px; background: var(--qn-surface3); overflow: hidden; }
+  .hold-fill { width: 62%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--qn-accent), #FF8A6E); }
+  .fc-hold span { font-size: 9.5px; color: var(--qn-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fc-read { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 9.5px; color: var(--qn-faint); }
+  .wave { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+  .wave i { display: block; width: 2px; border-radius: 2px; background: var(--qn-jade); height: 4px; animation: wave 900ms ease-in-out infinite; }
+  .wave i:nth-child(2) { height: 9px; animation-delay: 120ms; }
+  .wave i:nth-child(3) { height: 6px; animation-delay: 240ms; }
+  .wave i:nth-child(4) { height: 10px; animation-delay: 360ms; }
+  @keyframes wave { 0%,100% { transform: scaleY(.55); } 50% { transform: scaleY(1); } }
+  .fc-read b { color: var(--qn-jade); font-weight: 700; }
+
+  /* ---------- annotations / spec ---------- */
+  .pin {
+    position: absolute; z-index: 25;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em;
+    color: rgba(255,255,255,0.72);
+    background: rgba(10,14,22,0.46);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 999px;
+    padding: 5px 10px;
+    backdrop-filter: blur(10px);
+    white-space: nowrap;
+  }
+  .pin b { color: #fff; }
+  .pin .dot { width: 5px; height: 5px; border-radius: 50%; background: #FF8A83; }
+  .pin-a { top: 148px; right: 490px; }
+  .pin-b { top: 236px; right: 490px; }
+  .pin::before {
+    content: ""; position: absolute; right: -14px; top: 50%;
+    width: 14px; height: 1px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.30), transparent);
+  }
+
+  .rhythm-card {
+    position: absolute; z-index: 25;
+    left: 60px; bottom: 74px;
+    width: 318px;
+    padding: 15px 17px 13px;
+    border-radius: 14px;
+    background: rgba(12,17,27,0.62);
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+    backdrop-filter: blur(18px);
+    color: rgba(255,255,255,0.76);
+  }
+  .rc-tag {
+    display: inline-block; margin-bottom: 9px;
+    font-family: var(--qn-mono); font-size: 8.5px; letter-spacing: 0.14em;
+    color: rgba(255,255,255,0.4);
+  }
+  .rc-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+  .rc-row + .rc-row { border-top: 1px solid rgba(255,255,255,0.07); }
+  .rc-row b { flex: 0 0 46px; font-size: 13px; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rc-row span { font-size: 11px; }
+  .rc-note { margin-top: 9px; font-size: 9.5px; line-height: 15px; color: rgba(255,255,255,0.42); }
+
+  .quiet-note {
+    display: none;
+    position: absolute; z-index: 30;
+    top: 64px; right: 40px;
+    width: 438px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: rgba(14,19,30,0.72);
+    border: 1px dashed rgba(255,255,255,0.18);
+    backdrop-filter: blur(24px);
+    color: rgba(255,255,255,0.8);
+    align-items: center; gap: 13px;
+  }
+  .quiet-note .qn-icon {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,0.07);
+    color: #C9D2EA; font-size: 17px;
+  }
+  .quiet-note b { display: block; font-size: 12px; color: #fff; }
+  .quiet-note span { display: block; margin-top: 2px; font-size: 10.5px; color: rgba(255,255,255,0.5); }
+  body[data-state="quiet"] .float-card { display: none; }
+  body[data-state="quiet"] .quiet-note { display: flex; }
+  body[data-state="quiet"] .pin { display: none; }
+  body[data-state="hover"] .pin-a { display: none; }
+  body[data-state="hover"] .pin-b { display: none; }
+  .hover-badge {
+    display: none;
+    position: absolute; z-index: 31;
+    top: 352px; right: 40px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(12,17,27,0.72);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: rgba(255,255,255,0.82);
+    font-size: 10px; font-weight: 600;
+    backdrop-filter: blur(12px);
+  }
+  body[data-state="hover"] .hover-badge { display: block; }
+  body[data-state="hover"] .hold-fill { background: var(--qn-gold); width: 58%; }
+  body[data-state="hover"] .wave i { animation-play-state: paused; }
+
+  /* ---------- mockbar override ---------- */
+  .desk .mockbar, body.desk-body .mockbar {
+    position: fixed;
+    left: 50%; bottom: 8px;
+    z-index: 80;
+  }
+</style>
+</head>
+<body class="desk-body">
+<div class="desk">
+  <!-- macOS menu bar -->
+  <div class="menubar">
+    <div class="mb-left">
+      <svg class="apple" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path d="M11.2 8.5c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2-1.3-2.4-1.3-1 0-2 .6-2.5.6s-1.3-.6-2.2-.6c-1.1 0-2.2.7-2.8 1.7-1.2 2.1-.3 5.2.9 6.9.6.8 1.3 1.7 2.2 1.7.9 0 1.2-.6 2.3-.6s1.4.6 2.3.6c.9 0 1.6-.9 2.2-1.7.7-1 1-1.9 1-2-.1 0-2.5-1-2.5-2.7zM9.6 3.3c.5-.6.8-1.4.7-2.2-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.2.8.1 1.7-.4 2.2-1.1z"/></svg>
+      <b>Finder</b>
+      <span>파일</span><span>편집</span><span>보기</span><span>윈도우</span><span>도움말</span>
+    </div>
+    <div class="mb-right">
+      <span class="mb-app"><span class="a">あ</span><span class="nm">QuickNihongo</span></span>
+      <svg class="mb-ico" width="15" height="12" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 4.2a10 10 0 0 1 13 0M3.3 6.8a6.6 6.6 0 0 1 8.4 0M5.8 9.2a3 3 0 0 1 3.4 0"/><circle cx="7.5" cy="11" r=".8" fill="currentColor" stroke="none"/></svg>
+      <svg class="mb-ico" width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="16" height="9" rx="2.2" stroke="currentColor"/><rect x="2.5" y="2.5" width="11" height="5" rx="1" fill="currentColor"/><path d="M18 3.5v3" stroke="currentColor" stroke-linecap="round"/></svg>
+      <span>11월 19일 (수) 18:42</span>
+    </div>
+  </div>
+
+  <!-- 다른 앱 위에 떠 있는 상황 -->
+  <div class="ghost-window" aria-hidden="true">
+    <div class="ghost-bar">
+      <div class="ghost-traffic"><i></i><i></i><i></i></div>
+      <div class="ghost-url">note.com/haruka/n/n5f2c1a8e9d</div>
+    </div>
+    <div class="ghost-body">
+      <div class="ghost-kicker">旅行 · エッセイ</div>
+      <div class="ghost-title">東京の朝ごはん</div>
+      <div class="ghost-meta">はるか · 2026.11.18 · 4分</div>
+      <div class="ghost-lead">朝の七時、商店街はまだ静かです。喫茶店のドアを開けると、コーヒーの匂いと、小さなラジオの音がしました。</div>
+      <div class="ghost-lines"><i></i><i></i><i></i></div>
+      <div class="ghost-cover"></div>
+    </div>
+  </div>
+
+  <!-- 핵심: 플로팅 카드 -->
+  <div class="float-card" id="floatCard">
+    <div class="fc-head">
+      <span class="fc-mark">あ</span>
+      <span class="fc-source">새 글 <i>·</i> 여행</span>
+      <span class="fc-time">방금</span>
+      <button class="fc-close" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="fc-tri tri">
+      <div class="tri-jp"><ruby>京都<rt>きょうと</rt></ruby>で、<ruby>ひとり旅<rt>ひとりたび</rt></ruby></div>
+      <div class="tri-pron">쿄-토데, 히토리타비</div>
+      <div class="tri-meaning">교토에서, 혼자 여행</div>
+    </div>
+
+    <div class="fc-meta">
+      <span class="avatar">は</span>
+      <span>はるか</span>
+      <span style="color:var(--qn-line-strong)">·</span>
+      <span>4분</span>
+      <span class="fc-cat">旅行</span>
+      <div class="fc-actions">
+        <button class="fc-play" aria-label="다시 듣기">
+          <svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1.5 1.2c0-.7.8-1.1 1.4-.7l7.4 5.1c.5.4.5 1.1 0 1.5L2.9 12.2c-.6.4-1.4 0-1.4-.7V1.2z"/></svg>
+        </button>
+        <button class="fc-open">열기 <kbd>↵</kbd></button>
+      </div>
+    </div>
+
+    <div class="fc-hold">
+      <div class="hold-track"><div class="hold-fill"></div></div>
+      <span>8초 남음</span>
+    </div>
+    <div class="fc-read">
+      <span class="wave"><i></i><i></i><i></i><i></i></span>
+      <span><b>자동 읽기</b> · 0.7× · Kyoko</span>
+      <span style="margin-left:auto;">12초 뒤 사라져요</span>
+    </div>
+  </div>
+
+  <div class="quiet-note">
+    <div class="qn-icon">☾</div>
+    <div>
+      <b>조용한 시간이에요</b>
+      <span>22:00–08:00 · 다음 소식은 아침 8시</span>
+    </div>
+  </div>
+
+  <!-- 리뷰용 스펙 라벨 -->
+  <div class="pin pin-a"><span class="dot"></span><b>30분마다</b> 한 번</div>
+  <div class="pin pin-b"><span class="dot"></span><b>12초</b> 뒤 사라짐</div>
+  <div class="hover-badge">호버 중 — 유지 시간이 멈췄어요</div>
+
+  <div class="rhythm-card">
+    <span class="rc-tag">MOCK SPEC · 노출 리듬</span>
+    <div class="rc-row"><b>30분</b><span>설정한 간격마다 한 글</span></div>
+    <div class="rc-row"><b>12초</b><span>보여주고 슬라이드 아웃</span></div>
+    <div class="rc-row"><b>1회</b><span>제목을 자동으로 읽음 (0.7×)</span></div>
+    <div class="rc-note">포커스를 빼앗지 않아요. 알림 센터·배지·알림음 없음. 클릭하면 본문으로.</div>
+  </div>
+
+  <div class="mockbar">
+    <b>06 floating</b>
+    <span class="sep"></span>
+    <a href="index.html">index</a>
+    <a href="06-floating.html">floating</a>
+    <a href="05-menubar.html">menubar</a>
+    <a href="02-feed.html">feed</a>
+    <a href="03-reader.html">reader</a>
+    <a href="07-settings.html">settings</a>
+    <span class="sep"></span>
+    <a href="?state=default" data-q="state" data-v="default">default</a>
+    <a href="?state=hover" data-q="state" data-v="hover">hover</a>
+    <a href="?state=quiet" data-q="state" data-v="quiet">quiet</a>
+    <span class="sep"></span>
+    <a href="?theme=dark">dark</a>
+    <a href="?clean=1">clean</a>
+  </div>
+</div>
+<script src="mock.js"></script>
+</body>
+</html>
