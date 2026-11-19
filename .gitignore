@@ -21,6 +21,9 @@ xcuserdata/
 
 # 목업 미리보기(승인본만 커밋)
 docs/mockups/**/preview/
+docs/mockups/**/screens/
+docs/mockups/**/shots/
+docs/mockups/*.png
 
 # 로그
 *.log

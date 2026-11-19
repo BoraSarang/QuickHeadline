@@ -1,0 +1,713 @@
+<!-- mockup
+feature: feed-reader
+screen: 04-collection
+level: L2
+platform: macos
+viewport: 1280x800
+states: default, empty
+status: review
+-->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickNihongo — 글자 도감 (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .col-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .col-head { padding: 20px 32px 12px; display: flex; align-items: flex-start; gap: 16px; }
+  .col-head h1 { margin: 0; font-size: 26px; line-height: 32px; letter-spacing: -.02em; }
+  .col-head .sub { margin-top: 4px; font-size: 12.5px; color: var(--qn-muted); }
+  .col-head .actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .col-head .actions .btn { height: 32px; font-size: 12px; }
+
+  .col-scroll { flex: 1; overflow: auto; padding: 0 32px 40px; }
+
+  .empty-banner {
+    display: none;
+    align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border-radius: 11px;
+    background: var(--qn-gold-soft);
+    border: 1px solid color-mix(in srgb, var(--qn-gold) 30%, transparent);
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--qn-text-soft);
+  }
+  body.empty .empty-banner { display: flex; }
+  .empty-banner b { color: var(--qn-text); }
+  .empty-banner .spark { color: var(--qn-gold); font-family: var(--qn-jp); font-size: 20px; line-height: 1; }
+  .empty-banner .btn { margin-left: auto; height: 28px; font-size: 11px; }
+  /* 첫 문장 상태에서는 새 글자/5% 달성 배지를 숨긴다. */
+  body.empty .kanji-card .card-head .right,
+  body.empty .meter-card .card-head .right { display: none; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat {
+    display: flex; align-items: center; gap: 11px;
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 2px rgba(27,34,48,.03);
+  }
+  .stat .ico {
+    width: 36px; height: 36px; flex: 0 0 36px;
+    border-radius: 9px;
+    display: grid; place-items: center;
+    background: var(--qn-accent-soft);
+    color: var(--qn-accent);
+  }
+  .stat:nth-child(2) .ico { background: var(--qn-jade-soft); color: var(--qn-jade); }
+  .stat:nth-child(3) .ico { background: var(--qn-gold-soft); color: var(--qn-gold); }
+  .stat .num { font-size: 23px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; }
+  .stat .num small { font-size: 11px; font-weight: 600; color: var(--qn-muted); letter-spacing: 0; margin-left: 2px; }
+  .stat .lbl { margin-top: 3px; font-size: 10.5px; color: var(--qn-muted); }
+  .stat .jp { font-family: var(--qn-jp); font-size: 20px; font-weight: 600; letter-spacing: 0; }
+  .stat .tail { margin-left: auto; font-size: 9px; color: var(--qn-faint); text-align: right; line-height: 13px; }
+
+  .main-grid {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .main-col { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .rail { flex: 0 0 304px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .card {
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: 14px;
+    box-shadow: var(--qn-shadow-card);
+  }
+  .card-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
+  .card-head h2 { margin: 0; font-size: 13.5px; letter-spacing: -.01em; }
+  .card-head .count { font-family: var(--qn-mono); font-size: 10px; color: var(--qn-muted); }
+  .card-head .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .legend { display: flex; align-items: center; gap: 10px; font-size: 9px; color: var(--qn-faint); }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+  .legend .known i { background: var(--qn-jade-soft); border: 1px solid var(--qn-jade); }
+  .legend .unknown i { background: var(--qn-surface2); border: 1px solid var(--qn-line-strong); }
+
+  .kana-wrap { padding: 10px 16px 12px; }
+  .kana-grid {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    gap: 5px;
+  }
+  .kana {
+    height: 42px;
+    border-radius: 8px;
+    border: 1px solid var(--qn-line);
+    background: var(--qn-surface2);
+    color: var(--qn-faint);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    font-family: var(--qn-jp);
+    font-size: 17px;
+    line-height: 1.1;
+    transition: transform 110ms ease, border-color 110ms ease, background 110ms ease;
+  }
+  .kana span { font-family: var(--qn-mono); font-size: 7px; letter-spacing: .02em; opacity: .75; }
+  .kana.known {
+    background: var(--qn-jade-soft);
+    border-color: color-mix(in srgb, var(--qn-jade) 26%, var(--qn-line));
+    color: var(--qn-text);
+    font-weight: 600;
+  }
+  .kana.known span { color: var(--qn-jade); opacity: .9; }
+  .kana:hover { transform: translateY(-1px); border-color: var(--qn-jade); }
+  .kana:focus-visible { outline: 2px solid var(--qn-accent); outline-offset: 2px; }
+  .kana.selected { box-shadow: 0 0 0 2px var(--qn-accent); border-color: var(--qn-accent); background: var(--qn-accent-soft); color: var(--qn-accent); }
+  .kana.empty { border: none; background: transparent; pointer-events: none; }
+
+  .kata-row {
+    display: flex; align-items: center; gap: 9px;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid var(--qn-line);
+    font-size: 10.5px; color: var(--qn-muted);
+  }
+  .kata-row .preview { display: flex; gap: 3px; font-family: var(--qn-jp); font-size: 12px; color: var(--qn-faint); }
+  .kata-row .preview b { font-weight: 500; color: var(--qn-text-soft); }
+  .kata-row .btn { margin-left: auto; height: 24px; font-size: 10px; padding: 0 8px; }
+  .kata-bar { width: 54px; height: 4px; border-radius: 2px; background: var(--qn-surface2); overflow: hidden; }
+  .kata-bar i { display: block; height: 100%; width: 17%; background: var(--qn-jade); border-radius: 2px; }
+
+  /* ---------- kanji ---------- */
+  .kanji-grid { padding: 11px 16px 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .kanji-chip {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 9px;
+    border: 1px solid var(--qn-line);
+    border-radius: 10px;
+    background: var(--qn-surface2);
+    text-align: left;
+    transition: transform 110ms ease, border-color 110ms ease;
+    position: relative;
+    min-width: 0;
+  }
+  .kanji-chip:hover { transform: translateY(-1px); border-color: var(--qn-gold); }
+  .kanji-chip:focus-visible { outline: 2px solid var(--qn-accent); outline-offset: 2px; }
+  .kanji-chip b { font-family: var(--qn-jp); font-size: 22px; font-weight: 600; line-height: 1; }
+  .kanji-chip .txt { display: flex; flex-direction: column; gap: 1px; }
+  .kanji-chip .txt span { font-family: var(--qn-jp); font-size: 9.5px; color: var(--qn-accent); }
+  .kanji-chip .txt em { font-style: normal; font-size: 9.5px; color: var(--qn-muted); }
+  .kanji-chip .dot { position: absolute; top: 6px; right: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--qn-gold); }
+  .kanji-chip.new { background: var(--qn-gold-soft); border-color: color-mix(in srgb, var(--qn-gold) 30%, transparent); }
+  .kanji-chip.dim { opacity: .38; filter: grayscale(1); }
+  .kanji-chip.selected { box-shadow: 0 0 0 2px var(--qn-accent); border-color: var(--qn-accent); }
+
+  /* ---------- 5% ---------- */
+  .meter-card { padding-bottom: 14px; }
+  .meter-list { padding: 10px 16px 0; display: flex; flex-direction: column; gap: 11px; }
+  .m-item .top { display: flex; align-items: baseline; gap: 6px; font-size: 10.5px; }
+  .m-item .top .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--qn-text-soft); font-weight: 600; }
+  .m-item .top .pct { font-family: var(--qn-mono); font-size: 10px; color: var(--qn-text); font-weight: 700; }
+  .m-bar { position: relative; height: 5px; border-radius: 999px; background: var(--qn-surface2); margin-top: 5px; }
+  .m-bar > i { display: block; height: 100%; border-radius: 999px; background: var(--qn-accent); }
+  .m-bar > i.done { background: var(--qn-jade); }
+  .m-bar .goal { position: absolute; left: 5%; top: -2px; bottom: -2px; width: 1.5px; background: var(--qn-line-strong); }
+  .m-item .state { margin-top: 4px; font-size: 8.5px; color: var(--qn-faint); }
+  .m-item .state.win { color: var(--qn-jade); }
+  .m-empty { display: none; padding: 12px 16px 0; font-size: 11px; line-height: 17px; color: var(--qn-muted); }
+  body.empty .m-list-full { display: none; }
+  body.empty .m-empty { display: block; }
+  .meter-note { margin: 12px 16px 0; padding-top: 10px; border-top: 1px dashed var(--qn-line); font-size: 9.5px; line-height: 14px; color: var(--qn-faint); }
+
+  /* ---------- detail ---------- */
+  .detail-card { padding: 14px; }
+  .detail-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .detail-head .lbl { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--qn-faint); }
+  .detail-head .pill { margin-left: auto; height: 20px; font-size: 9px; }
+  .detail-glyph {
+    height: 96px;
+    border-radius: 12px;
+    background:
+      radial-gradient(160px 100px at 30% 10%, rgba(255,255,255,.6), transparent 65%),
+      var(--qn-surface2);
+    border: 1px solid var(--qn-line);
+    display: grid; place-items: center;
+    font-family: var(--qn-jp);
+    font-size: 58px;
+    line-height: 1;
+    color: var(--qn-text);
+    font-weight: 500;
+  }
+  .detail-glyph.dim { color: var(--qn-faint); }
+  .detail-title { display: flex; align-items: baseline; gap: 7px; margin-top: 8px; }
+  .detail-title b { font-family: var(--qn-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--qn-accent); font-weight: 700; text-transform: uppercase; }
+  .detail-title span { font-family: var(--qn-jp); font-size: 12px; color: var(--qn-muted); }
+  .detail-meaning { margin: 4px 0 0; font-size: 11.5px; color: var(--qn-text-soft); }
+  .ex-list { display: flex; flex-direction: column; gap: 1px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--qn-line); }
+  .ex-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 3px 4px; border-radius: 6px;
+  }
+  .ex-row:hover { background: var(--qn-surface2); }
+  .ex-row b { font-family: var(--qn-jp); font-size: 12.5px; font-weight: 600; }
+  .ex-row span { font-family: var(--qn-jp); font-size: 9.5px; color: var(--qn-accent); }
+  .ex-row em { font-style: normal; margin-left: auto; font-size: 9.5px; color: var(--qn-muted); }
+  .detail-generic { margin: 12px 0 0; font-size: 10.5px; line-height: 16px; color: var(--qn-muted); }
+  .detail-source { margin-top: 8px; font-size: 9.5px; line-height: 14px; color: var(--qn-faint); }
+  .detail-source b { display: block; color: var(--qn-muted); font-weight: 600; margin-top: 1px; }
+  .detail-play { width: 100%; height: 32px; margin-top: 9px; font-size: 11.5px; }
+  .detail-note { margin: 7px 0 0; font-size: 9px; line-height: 13px; color: var(--qn-faint); text-align: center; }
+
+  @media (max-height: 900px) {
+    .window { height: calc(100vh - 32px); }
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="titlebar-title" data-en="QuickNihongo — Collection" data-ko="QuickNihongo — 글자 도감">QuickNihongo — 글자 도감</div>
+    <div class="titlebar-spacer"></div>
+    <button class="icon-btn" id="langBtn" title="Language">EN</button>
+    <button class="icon-btn" id="themeBtn" title="Theme">◐</button>
+  </div>
+
+  <div class="window-body">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">あ</div>
+        <div>
+          <div class="brand-name">QuickNihongo</div>
+          <div class="brand-sub" data-en="read · listen · collect" data-ko="읽고 · 듣고 · 모으기">읽고 · 듣고 · 모으기</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a class="nav-item" href="03-reader.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 12h16"/><path d="M4 19h16"/><path d="M9 5v7"/></svg>
+          <span data-en="Today" data-ko="오늘">오늘</span><span class="count">1</span>
+        </a>
+        <a class="nav-item" href="02-feed.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+          <span data-en="Feed" data-ko="피드">피드</span><span class="count">10</span>
+        </a>
+        <a class="nav-item active" href="04-collection.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-en="Collection" data-ko="글자 도감">글자 도감</span><span class="count" id="sideCount">24</span>
+        </a>
+        <a class="nav-item" href="04-collection.html#stats">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
+          <span data-en="Stats" data-ko="기록">기록</span><span class="count">3</span>
+        </a>
+      </nav>
+
+      <div class="side-heading"><span data-en="SOURCES" data-ko="소스">소스</span></div>
+      <a class="source-item" href="02-feed.html"><span class="source-dot"></span><span data-en="All stories" data-ko="모든 글">모든 글</span><span class="count">10</span></a>
+      <a class="source-item" href="02-feed.html"><span class="source-dot"></span>旅行<span class="count">4</span></a>
+      <a class="source-item" href="02-feed.html"><span class="source-dot"></span>暮らし<span class="count">3</span></a>
+      <a class="source-item" href="02-feed.html"><span class="source-dot"></span>食べ物<span class="count">2</span></a>
+      <a class="source-item" href="02-feed.html"><span class="source-dot"></span>IT・仕事<span class="count">1</span></a>
+
+      <div class="sidebar-foot">
+        <div class="divider" style="margin-bottom:6px"></div>
+        <a class="nav-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span data-en="Settings" data-ko="설정">설정</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="col-main">
+      <div class="col-head">
+        <div>
+          <h1 data-en="Character collection" data-ko="글자 도감">글자 도감</h1>
+          <div class="sub" data-en="You don't have to memorize. Characters you meet just stay here." data-ko="외우지 않아도 돼요. 만난 글자가 하나씩 쌓여요.">외우지 않아도 돼요. 만난 글자가 하나씩 쌓여요.</div>
+        </div>
+        <div class="actions">
+          <a class="btn" href="02-feed.html">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+            <span data-en="Back to feed" data-ko="피드로 돌아가기">피드로 돌아가기</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="col-scroll">
+        <div class="empty-banner" id="emptyBanner">
+          <span class="spark">✦</span>
+          <span><b data-en="Your first sentence is in." data-ko="첫 문장을 읽었어요.">첫 문장을 읽었어요.</b>
+            <span data-en=" 9 characters are waiting below." data-ko=" 9글자가 아래에서 기다리고 있어요."> 9글자가 아래에서 기다리고 있어요.</span></span>
+          <a class="btn" href="03-reader.html" data-en="Read one more" data-ko="한 문장 더">한 문장 더</a>
+        </div>
+
+        <div class="stats-row" id="stats">
+          <div class="stat">
+            <div class="ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 12h16"/><path d="M4 19h16"/><path d="M9 5v7"/></svg>
+            </div>
+            <div>
+              <div class="num" id="statSentences">12</div>
+              <div class="lbl" data-en="sentences read today" data-ko="오늘 읽은 문장">오늘 읽은 문장</div>
+            </div>
+            <div class="tail" data-en="no streak" data-ko="스트릭 없음">스트릭 없음</div>
+          </div>
+          <div class="stat">
+            <div class="ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.2L20 10l-5.8 1.8L12 17l-2.2-5.2L4 10l5.8-1.8z"/></svg>
+            </div>
+            <div>
+              <div class="num" id="statChars">24</div>
+              <div class="lbl" data-en="characters collected" data-ko="모은 글자">모은 글자</div>
+            </div>
+            <div class="tail" data-en="kana + kanji" data-ko="가나 + 한자">가나 + 한자</div>
+          </div>
+          <div class="stat">
+            <div class="ico">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg>
+            </div>
+            <div>
+              <div class="num jp" id="statCategory">旅行</div>
+              <div class="lbl" data-en="most read category" data-ko="최다 카테고리">최다 카테고리</div>
+            </div>
+            <div class="tail"><span id="statCategoryCount">4</span> <span data-en="stories" data-ko="편">편</span></div>
+          </div>
+        </div>
+
+        <div class="main-grid">
+          <div class="main-col">
+          <section class="card kana-card">
+            <div class="card-head">
+              <h2 data-en="Hiragana" data-ko="히라가나">히라가나</h2>
+              <span class="count"><span id="kanaKnownCount">18</span> / 46</span>
+              <div class="right">
+                <div class="legend">
+                  <span class="known"><i></i><span data-en="met" data-ko="만남">만남</span></span>
+                  <span class="unknown"><i></i><span data-en="not yet" data-ko="아직">아직</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="kana-wrap">
+              <div class="kana-grid" id="kanaGrid">
+                <button class="kana known" data-kana="あ" data-romaji="a">あ<span>a</span></button>
+                <button class="kana known" data-kana="か" data-romaji="ka">か<span>ka</span></button>
+                <button class="kana known" data-kana="さ" data-romaji="sa">さ<span>sa</span></button>
+                <button class="kana known" data-kana="た" data-romaji="ta">た<span>ta</span></button>
+                <button class="kana" data-kana="な" data-romaji="na">な<span>na</span></button>
+                <button class="kana known" data-kana="は" data-romaji="ha">は<span>ha</span></button>
+                <button class="kana" data-kana="ま" data-romaji="ma">ま<span>ma</span></button>
+                <button class="kana" data-kana="や" data-romaji="ya">や<span>ya</span></button>
+                <button class="kana" data-kana="ら" data-romaji="ra">ら<span>ra</span></button>
+                <button class="kana" data-kana="わ" data-romaji="wa">わ<span>wa</span></button>
+                <button class="kana" data-kana="ん" data-romaji="n">ん<span>n</span></button>
+
+                <button class="kana known" data-kana="い" data-romaji="i">い<span>i</span></button>
+                <button class="kana known selected" data-kana="き" data-romaji="ki">き<span>ki</span></button>
+                <button class="kana known" data-kana="し" data-romaji="shi">し<span>shi</span></button>
+                <button class="kana" data-kana="ち" data-romaji="chi">ち<span>chi</span></button>
+                <button class="kana" data-kana="に" data-romaji="ni">に<span>ni</span></button>
+                <button class="kana" data-kana="ひ" data-romaji="hi">ひ<span>hi</span></button>
+                <button class="kana" data-kana="み" data-romaji="mi">み<span>mi</span></button>
+                <span class="kana empty"></span>
+                <button class="kana" data-kana="り" data-romaji="ri">り<span>ri</span></button>
+                <span class="kana empty"></span>
+                <span class="kana empty"></span>
+
+                <button class="kana known" data-kana="う" data-romaji="u">う<span>u</span></button>
+                <button class="kana known" data-kana="く" data-romaji="ku">く<span>ku</span></button>
+                <button class="kana known" data-kana="す" data-romaji="su">す<span>su</span></button>
+                <button class="kana" data-kana="つ" data-romaji="tsu">つ<span>tsu</span></button>
+                <button class="kana" data-kana="ぬ" data-romaji="nu">ぬ<span>nu</span></button>
+                <button class="kana" data-kana="ふ" data-romaji="fu">ふ<span>fu</span></button>
+                <button class="kana" data-kana="む" data-romaji="mu">む<span>mu</span></button>
+                <button class="kana" data-kana="ゆ" data-romaji="yu">ゆ<span>yu</span></button>
+                <button class="kana" data-kana="る" data-romaji="ru">る<span>ru</span></button>
+                <span class="kana empty"></span>
+                <span class="kana empty"></span>
+
+                <button class="kana known" data-kana="え" data-romaji="e">え<span>e</span></button>
+                <button class="kana known" data-kana="け" data-romaji="ke">け<span>ke</span></button>
+                <button class="kana known" data-kana="せ" data-romaji="se">せ<span>se</span></button>
+                <button class="kana" data-kana="て" data-romaji="te">て<span>te</span></button>
+                <button class="kana" data-kana="ね" data-romaji="ne">ね<span>ne</span></button>
+                <button class="kana" data-kana="へ" data-romaji="he">へ<span>he</span></button>
+                <button class="kana" data-kana="め" data-romaji="me">め<span>me</span></button>
+                <span class="kana empty"></span>
+                <button class="kana" data-kana="れ" data-romaji="re">れ<span>re</span></button>
+                <span class="kana empty"></span>
+                <span class="kana empty"></span>
+
+                <button class="kana known" data-kana="お" data-romaji="o">お<span>o</span></button>
+                <button class="kana known" data-kana="こ" data-romaji="ko">こ<span>ko</span></button>
+                <button class="kana known" data-kana="そ" data-romaji="so">そ<span>so</span></button>
+                <button class="kana known" data-kana="と" data-romaji="to">と<span>to</span></button>
+                <button class="kana" data-kana="の" data-romaji="no">の<span>no</span></button>
+                <button class="kana" data-kana="ほ" data-romaji="ho">ほ<span>ho</span></button>
+                <button class="kana" data-kana="も" data-romaji="mo">も<span>mo</span></button>
+                <button class="kana" data-kana="よ" data-romaji="yo">よ<span>yo</span></button>
+                <button class="kana" data-kana="ろ" data-romaji="ro">ろ<span>ro</span></button>
+                <button class="kana" data-kana="を" data-romaji="wo">を<span>wo</span></button>
+                <span class="kana empty"></span>
+              </div>
+
+              <div class="kata-row">
+                <span data-en="Katakana" data-ko="가타카나">가타카나</span>
+                <span class="count" style="font-family:var(--qn-mono);font-size:9.5px">0 / 46</span>
+                <div class="kata-bar"><i style="width:0"></i></div>
+                <div class="preview">ア イ ウ エ オ カ キ ク</div>
+                <button class="btn" data-en="Open" data-ko="펼치기">펼치기</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card kanji-card">
+            <div class="card-head">
+              <h2 data-en="Kanji met" data-ko="만난 한자">만난 한자</h2>
+              <span class="count" id="kanjiCount">6</span>
+              <div class="right"><span class="pill pill-gold" style="font-size:9px;height:20px"><span data-en="3 new today" data-ko="오늘 3개">오늘 3개</span></span></div>
+            </div>
+            <div class="kanji-grid" id="kanjiGrid">
+              <button class="kanji-chip" data-kanji="京"><b>京</b><span class="txt"><span>きょう</span><em data-en="capital" data-ko="수도">수도</em></span></button>
+              <button class="kanji-chip" data-kanji="都"><b>都</b><span class="txt"><span>と</span><em data-en="city" data-ko="도시">도시</em></span></button>
+              <button class="kanji-chip new" data-kanji="朝"><b>朝</b><span class="txt"><span>あさ</span><em data-en="morning" data-ko="아침">아침</em></span><i class="dot"></i></button>
+              <button class="kanji-chip new" data-kanji="静"><b>静</b><span class="txt"><span>しず</span><em data-en="quiet" data-ko="조용함">조용함</em></span><i class="dot"></i></button>
+              <button class="kanji-chip" data-kanji="旅"><b>旅</b><span class="txt"><span>たび</span><em data-en="travel" data-ko="여행">여행</em></span></button>
+              <button class="kanji-chip" data-kanji="食"><b>食</b><span class="txt"><span>たべる</span><em data-en="eat" data-ko="먹다">먹다</em></span></button>
+            </div>
+          </section>
+          </div>
+
+          <div class="rail">
+          <aside class="card detail-card">
+            <div class="detail-head">
+              <span class="lbl" data-en="ONE CHARACTER" data-ko="글자 하나">글자 하나</span>
+              <span class="pill" id="detailBadge">히라가나</span>
+            </div>
+            <div class="detail-glyph" id="detailGlyph">き</div>
+            <div class="detail-title">
+              <b id="detailRomaji">ki</b>
+              <span id="detailReading">き</span>
+            </div>
+            <p class="detail-meaning" id="detailMeaning" style="display:none"></p>
+            <div class="ex-list" id="exList">
+              <div class="ex-row"><b>京都</b><span>きょうと</span><em>교토</em></div>
+              <div class="ex-row"><b>今日</b><span>きょう</span><em>오늘</em></div>
+              <div class="ex-row"><b>聞く</b><span>きく</span><em>듣다</em></div>
+            </div>
+            <p class="detail-generic" id="genericNote" style="display:none"></p>
+            <div class="detail-source">
+              <span data-en="First met in" data-ko="처음 만난 글">처음 만난 글</span>
+              <b id="detailSource">京都で、ひとり旅</b>
+            </div>
+            <button class="btn btn-primary detail-play" id="detailPlay">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+              <span data-en="Hear this character" data-ko="발음 듣기">발음 듣기</span>
+            </button>
+            <p class="detail-note" data-en="No drills. Meeting it again is enough." data-ko="따라 쓰기·퀴즈 없음. 다시 만나면 충분해요.">따라 쓰기·퀴즈 없음. 다시 만나면 충분해요.</p>
+          </aside>
+
+          <section class="card meter-card">
+            <div class="card-head">
+              <h2 data-en="5% meter" data-ko="5% 미터">5% 미터</h2>
+              <div class="right"><span class="pill pill-jade" style="font-size:9px;height:20px">5% = ✓</span></div>
+            </div>
+            <div class="meter-list m-list-full">
+              <div class="m-item">
+                <div class="top"><span class="title">京都で、ひとり旅</span><span class="pct">6.2%</span></div>
+                <div class="m-bar"><i style="width:6.2%"></i><span class="goal"></span></div>
+                <div class="state win" data-en="5% reached — you can read this" data-ko="5% 달성 — 읽을 수 있어요">5% 달성 — 읽을 수 있어요</div>
+              </div>
+              <div class="m-item">
+                <div class="top"><span class="title">朝ごはんは、喫茶店で</span><span class="pct">4.1%</span></div>
+                <div class="m-bar"><i style="width:4.1%"></i><span class="goal"></span></div>
+                <div class="state" data-en="0.9% to go" data-ko="0.9%만 더">0.9%만 더</div>
+              </div>
+              <div class="m-item">
+                <div class="top"><span class="title">春を待つ、小さな習慣</span><span class="pct">9.8%</span></div>
+                <div class="m-bar"><i class="done" style="width:9.8%"></i><span class="goal"></span></div>
+                <div class="state win" data-en="5% reached — you can read this" data-ko="5% 달성 — 읽을 수 있어요">5% 달성 — 읽을 수 있어요</div>
+              </div>
+            </div>
+            <div class="m-empty">
+              <b style="color:var(--qn-text)" data-en="No story at 5% yet." data-ko="아직 5%에 도달한 글이 없어요.">아직 5%에 도달한 글이 없어요.</b><br>
+              <span data-en="You are reading 京都で、ひとり旅 at 1.2%. A few sentences will get you there." data-ko="지금 「京都で、ひとり旅」을 1.2%로 읽는 중이에요. 몇 문장이면 도달해요.">지금 「京都で、ひとり旅」을 1.2%로 읽는 중이에요. 몇 문장이면 도달해요.</span>
+            </div>
+            <p class="meter-note" data-en="5% is a success, not a finish line. Read more only if you want to." data-ko="5%는 성공이지 결승선이 아니에요. 더 읽고 싶을 때만 이어서 읽어요.">5%는 성공이지 결승선이 아니에요. 더 읽고 싶을 때만 이어서 읽어요.</p>
+          </section>
+        </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="mockbar">
+    <b>MOCKUP</b><span>04 collection</span><span class="sep"></span>
+    <span>state</span>
+    <a href="?state=default" id="st-default" class="on">default</a>
+    <a href="?state=empty" id="st-empty">empty</a>
+    <span class="sep"></span>
+    <span>lang</span><a href="?lang=ko" data-l="ko">KO</a><a href="?lang=en" data-l="en">EN</a>
+    <span class="sep"></span>
+    <span>theme</span><a href="?theme=light" data-t="light">L</a><a href="?theme=dark" data-t="dark">D</a>
+    <span class="sep"></span><a href="?clean=1">clean</a>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const state = params.get("state") || "default";
+  const lang = params.get("lang") || "ko";
+  const theme = params.get("theme") || "light";
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang;
+
+  function applyLang(l) {
+    document.querySelectorAll("[data-en][data-ko]").forEach(el => { el.textContent = el.dataset[l] || el.dataset.en; });
+    document.querySelectorAll(".mockbar a[data-l]").forEach(a => a.classList.toggle("on", a.dataset.l === l));
+    document.querySelectorAll(".mockbar a[data-t]").forEach(a => a.classList.toggle("on", a.dataset.t === theme));
+    document.getElementById("langBtn").textContent = l === "ko" ? "EN" : "한";
+  }
+  document.getElementById("langBtn").addEventListener("click", () => {
+    const url = new URL(location.href); url.searchParams.set("lang", lang === "ko" ? "en" : "ko"); location.href = url;
+  });
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const url = new URL(location.href); url.searchParams.set("theme", theme === "dark" ? "light" : "dark"); location.href = url;
+  });
+
+  const i18n = (ko, en) => lang === "en" ? en : ko;
+
+  const kanaEx = {
+    "あ": [["あさ","あさ","아침","morning"],["あめ","あめ","비","rain"]],
+    "い": [["いえ","いえ","집","house"],["いぬ","いぬ","개","dog"]],
+    "う": [["うみ","うみ","바다","sea"],["うた","うた","노래","song"]],
+    "え": [["えき","えき","역","station"],["えいが","えいが","영화","movie"]],
+    "お": [["おちゃ","おちゃ","차","tea"],["おと","おと","소리","sound"]],
+    "か": [["かさ","かさ","우산","umbrella"],["かお","かお","얼굴","face"]],
+    "き": [["京都","きょうと","교토","Kyoto"],["今日","きょう","오늘","today"],["聞く","きく","듣다","to listen"]],
+    "く": [["くも","くも","구름","cloud"],["くつ","くつ","신발","shoes"]],
+    "け": [["けさ","けさ","오늘 아침","this morning"],["けしき","けしき","풍경","scenery"]],
+    "こ": [["ここ","ここ","여기","here"],["こえ","こえ","목소리","voice"]],
+    "さ": [["さくら","さくら","벚꽃","cherry blossom"],["さかな","さかな","생선","fish"]],
+    "し": [["静か","しずか","조용함","quiet"],["仕事","しごと","일","work"]],
+    "す": [["すし","すし","초밥","sushi"],["少し","すこし","조금","a little"]],
+    "せ": [["世界","せかい","세계","world"],["背中","せなか","등","back"]],
+    "そ": [["そら","そら","하늘","sky"],["そと","そと","밖","outside"]],
+    "と": [["とき","とき","시간","time"],["とり","とり","새","bird"]],
+    "は": [["春","はる","봄","spring"],["花","はな","꽃","flower"]],
+    "な": [["夏","なつ","여름","summer"],["名前","なまえ","이름","name"]]
+  };
+
+  const kanjiData = {
+    "京": { read: "きょう", romaji: "kyō", ko: "수도", en: "capital",
+      ex: [["京都","きょうと","교토","Kyoto"],["東京","とうきょう","도쿄","Tokyo"]] },
+    "都": { read: "と", romaji: "to", ko: "도시", en: "city",
+      ex: [["京都","きょうと","교토","Kyoto"],["都会","とかい","도시","city"]] },
+    "朝": { read: "あさ", romaji: "asa", ko: "아침", en: "morning", isNew: true,
+      ex: [["朝ごはん","あさごはん","아침밥","breakfast"],["毎朝","まいあさ","매일 아침","every morning"]] },
+    "静": { read: "しず", romaji: "shizu", ko: "조용함", en: "quiet", isNew: true,
+      ex: [["静か","しずか","조용함","quiet"],["静けさ","しずけさ","고요함","stillness"]] },
+    "旅": { read: "たび", romaji: "tabi", ko: "여행", en: "travel",
+      ex: [["旅行","りょこう","여행","travel"],["一人旅","ひとりたび","혼자 여행","solo trip"]] },
+    "食": { read: "たべる", romaji: "taberu", ko: "먹다", en: "eat",
+      ex: [["食べる","たべる","먹다","to eat"],["食べ物","たべもの","음식","food"]] }
+  };
+
+  const detail = {
+    glyph: document.getElementById("detailGlyph"),
+    romaji: document.getElementById("detailRomaji"),
+    reading: document.getElementById("detailReading"),
+    meaning: document.getElementById("detailMeaning"),
+    exList: document.getElementById("exList"),
+    generic: document.getElementById("genericNote"),
+    source: document.getElementById("detailSource"),
+    badge: document.getElementById("detailBadge")
+  };
+
+  function clearSelected() {
+    document.querySelectorAll(".kana.selected, .kanji-chip.selected").forEach(el => el.classList.remove("selected"));
+  }
+
+  function renderExamples(rows) {
+    if (!rows || !rows.length) {
+      detail.exList.style.display = "none";
+      detail.generic.style.display = "block";
+      detail.generic.textContent = i18n(
+        "이 글자가 들어간 단어를 모으는 중이에요. 조금만 더 읽으면 만날 수 있어요.",
+        "Still collecting words with this character. A few more stories will get you there."
+      );
+      return;
+    }
+    detail.exList.style.display = "flex";
+    detail.generic.style.display = "none";
+    detail.exList.innerHTML = rows.map(r => {
+      const meaning = lang === "en" ? r[3] : r[2];
+      return `<div class="ex-row"><b>${r[0]}</b><span>${r[1]}</span><em>${meaning}</em></div>`;
+    }).join("");
+  }
+
+  function renderKana(cell) {
+    const ch = cell.dataset.kana;
+    const known = cell.classList.contains("known");
+    clearSelected();
+    cell.classList.add("selected");
+    detail.glyph.textContent = ch;
+    detail.glyph.classList.toggle("dim", !known);
+    detail.romaji.textContent = cell.dataset.romaji;
+    detail.reading.textContent = ch;
+    detail.meaning.style.display = "none";
+    detail.source.textContent = known ? "京都で、ひとり旅" : "—";
+    detail.badge.textContent = known ? "히라가나" : i18n("아직", "not yet");
+    detail.badge.className = "pill" + (known ? "" : " pill-gold");
+    if (known) {
+      renderExamples(kanaEx[ch] || null);
+      if (!kanaEx[ch]) {
+        detail.exList.style.display = "none";
+        detail.generic.style.display = "block";
+        detail.generic.textContent = i18n(
+          "이 글자가 들어간 단어를 모으는 중이에요. 다시 만나면 예시가 늘어나요.",
+          "Collecting words with this character. Examples grow as you read."
+        );
+      }
+    } else {
+      renderExamples(null);
+      detail.generic.textContent = i18n(
+        "아직 만나지 않은 글자예요. 글을 읽다 보면 자연스럽게 만나게 돼요. 지금 외울 필요는 없어요.",
+        "You haven't met this character yet. It will show up as you read. No need to memorize it now."
+      );
+    }
+  }
+
+  function renderKanji(chip) {
+    const ch = chip.dataset.kanji;
+    const data = kanjiData[ch];
+    if (!data) return;
+    clearSelected();
+    chip.classList.add("selected");
+    detail.glyph.textContent = ch;
+    detail.glyph.classList.remove("dim");
+    detail.romaji.textContent = data.romaji;
+    detail.reading.textContent = data.read;
+    detail.meaning.style.display = "block";
+    detail.meaning.textContent = i18n(data.ko, data.en);
+    detail.source.textContent = "京都で、ひとり旅";
+    detail.badge.textContent = data.isNew ? i18n("오늘 새로", "new today") : i18n("한자", "kanji");
+    detail.badge.className = "pill" + (data.isNew ? " pill-gold" : "");
+    renderExamples(data.ex);
+  }
+
+  document.querySelectorAll(".kana[data-kana]").forEach(cell => {
+    cell.addEventListener("click", () => renderKana(cell));
+  });
+  document.querySelectorAll(".kanji-chip[data-kanji]").forEach(chip => {
+    chip.addEventListener("click", () => renderKanji(chip));
+  });
+
+  document.getElementById("detailPlay").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    btn.animate([{ transform: "scale(1)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], { duration: 200 });
+  });
+
+  // keep lang/theme when moving between mockup screens
+  document.querySelectorAll('a[href$=".html"], a[href*=".html#"]').forEach(a => {
+    const raw = a.getAttribute("href");
+    const url = new URL(raw, location.href);
+    url.searchParams.set("lang", lang);
+    url.searchParams.set("theme", theme);
+    a.setAttribute("href", url.pathname.split("/").pop() + url.search + url.hash);
+  });
+
+  // ---------- empty state ----------
+  const emptyKnown = ["の","は","す","こ","し","て","た"];
+  function applyEmpty() {
+    document.body.classList.add("empty");
+    document.getElementById("statSentences").textContent = "1";
+    document.getElementById("statChars").textContent = "9";
+    document.getElementById("sideCount").textContent = "9";
+    document.getElementById("kanaKnownCount").textContent = "7";
+    document.getElementById("kanjiCount").textContent = "2";
+    document.querySelectorAll(".kana[data-kana]").forEach(cell => {
+      cell.classList.toggle("known", emptyKnown.includes(cell.dataset.kana));
+      cell.classList.remove("selected");
+    });
+    document.querySelectorAll(".kanji-chip").forEach(chip => {
+      chip.classList.toggle("dim", !["京","都"].includes(chip.dataset.kanji));
+      chip.classList.remove("selected");
+    });
+    const kyoto = document.querySelector('.kanji-chip[data-kanji="京"]');
+    if (kyoto) renderKanji(kyoto);
+  }
+
+  applyLang(lang);
+  if (state === "empty") applyEmpty();
+  document.querySelectorAll(".mockbar a").forEach(a => a.classList.remove("on"));
+  applyLang(lang);
+  document.querySelectorAll('.mockbar a[href^="?state="]').forEach(a => {
+    const u = new URL(a.getAttribute("href"), location.href);
+    u.searchParams.set("lang", lang); u.searchParams.set("theme", theme);
+    a.setAttribute("href", u.search);
+  });
+  const st = { default: "st-default", empty: "st-empty" }[state];
+  if (st) document.getElementById(st).classList.add("on");
+  if (params.get("clean") === "1") document.body.classList.add("clean");
+</script>
+</body>
+</html>

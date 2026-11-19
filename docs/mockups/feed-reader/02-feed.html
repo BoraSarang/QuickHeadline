@@ -1,0 +1,709 @@
+<!-- mockup
+feature: feed-reader
+screen: 02-feed
+level: L2
+platform: macos
+viewport: 1280x800
+states: default, empty, loading, error, add-source
+status: review
+-->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickNihongo — 피드 (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .feed-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .head-actions { display: flex; align-items: center; gap: 6px; }
+  .head-actions .btn { height: 32px; font-size: 12px; }
+
+  .filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 32px 16px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    height: 28px; padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--qn-line);
+    background: var(--qn-surface);
+    color: var(--qn-muted);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip:hover { border-color: var(--qn-line-strong); color: var(--qn-text); }
+  .chip.active { background: var(--qn-text); color: var(--qn-bg); border-color: var(--qn-text); }
+  .chip .n { font-size: 10px; opacity: .6; font-family: var(--qn-mono); }
+  .chip.add { border-style: dashed; color: var(--qn-faint); background: transparent; }
+  .chip.add:hover { color: var(--qn-accent); border-color: var(--qn-accent); }
+
+  .today-card {
+    position: relative;
+    border-radius: var(--qn-r-lg);
+    background:
+      radial-gradient(520px 300px at 10% 0%, rgba(255,255,255,0.12), transparent 60%),
+      radial-gradient(420px 320px at 100% 100%, rgba(242,69,61,0.35), transparent 62%),
+      linear-gradient(140deg, #202C46 0%, #141C2E 58%, #0D1220 100%);
+    color: #F5F3EF;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow: hidden;
+    box-shadow: var(--qn-shadow-card);
+    margin-bottom: 16px;
+  }
+  .today-card::after {
+    content: "あ";
+    position: absolute;
+    right: 96px; top: -34px;
+    font-family: var(--qn-jp);
+    font-size: 170px;
+    color: rgba(255,255,255,0.045);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .today-card .meta { flex: 0 0 138px; position: relative; z-index: 1; }
+  .today-card .eyebrow {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: rgba(245,243,239,0.48);
+  }
+  .today-card .src { margin-top: 7px; font-size: 11px; color: rgba(245,243,239,0.62); }
+  .today-card .src b { color: #FF8A83; font-weight: 600; }
+  .today-card .sentence {
+    flex: 1;
+    position: relative; z-index: 1;
+    font-family: var(--qn-jp);
+    font-size: 21px;
+    line-height: 40px;
+    letter-spacing: 0.01em;
+  }
+  .today-card .sentence rt { color: rgba(245,243,239,0.52); font-size: 10px; }
+  .today-card .sentence .hit { color: #FFD7D4; }
+  .today-card .cta { display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; }
+  .play {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: none; background: var(--qn-accent); color: #fff;
+    display: grid; place-items: center;
+    box-shadow: 0 8px 20px rgba(242,69,61,0.35);
+    transition: transform 120ms ease;
+  }
+  .play:hover { transform: scale(1.04); }
+  .play:active { transform: scale(0.97); }
+  .today-card .open {
+    height: 34px; padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08);
+    color: #F5F3EF;
+    font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .today-card .open:hover { background: rgba(255,255,255,0.14); }
+
+  .list-head {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 0 10px;
+    font-size: 11px; color: var(--qn-muted);
+  }
+  .list-head b { color: var(--qn-text); font-size: 12px; }
+  .list-head .sort { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .seg {
+    display: inline-flex; padding: 2px; border-radius: 8px;
+    background: var(--qn-surface2);
+    gap: 2px;
+  }
+  .seg button {
+    height: 24px; padding: 0 9px; border: none; border-radius: 6px;
+    background: transparent; color: var(--qn-muted); font-size: 11px; font-weight: 600;
+  }
+  .seg button.on { background: var(--qn-surface); color: var(--qn-text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  .article-list { display: flex; flex-direction: column; gap: 8px; }
+  .article {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px;
+    border: 1px solid var(--qn-line);
+    border-radius: 13px;
+    background: var(--qn-surface);
+    box-shadow: var(--qn-shadow-card);
+    text-decoration: none;
+    transition: transform 130ms ease, border-color 130ms ease, background 130ms ease;
+    position: relative;
+  }
+  .article:hover { transform: translateY(-1px); border-color: var(--qn-line-strong); }
+  .article:focus-visible { outline: 2px solid var(--qn-accent); outline-offset: 2px; }
+
+  .thumb {
+    width: 78px; height: 78px; flex: 0 0 78px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-family: var(--qn-jp);
+    font-size: 30px;
+    color: rgba(255,255,255,0.92);
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+  }
+  .thumb::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(120% 100% at 20% 10%, rgba(255,255,255,0.28), transparent 55%);
+  }
+  .thumb span { position: relative; z-index: 1; text-shadow: 0 2px 10px rgba(0,0,0,0.22); }
+
+  .article .body { flex: 1; min-width: 0; }
+  .article .title {
+    font-size: 15.5px; line-height: 22px; font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--qn-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .article .byline {
+    display: flex; align-items: center; gap: 7px;
+    margin-top: 6px;
+    font-size: 11.5px; color: var(--qn-muted);
+  }
+  .avatar {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: linear-gradient(135deg, #F2C9A0, #D98B6A);
+    flex: 0 0 16px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  .article .meta {
+    display: flex; align-items: center; gap: 7px;
+    margin-top: 7px;
+    font-size: 10.5px; color: var(--qn-faint);
+  }
+  .dotsep { width: 2px; height: 2px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .article .right { display: flex; align-items: center; gap: 12px; padding-right: 2px; }
+
+  .meter { width: 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .meter .circle { position: relative; width: 44px; height: 44px; }
+  .meter svg { transform: rotate(-90deg); }
+  .meter .track { fill: none; stroke: var(--qn-line); stroke-width: 3.5; }
+  .meter .bar { fill: none; stroke: var(--qn-accent); stroke-width: 3.5; stroke-linecap: round; }
+  .meter .num {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 10px; font-weight: 700; color: var(--qn-text);
+    letter-spacing: -0.02em;
+  }
+  .meter .cap { font-size: 8.5px; letter-spacing: 0.06em; color: var(--qn-faint); text-transform: uppercase; }
+
+  .article .read-state { font-size: 10px; color: var(--qn-jade); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .article .new-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--qn-gold); }
+
+  .article.is-read { opacity: 0.78; }
+  .article.is-read .title { color: var(--qn-text-soft); }
+
+  .empty-state, .error-state {
+    border: 1px dashed var(--qn-line-strong);
+    border-radius: var(--qn-r-lg);
+    background: color-mix(in srgb, var(--qn-surface) 55%, transparent);
+    padding: 46px 30px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .empty-orb {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--qn-accent-soft);
+    color: var(--qn-accent);
+    display: grid; place-items: center;
+    font-family: var(--qn-jp); font-size: 34px;
+    margin-bottom: 4px;
+  }
+  .empty-state h3, .error-state h3 { margin: 0; font-size: 17px; }
+  .empty-state p, .error-state p { margin: 0; color: var(--qn-muted); font-size: 12.5px; max-width: 380px; line-height: 19px; }
+  .empty-state .row, .error-state .row { display: flex; gap: 8px; margin-top: 8px; }
+  .error-state { border-style: solid; border-color: var(--qn-line); background: var(--qn-surface); }
+  .error-state .code { font-family: var(--qn-mono); font-size: 10px; color: var(--qn-faint); }
+
+  .skeleton { pointer-events: none; }
+  .sk {
+    background: linear-gradient(90deg, var(--qn-surface2) 25%, var(--qn-surface3) 37%, var(--qn-surface2) 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+    border-radius: 6px;
+  }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+  .modal-wrap {
+    position: absolute; inset: 0;
+    background: rgba(15, 20, 32, 0.42);
+    backdrop-filter: blur(6px);
+    z-index: 70;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+  }
+  .modal-wrap.show { display: flex; }
+  .modal {
+    width: 460px;
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: var(--qn-r-lg);
+    box-shadow: var(--qn-shadow-window);
+    padding: 22px 22px 18px;
+  }
+  .modal h3 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .modal .sub { margin: 5px 0 16px; font-size: 12px; color: var(--qn-muted); line-height: 18px; }
+  .modal .field { display: flex; gap: 8px; }
+  .modal .field .input { flex: 1; }
+  .modal .examples { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .example {
+    border: 1px solid var(--qn-line); background: var(--qn-surface2);
+    color: var(--qn-muted); font-size: 10px; font-family: var(--qn-mono);
+    padding: 4px 7px; border-radius: 6px;
+  }
+  .example:hover { border-color: var(--qn-accent); color: var(--qn-accent); }
+  .detected {
+    display: none; align-items: center; gap: 8px;
+    margin-top: 14px; padding: 10px;
+    border-radius: 9px; background: var(--qn-jade-soft);
+    color: var(--qn-text); font-size: 11.5px;
+  }
+  .detected.show { display: flex; }
+  .detected .badge { font-family: var(--qn-mono); font-size: 9px; background: var(--qn-surface); padding: 2px 6px; border-radius: 4px; color: var(--qn-jade); font-weight: 700; }
+  .detected .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .policy-note { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--qn-line); font-size: 10.5px; color: var(--qn-faint); line-height: 16px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  .error-banner {
+    display: none;
+    align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--qn-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--qn-accent) 30%, transparent);
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--qn-text-soft);
+  }
+  .error-banner.show { display: flex; }
+  .error-banner .code { margin-left: auto; font-family: var(--qn-mono); font-size: 9.5px; color: var(--qn-faint); }
+
+  .tag-new {
+    font-size: 8.5px; font-weight: 800; letter-spacing: .06em;
+    color: var(--qn-gold); background: var(--qn-gold-soft);
+    padding: 2px 5px; border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="titlebar-title">QuickNihongo</div>
+    <div class="titlebar-spacer"></div>
+    <div class="head-actions">
+      <button class="icon-btn" id="langBtn" title="Language">EN</button>
+      <button class="icon-btn" id="themeBtn" title="Theme">◐</button>
+    </div>
+  </div>
+
+  <div class="window-body">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">あ</div>
+        <div>
+          <div class="brand-name">QuickNihongo</div>
+          <div class="brand-sub" data-en="read · listen · collect" data-ko="읽고 · 듣고 · 모으기">읽고 · 듣고 · 모으기</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a class="nav-item" href="03-reader.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 12h16"/><path d="M4 19h16"/><path d="M9 5v7"/></svg>
+          <span data-en="Today" data-ko="오늘">오늘</span><span class="count">1</span>
+        </a>
+        <a class="nav-item active" href="02-feed.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+          <span data-en="Feed" data-ko="피드">피드</span><span class="count">10</span>
+        </a>
+        <a class="nav-item" href="04-collection.html">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-en="Collection" data-ko="글자 도감">글자 도감</span><span class="count">24</span>
+        </a>
+        <a class="nav-item" href="04-collection.html#stats">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
+          <span data-en="Stats" data-ko="기록">기록</span><span class="count">3</span>
+        </a>
+      </nav>
+
+      <div class="side-heading"><span data-en="SOURCES" data-ko="소스">소스</span><button title="Add source" id="sideAdd">+</button></div>
+      <a class="source-item active" href="#"><span class="source-dot"></span><span data-en="All stories" data-ko="모든 글">모든 글</span><span class="count">10</span></a>
+      <a class="source-item" href="#"><span class="source-dot"></span>旅行<span class="count">4</span></a>
+      <a class="source-item" href="#"><span class="source-dot"></span>暮らし<span class="count">3</span></a>
+      <a class="source-item" href="#"><span class="source-dot"></span>食べ物<span class="count">2</span></a>
+      <a class="source-item" href="#"><span class="source-dot"></span>IT・仕事<span class="count">1</span></a>
+      <button class="source-item" id="addSourceSide" style="border:none;background:transparent;text-align:left;width:100%">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-en="Add source" data-ko="소스 추가">소스 추가</span>
+      </button>
+
+      <div class="sidebar-foot">
+        <div class="divider" style="margin-bottom:6px"></div>
+        <a class="nav-item" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span data-en="Settings" data-ko="설정">설정</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="feed-main">
+      <div class="main-head">
+        <div>
+          <h1 data-en="Travel" data-ko="旅行">旅行</h1>
+          <div class="sub"><span data-en="10 stories · 4 sources · updated 5 min ago" data-ko="글 10개 · 소스 4개 · 5분 전 업데이트">글 10개 · 소스 4개 · 5분 전 업데이트</span></div>
+        </div>
+        <div class="actions">
+          <button class="icon-btn" id="refreshBtn" title="Refresh">↻</button>
+          <button class="btn btn-primary" id="openAdd"><span style="font-size:15px;line-height:1">＋</span><span data-en="Add source" data-ko="소스 추가">소스 추가</span></button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <button class="chip active"><span data-en="All" data-ko="전체">전체</span><span class="n">10</span></button>
+        <button class="chip">旅行<span class="n">4</span></button>
+        <button class="chip">暮らし<span class="n">3</span></button>
+        <button class="chip">食べ物<span class="n">2</span></button>
+        <button class="chip">IT・仕事<span class="n">1</span></button>
+        <button class="chip add" id="chipAdd">＋ <span data-en="Source" data-ko="소스">소스</span></button>
+        <div style="flex:1"></div>
+        <span class="pill pill-jade"><span style="width:5px;height:5px;border-radius:50%;background:currentColor"></span><span data-en="Local cache" data-ko="로컬 캐시">로컬 캐시</span></span>
+      </div>
+
+      <div class="content-scroll">
+        <div class="error-banner" id="errorBanner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span data-en="note.com is taking a moment. Showing cached stories." data-ko="note.com 응답이 느려요. 캐시된 글을 보여줍니다.">note.com 응답이 느려요. 캐시된 글을 보여줍니다.</span>
+          <button class="btn btn-ghost" style="height:26px;font-size:11px" data-en="Retry" data-ko="다시 시도">다시 시도</button>
+          <span class="code">E-MACOS-NET-0001</span>
+        </div>
+
+        <section class="today-card" id="todayCard">
+          <div class="meta">
+            <div class="eyebrow" data-en="TODAY'S SENTENCE" data-ko="오늘의 한 문장">오늘의 한 문장</div>
+            <div class="src"><b data-en="Kyoto, alone" data-ko="교토, 혼자">교토, 혼자</b><br><span data-en="from your reading list" data-ko="읽던 글에서">읽던 글에서</span></div>
+          </div>
+          <div class="sentence">
+            <ruby>京都<rt>きょうと</rt></ruby>の <ruby>朝<rt>あさ</rt></ruby>は、少し <ruby>静<rt>しず</rt></ruby>かでした。
+          </div>
+          <div class="cta">
+            <button class="play" id="todayPlay" aria-label="Play sentence">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+            </button>
+            <a class="open" href="03-reader.html"><span data-en="Open" data-ko="열기">열기</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </section>
+
+        <div class="list-head" id="listHead">
+          <b data-en="Stories" data-ko="글">글</b>
+          <span class="pill pill-gold"><span class="new-dot"></span><span data-en="3 new" data-ko="새 글 3개">새 글 3개</span></span>
+          <div class="sort">
+            <span data-en="Sort" data-ko="정렬">정렬</span>
+            <div class="seg">
+              <button class="on" data-en="Shortest" data-ko="짧은 순">짧은 순</button>
+              <button data-en="Newest" data-ko="최신">최신</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="article-list" id="articleList">
+          <a class="article" href="03-reader.html">
+            <div class="thumb" style="background:linear-gradient(145deg,#E06A5D,#B33A3A)"><span>京</span></div>
+            <div class="body">
+              <div class="title">京都で、ひとり旅</div>
+              <div class="byline"><span class="avatar"></span>旅するひかり <span class="dotsep"></span> 4 min</div>
+              <div class="meta"><span>1,240 <span data-en="chars" data-ko="자">자</span></span><span class="dotsep"></span><span class="tag-new" data-en="NEW" data-ko="새 글">새 글</span><span class="dotsep"></span><span data-en="3 new characters" data-ko="새 글자 3개">새 글자 3개</span></div>
+            </div>
+            <div class="right">
+              <div class="meter">
+                <div class="circle">
+                  <svg width="44" height="44" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" cx="22" cy="22" r="18" stroke-dasharray="7 113"/></svg>
+                  <span class="num">6.2%</span>
+                </div>
+                <span class="cap" data-en="readable" data-ko="읽기">읽기</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--qn-faint)" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </a>
+
+          <a class="article" href="03-reader.html">
+            <div class="thumb" style="background:linear-gradient(145deg,#D9A05B,#9C6B35)"><span>朝</span></div>
+            <div class="body">
+              <div class="title">朝ごはんは、喫茶店で</div>
+              <div class="byline"><span class="avatar" style="background:linear-gradient(135deg,#D8C6A5,#A78B62)"></span>京都の台所 <span class="dotsep"></span> 3 min</div>
+              <div class="meta"><span>980 <span data-en="chars" data-ko="자">자</span></span><span class="dotsep"></span><span data-en="2 new characters" data-ko="새 글자 2개">새 글자 2개</span></div>
+            </div>
+            <div class="right">
+              <div class="meter">
+                <div class="circle">
+                  <svg width="44" height="44" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" cx="22" cy="22" r="18" stroke-dasharray="9.5 113"/></svg>
+                  <span class="num">8.4%</span>
+                </div>
+                <span class="cap" data-en="readable" data-ko="읽기">읽기</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--qn-faint)" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </a>
+
+          <a class="article" href="03-reader.html">
+            <div class="thumb" style="background:linear-gradient(145deg,#6C8BB5,#3E5B80)"><span>雨</span></div>
+            <div class="body">
+              <div class="title">雨の日の散歩</div>
+              <div class="byline"><span class="avatar" style="background:linear-gradient(135deg,#B9C9DA,#7D93AB)"></span>山の手日記 <span class="dotsep"></span> 2 min</div>
+              <div class="meta"><span>620 <span data-en="chars" data-ko="자">자</span></span><span class="dotsep"></span><span data-en="5 new characters" data-ko="새 글자 5개">새 글자 5개</span></div>
+            </div>
+            <div class="right">
+              <div class="meter">
+                <div class="circle">
+                  <svg width="44" height="44" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" cx="22" cy="22" r="18" stroke-dasharray="13.2 113"/></svg>
+                  <span class="num">11.7%</span>
+                </div>
+                <span class="cap" data-en="readable" data-ko="읽기">읽기</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--qn-faint)" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </a>
+
+          <a class="article" href="03-reader.html">
+            <div class="thumb" style="background:linear-gradient(145deg,#7D9C8A,#466456)"><span>寺</span></div>
+            <div class="body">
+              <div class="title">古いお寺で見つけたこと</div>
+              <div class="byline"><span class="avatar"></span>旅するひかり <span class="dotsep"></span> 6 min</div>
+              <div class="meta"><span>1,860 <span data-en="chars" data-ko="자">자</span></span><span class="dotsep"></span><span data-en="1 new character" data-ko="새 글자 1개">새 글자 1개</span></div>
+            </div>
+            <div class="right">
+              <div class="meter">
+                <div class="circle">
+                  <svg width="44" height="44" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" cx="22" cy="22" r="18" stroke-dasharray="5.8 113"/></svg>
+                  <span class="num">5.1%</span>
+                </div>
+                <span class="cap" data-en="readable" data-ko="읽기">읽기</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--qn-faint)" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </a>
+
+          <a class="article is-read" href="03-reader.html">
+            <div class="thumb" style="background:linear-gradient(145deg,#C9A6B8,#8E6579)"><span>春</span></div>
+            <div class="body">
+              <div class="title">春を待つ、小さな習慣</div>
+              <div class="byline"><span class="avatar" style="background:linear-gradient(135deg,#E0C7D4,#B18A9C)"></span>暮らしの余白 <span class="dotsep"></span> 3 min</div>
+              <div class="meta"><span>890 <span data-en="chars" data-ko="자">자</span></span><span class="dotsep"></span><span class="read-state">✓ <span data-en="Read" data-ko="읽음">읽음</span></span></div>
+            </div>
+            <div class="right">
+              <div class="meter">
+                <div class="circle">
+                  <svg width="44" height="44" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" cx="22" cy="22" r="18" stroke-dasharray="11.1 113" stroke="var(--qn-jade)"/></svg>
+                  <span class="num">9.8%</span>
+                </div>
+                <span class="cap" data-en="readable" data-ko="읽기">읽기</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--qn-faint)" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </a>
+
+          <a class="article" href="03-reader.html">
+            <div class="thumb" style="background:linear-gradient(145deg,#8B8FA8,#555A75)"><span>仕</span></div>
+            <div class="body">
+              <div class="title">仕事を少し軽くする道具</div>
+              <div class="byline"><span class="avatar" style="background:linear-gradient(135deg,#C3C7D8,#8E93A8)"></span>しごとメモ <span class="dotsep"></span> 5 min</div>
+              <div class="meta"><span>1,520 <span data-en="chars" data-ko="자">자</span></span><span class="dotsep"></span><span data-en="4 new characters" data-ko="새 글자 4개">새 글자 4개</span></div>
+            </div>
+            <div class="right">
+              <div class="meter">
+                <div class="circle">
+                  <svg width="44" height="44" viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="18"/><circle class="bar" cx="22" cy="22" r="18" stroke-dasharray="8.2 113"/></svg>
+                  <span class="num">7.3%</span>
+                </div>
+                <span class="cap" data-en="readable" data-ko="읽기">읽기</span>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--qn-faint)" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+            </div>
+          </a>
+        </div>
+
+        <section class="empty-state" id="emptyState" style="display:none">
+          <div class="empty-orb">あ</div>
+          <h3 data-en="No stories yet" data-ko="아직 글이 없어요">아직 글이 없어요</h3>
+          <p data-en="Add a note.com creator, magazine, or hashtag. We'll fetch public stories with the official RSS and article pages." data-ko="note.com 크리에이터·매거진·해시태그를 추가해 보세요. 공식 RSS와 공개 기사 페이지로 글을 가져옵니다.">note.com 크리에이터·매거진·해시태그를 추가해 보세요. 공식 RSS와 공개 기사 페이지로 글을 가져옵니다.</p>
+          <div class="row">
+            <button class="btn btn-primary" id="emptyAdd" data-en="Add source" data-ko="소스 추가">소스 추가</button>
+            <a class="btn" href="01-onboarding.html" data-en="Pick interests instead" data-ko="관심사로 시작하기">관심사로 시작하기</a>
+          </div>
+        </section>
+
+        <section class="error-state" id="errorState" style="display:none">
+          <div class="empty-orb" style="background:var(--qn-accent-soft)">!</div>
+          <h3 data-en="Couldn't refresh" data-ko="새로고침하지 못했어요">새로고침하지 못했어요</h3>
+          <p data-en="note.com didn't respond. Cached stories are still available offline." data-ko="note.com이 응답하지 않았어요. 캐시된 글은 오프라인에서도 읽을 수 있어요.">note.com이 응답하지 않았어요. 캐시된 글은 오프라인에서도 읽을 수 있어요.</p>
+          <div class="code">E-MACOS-NET-0001 · retry in 24s</div>
+          <div class="row"><button class="btn btn-primary" id="retryBtn" data-en="Retry now" data-ko="지금 재시도">지금 재시도</button></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-wrap" id="modalWrap">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle" data-en="Add a source" data-ko="소스 추가">소스 추가</h3>
+      <p class="sub" data-en="Paste a note.com URL. We'll detect the type and fetch it with the official RSS or the public article page." data-ko="note.com URL을 붙여넣으세요. 유형을 판별해 공식 RSS 또는 공개 기사 페이지로 가져옵니다.">note.com URL을 붙여넣으세요. 유형을 판별해 공식 RSS 또는 공개 기사 페이지로 가져옵니다.</p>
+      <div class="field">
+        <input class="input" id="modalInput" placeholder="https://note.com/...">
+        <button class="btn" id="modalCheck" data-en="Check" data-ko="확인">확인</button>
+      </div>
+      <div class="examples">
+        <button class="example" data-url="https://note.com/hikari_tabi">note.com/hikari_tabi</button>
+        <button class="example" data-url="https://note.com/hashtag/旅行">note.com/hashtag/旅行</button>
+        <button class="example" data-url="https://note.com/kyoto_kitchen/m/1234">note.com/kyoto_kitchen/m/1234</button>
+      </div>
+      <div class="detected" id="modalDetected">
+        <span class="badge" id="modalType">RSS</span>
+        <span class="name" id="modalName">note.com/hikari_tabi</span>
+        <span class="pill pill-jade" data-en="Ready" data-ko="준비됨">준비됨</span>
+      </div>
+      <div class="policy-note" data-en="Only public note.com pages. No login, no internal API, no search scraping. Requests are spaced at least 1.5s apart." data-ko="note.com 공개 페이지만 사용해요. 로그인·내부 API·검색 스크래핑 없음. 요청은 최소 1.5초 간격으로 보냅니다.">note.com 공개 페이지만 사용해요. 로그인·내부 API·검색 스크래핑 없음. 요청은 최소 1.5초 간격으로 보냅니다.</div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="modalCancel" data-en="Cancel" data-ko="취소">취소</button>
+        <button class="btn btn-primary" id="modalAdd" data-en="Add source" data-ko="소스 추가">소스 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockbar">
+    <b>MOCKUP</b><span>02 feed</span><span class="sep"></span>
+    <span>state</span>
+    <a href="?state=default" id="st-default" class="on">default</a>
+    <a href="?state=empty" id="st-empty">empty</a>
+    <a href="?state=loading" id="st-loading">loading</a>
+    <a href="?state=error" id="st-error">error</a>
+    <a href="?state=add-source" id="st-add">add-source</a>
+    <span class="sep"></span>
+    <span>lang</span><a href="?lang=ko" data-l="ko">KO</a><a href="?lang=en" data-l="en">EN</a>
+    <span class="sep"></span>
+    <span>theme</span><a href="?theme=light" data-t="light">L</a><a href="?theme=dark" data-t="dark">D</a>
+    <span class="sep"></span><a href="?clean=1">clean</a>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const state = params.get("state") || "default";
+  const lang = params.get("lang") || "ko";
+  const theme = params.get("theme") || "light";
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang;
+
+  function applyLang(l) {
+    document.querySelectorAll("[data-en][data-ko]").forEach(el => { el.textContent = el.dataset[l] || el.dataset.en; });
+    document.querySelectorAll("[data-ph-en][data-ph-ko]").forEach(el => { el.placeholder = l === "en" ? el.dataset.phEn : el.dataset.phKo; });
+    document.querySelectorAll(".mockbar a[data-l]").forEach(a => a.classList.toggle("on", a.dataset.l === l));
+    document.querySelectorAll(".mockbar a[data-t]").forEach(a => a.classList.toggle("on", a.dataset.t === theme));
+  }
+  document.getElementById("langBtn").textContent = lang === "ko" ? "EN" : "한";
+  document.getElementById("langBtn").addEventListener("click", () => {
+    const url = new URL(location.href); url.searchParams.set("lang", lang === "ko" ? "en" : "ko"); location.href = url;
+  });
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const url = new URL(location.href); url.searchParams.set("theme", theme === "dark" ? "light" : "dark"); location.href = url;
+  });
+
+  const modal = document.getElementById("modalWrap");
+  const openModal = () => modal.classList.add("show");
+  const closeModal = () => modal.classList.remove("show");
+  ["openAdd", "chipAdd", "sideAdd", "addSourceSide", "emptyAdd"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.addEventListener("click", openModal);
+  });
+  document.getElementById("modalCancel").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+  const detected = document.getElementById("modalDetected");
+  function detect(url) {
+    try { url = new URL(url).href; } catch { return null; }
+    if (!/^https?:\/\/(www\.)?note\.com\//.test(url)) return { type: "UNSUPPORTED", name: url };
+    if (/\/m\/(\d+)/.test(url)) return { type: "MAGAZINE", name: url };
+    if (/\/hashtag\//.test(url)) return { type: "HASHTAG", name: decodeURIComponent(url) };
+    if (/\/n\/[a-z0-9]+/i.test(url)) return { type: "ARTICLE", name: url };
+    return { type: "CREATOR", name: url };
+  }
+  function check() {
+    const raw = document.getElementById("modalInput").value.trim();
+    if (!raw) return;
+    const d = detect(raw);
+    if (!d) return;
+    document.getElementById("modalType").textContent = d.type;
+    document.getElementById("modalName").textContent = d.name.replace(/^https?:\/\/(www\.)?/, "");
+    detected.classList.add("show");
+  }
+  document.getElementById("modalCheck").addEventListener("click", check);
+  document.getElementById("modalInput").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+  document.querySelectorAll(".example").forEach(b => b.addEventListener("click", () => {
+    document.getElementById("modalInput").value = b.dataset.url; check();
+  }));
+  document.getElementById("modalAdd").addEventListener("click", () => {
+    if (!detected.classList.contains("show")) { check(); return; }
+    closeModal();
+  });
+
+  if (state === "empty") {
+    document.getElementById("todayCard").style.display = "none";
+    document.getElementById("listHead").style.display = "none";
+    document.getElementById("articleList").style.display = "none";
+    document.getElementById("emptyState").style.display = "flex";
+  }
+  if (state === "error") {
+    document.getElementById("errorBanner").classList.add("show");
+    document.getElementById("errorState").style.display = "flex";
+  }
+  if (state === "loading") {
+    document.getElementById("articleList").innerHTML = [1,2,3,4].map(() => `
+      <div class="article skeleton">
+        <div class="thumb sk" style="box-shadow:none"></div>
+        <div class="body">
+          <div class="sk" style="height:14px;width:52%;margin:4px 0 9px"></div>
+          <div class="sk" style="height:10px;width:30%;margin-bottom:8px"></div>
+          <div class="sk" style="height:9px;width:40%"></div>
+        </div>
+        <div class="right"><div class="sk" style="width:44px;height:44px;border-radius:50%"></div></div>
+      </div>`).join("");
+    document.getElementById("errorBanner").style.display = "none";
+  }
+  if (state === "add-source") openModal();
+
+  document.getElementById("refreshBtn").addEventListener("click", () => {
+    const url = new URL(location.href); url.searchParams.set("state", "loading"); location.href = url;
+  });
+  document.getElementById("retryBtn").addEventListener("click", () => {
+    const url = new URL(location.href); url.searchParams.set("state", "loading"); location.href = url;
+  });
+  document.getElementById("todayPlay").addEventListener("click", (e) => {
+    e.preventDefault();
+    const b = e.currentTarget;
+    b.style.transform = "scale(1.1)";
+    setTimeout(() => b.style.transform = "", 180);
+  });
+
+  document.querySelectorAll(".mockbar a").forEach(a => a.classList.remove("on"));
+  applyLang(lang);
+  document.querySelectorAll('.mockbar a[href^="?state="]').forEach(a => {
+    const u = new URL(a.getAttribute("href"), location.href);
+    u.searchParams.set("lang", lang); u.searchParams.set("theme", theme);
+    a.setAttribute("href", u.search);
+  });
+  const st = { default:"st-default", empty:"st-empty", loading:"st-loading", error:"st-error", "add-source":"st-add" }[state];
+  if (st) document.getElementById(st).classList.add("on");
+  if (params.get("clean") === "1") document.body.classList.add("clean");
+</script>
+</body>
+</html>

@@ -1,1 +1,2 @@
 {"id":"int-572ae79dae40f62eefe4993baf295c6a","kind":"field_change","created_at":"2026-11-19T08:24:00.67586Z","actor":"BoraSarang","issue_id":"qn-gjz","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"부트스트랩 완료"}}
+{"id":"int-c59d081bf47a6873a291a20ff57d27ba","kind":"field_change","created_at":"2026-11-19T08:58:35.416769Z","actor":"BoraSarang","issue_id":"qn-hf9","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"방향 확정: 추천안 전체 채택, macOS 26+"}}

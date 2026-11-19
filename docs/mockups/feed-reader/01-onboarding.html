@@ -1,0 +1,429 @@
+<!-- mockup
+feature: feed-reader
+screen: 01-onboarding
+level: L2
+platform: macos
+viewport: 1280x800
+states: default, none-selected, custom-source
+status: review
+-->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickNihongo — 시작하기 (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .onboarding { flex: 1; display: flex; min-height: 0; }
+  .brand-panel {
+    width: 44%;
+    flex: 0 0 44%;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(600px 420px at 18% 12%, rgba(255,255,255,0.16), transparent 60%),
+      radial-gradient(500px 500px at 90% 90%, rgba(242,69,61,0.30), transparent 62%),
+      linear-gradient(160deg, #1C2740 0%, #121A2B 55%, #0B101B 100%);
+    color: #F4F2EE;
+    padding: 40px 40px 32px;
+    display: flex;
+    flex-direction: column;
+  }
+  .brand-panel::after {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 18px 18px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .brand-panel > * { position: relative; z-index: 1; }
+  .app-lockup { display: flex; align-items: center; gap: 14px; }
+  .app-icon {
+    width: 56px; height: 56px;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #2A3857, #151D2E);
+    border: 1px solid rgba(255,255,255,0.16);
+    display: grid; place-items: center;
+    color: #FF7A72;
+    font-family: var(--qn-jp);
+    font-size: 34px;
+    line-height: 1;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 12px 30px rgba(0,0,0,0.32);
+  }
+  .app-name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .app-tag { font-size: 11px; color: rgba(244,242,238,0.55); margin-top: 2px; letter-spacing: 0.02em; }
+  .brand-panel h1 {
+    margin: 54px 0 0;
+    font-size: 40px;
+    line-height: 46px;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+    max-width: 430px;
+  }
+  .brand-panel h1 em { font-style: normal; color: #FF7A72; }
+  .brand-panel .lede {
+    margin: 14px 0 0;
+    font-size: 14px;
+    line-height: 23px;
+    color: rgba(244,242,238,0.62);
+    max-width: 390px;
+  }
+  .sample {
+    margin-top: auto;
+    padding: 22px 22px 20px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+    backdrop-filter: blur(8px);
+  }
+  .sample .label {
+    font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(244,242,238,0.42); font-weight: 700;
+  }
+  .sample p {
+    margin: 12px 0 0;
+    font-family: var(--qn-jp);
+    font-size: 21px;
+    line-height: 38px;
+    color: #F7F5F1;
+  }
+  .sample rt { color: rgba(244,242,238,0.55); font-size: 10px; }
+  .sample .foot {
+    display: flex; align-items: center; gap: 8px; margin-top: 14px;
+    font-size: 10.5px; color: rgba(244,242,238,0.48);
+  }
+  .sample .dot { width: 6px; height: 6px; border-radius: 50%; background: #45C3A6; }
+
+  .setup {
+    flex: 1;
+    min-width: 0;
+    background: var(--qn-bg);
+    padding: 30px 48px 22px;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .steps { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--qn-faint); font-family: var(--qn-mono); letter-spacing: .04em; }
+  .steps b { color: var(--qn-accent); }
+  .steps .bar { width: 34px; height: 2px; border-radius: 2px; background: var(--qn-line); }
+  .steps .bar.on { background: var(--qn-accent); }
+
+  .setup h2 { margin: 18px 0 0; font-size: 28px; line-height: 34px; letter-spacing: -0.03em; }
+  .setup .sub { margin: 6px 0 0; color: var(--qn-muted); font-size: 13px; line-height: 21px; max-width: 540px; }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .cat {
+    border: 1px solid var(--qn-line);
+    background: var(--qn-surface);
+    border-radius: 12px;
+    padding: 10px 12px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    position: relative;
+    transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+    min-height: 84px;
+  }
+  .cat:hover { border-color: var(--qn-line-strong); transform: translateY(-1px); }
+  .cat .glyph {
+    font-family: var(--qn-jp);
+    font-size: 26px;
+    line-height: 1;
+    color: var(--qn-text-soft);
+  }
+  .cat .jp-name { font-family: var(--qn-jp); font-size: 13px; font-weight: 600; color: var(--qn-text); }
+  .cat .local { font-size: 10.5px; color: var(--qn-muted); margin-top: -4px; }
+  .cat .check {
+    position: absolute; top: 9px; right: 9px;
+    width: 17px; height: 17px; border-radius: 50%;
+    border: 1.5px solid var(--qn-line-strong);
+    display: grid; place-items: center;
+    color: transparent;
+    background: var(--qn-surface);
+  }
+  .cat.selected {
+    border-color: var(--qn-accent);
+    background: var(--qn-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--qn-accent);
+  }
+  .cat.selected .check { background: var(--qn-accent); border-color: var(--qn-accent); color: #fff; }
+  .cat.selected .glyph { color: var(--qn-accent); }
+  .cat:focus-visible { outline: 2px solid var(--qn-accent); outline-offset: 2px; }
+
+  .selection-line {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 10px; font-size: 11px; color: var(--qn-muted);
+  }
+  .selection-line b { color: var(--qn-accent); }
+
+  .source-box {
+    margin-top: 16px;
+    border-top: 1px solid var(--qn-line);
+    padding-top: 14px;
+  }
+  .source-box .row { display: flex; align-items: center; gap: 8px; }
+  .source-box .input { flex: 1; }
+  .source-box .hint { margin-top: 7px; font-size: 10.5px; color: var(--qn-faint); }
+  .detected { margin-top: 10px; display: none; align-items: center; gap: 8px; }
+  .detected.show { display: flex; }
+  .source-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: 999px;
+    padding: 5px 10px 5px 8px;
+    font-size: 11.5px;
+    box-shadow: var(--qn-shadow-card);
+  }
+  .source-chip .badge { font-family: var(--qn-mono); font-size: 9px; padding: 2px 5px; border-radius: 4px; background: var(--qn-jade-soft); color: var(--qn-jade); font-weight: 700; }
+  .source-chip button { border: none; background: transparent; color: var(--qn-faint); padding: 0 2px; }
+  .source-chip button:hover { color: var(--qn-danger); }
+
+  .setup-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .policy { flex: 1; min-width: 0; max-width: 340px; font-size: 10.5px; line-height: 16px; color: var(--qn-faint); }
+  .setup-foot .spacer { flex: 0 0 4px; }
+  .btn-start { height: 42px; padding: 0 20px; border-radius: 11px; font-size: 14px; }
+
+  .window-controls { display: flex; gap: 2px; }
+  .window-controls .txt { font-size: 11px; padding: 0 8px; height: 28px; }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%) translateY(8px);
+    background: var(--qn-text); color: var(--qn-bg);
+    font-size: 11.5px; padding: 8px 12px; border-radius: 8px;
+    opacity: 0; pointer-events: none; transition: opacity 180ms ease, transform 180ms ease;
+    z-index: 70;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="titlebar-title" data-en="QuickNihongo — Setup" data-ko="QuickNihongo — 시작하기">QuickNihongo — 시작하기</div>
+    <div class="titlebar-spacer"></div>
+    <div class="window-controls">
+      <button class="icon-btn" id="langBtn" title="Language">EN</button>
+      <button class="icon-btn" id="themeBtn" title="Theme">◐</button>
+    </div>
+  </div>
+
+  <div class="onboarding">
+    <section class="brand-panel">
+      <div class="app-lockup">
+        <div class="app-icon">あ</div>
+        <div>
+          <div class="app-name">QuickNihongo</div>
+          <div class="app-tag" data-en="read · listen · collect" data-ko="읽고 · 듣고 · 모으기">읽고 · 듣고 · 모으기</div>
+        </div>
+      </div>
+
+      <h1 data-en="Read a real story. Keep a character." data-ko="진짜 글을 읽고, 글자를 남기세요.">진짜 글을 읽고,<br>글자를 남기세요.</h1>
+      <p class="lede" data-en="Not a textbook. Read note.com stories you actually want to read, one sentence at a time." data-ko="교과서가 아니에요. 읽고 싶은 note.com의 글을 한 문장씩 읽어요.">교과서가 아니에요. 읽고 싶은 note.com의 글을 한 문장씩 읽어요.</p>
+
+      <div class="sample">
+        <div class="label" data-en="TODAY'S SENTENCE" data-ko="오늘의 한 문장">오늘의 한 문장</div>
+        <p lang="ja"><ruby>今日<rt>きょう</rt></ruby>は <ruby>京都<rt>きょうと</rt></ruby>に <ruby>行<rt>い</rt></ruby>きました。</p>
+        <div class="foot">
+          <span class="dot"></span>
+          <span data-en="Kyoto, today. 3 new characters." data-ko="교토, 오늘. 새 글자 3개.">교토, 오늘. 새 글자 3개.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="setup">
+      <div class="steps">
+        <b>01</b><span class="bar on"></span><span>02</span><span class="bar"></span><span>03</span>
+        <span style="margin-left:8px" data-en="SETUP" data-ko="설정">설정</span>
+      </div>
+
+      <h2 data-en="What do you want to read?" data-ko="무엇을 읽고 싶나요?">무엇을 읽고 싶나요?</h2>
+      <p class="sub" data-en="Pick 2–3. We'll prepare a starter pack of public note.com stories. You can change this anytime." data-ko="2~3개를 골라 주세요. 공개 note.com 글을 기본 소스로 준비해요. 언제든 바꿀 수 있어요.">2~3개를 골라 주세요. 공개 note.com 글을 기본 소스로 준비해요. 언제든 바꿀 수 있어요.</p>
+
+      <div class="cat-grid" id="cats">
+        <button class="cat selected" data-cat="旅行">
+          <span class="check">✓</span><span class="glyph">旅</span>
+          <span class="jp-name">旅行</span><span class="local" data-en="Travel" data-ko="여행">여행</span>
+        </button>
+        <button class="cat selected" data-cat="暮らし">
+          <span class="check">✓</span><span class="glyph">暮</span>
+          <span class="jp-name">暮らし</span><span class="local" data-en="Everyday life" data-ko="일상">일상</span>
+        </button>
+        <button class="cat" data-cat="食べ物">
+          <span class="check">✓</span><span class="glyph">食</span>
+          <span class="jp-name">食べ物</span><span class="local" data-en="Food" data-ko="음식">음식</span>
+        </button>
+        <button class="cat" data-cat="エッセイ">
+          <span class="check">✓</span><span class="glyph">文</span>
+          <span class="jp-name">エッセイ</span><span class="local" data-en="Essays &amp; diaries" data-ko="에세이·일기">에세이·일기</span>
+        </button>
+        <button class="cat" data-cat="マンガ">
+          <span class="check">✓</span><span class="glyph">漫</span>
+          <span class="jp-name">マンガ</span><span class="local" data-en="Comics &amp; fiction" data-ko="만화·창작">만화·창작</span>
+        </button>
+        <button class="cat" data-cat="IT">
+          <span class="check">✓</span><span class="glyph">仕</span>
+          <span class="jp-name">IT・仕事</span><span class="local" data-en="Work &amp; tech" data-ko="IT·일">IT·일</span>
+        </button>
+      </div>
+
+      <div class="selection-line">
+        <span id="selCount" data-en="2 selected" data-ko="2개 선택">2개 선택</span>
+        <span>·</span>
+        <span data-en="2–3 recommended" data-ko="2~3개 추천">2~3개 추천</span>
+      </div>
+
+      <div class="source-box">
+        <div class="row">
+          <input class="input" id="sourceInput" placeholder="https://note.com/..." data-ph-en="Add your own note.com site (optional)" data-ph-ko="내 note.com 사이트 추가 (선택)">
+          <button class="btn" id="addSource" data-en="Check" data-ko="확인">확인</button>
+        </div>
+        <div class="hint" data-en="Creator, magazine, hashtag, or a single article URL." data-ko="크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.">크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.</div>
+        <div class="detected" id="detected">
+          <span class="source-chip"><span class="badge" id="srcType">RSS</span><span id="srcName">note.com/hikari_tabi</span><button id="removeSrc" aria-label="Remove">✕</button></span>
+          <span class="pill pill-jade" data-en="Ready" data-ko="준비됨">준비됨</span>
+        </div>
+      </div>
+
+      <div class="setup-foot">
+        <div class="policy" data-en="Reads public note.com stories only. No account, no tracking. Full text stays on this Mac." data-ko="note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.">note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.</div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" id="skipBtn" data-en="Skip for now" data-ko="나중에 할게요">나중에 할게요</button>
+        <button class="btn btn-primary btn-start" id="startBtn" data-en="Start reading" data-ko="읽기 시작">읽기 시작</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">여행 · 暮らし 소스를 준비했어요</div>
+
+  <div class="mockbar">
+    <b>MOCKUP</b><span>01 onboarding</span><span class="sep"></span>
+    <span>state</span>
+    <a href="?state=default" id="st-default" class="on">default</a>
+    <a href="?state=none" id="st-none">none</a>
+    <a href="?state=custom" id="st-custom">custom</a>
+    <span class="sep"></span>
+    <span>lang</span><a href="?lang=ko" data-l="ko">KO</a><a href="?lang=en" data-l="en">EN</a>
+    <span class="sep"></span>
+    <span>theme</span><a href="?theme=light" data-t="light">L</a><a href="?theme=dark" data-t="dark">D</a>
+    <span class="sep"></span><a href="?clean=1">clean</a>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const state = params.get("state") || "default";
+  const lang = params.get("lang") || "ko";
+  const theme = params.get("theme") || "light";
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang;
+
+  const byLang = (el) => el.dataset[lang] || el.dataset.en || el.textContent;
+  function applyLang(l) {
+    document.querySelectorAll("[data-en][data-ko]").forEach(el => { el.textContent = byLang(el); });
+    document.querySelectorAll("[data-ph-en][data-ph-ko]").forEach(el => {
+      el.placeholder = l === "en" ? el.dataset.phEn : el.dataset.phKo;
+    });
+    document.querySelectorAll(".mockbar a[data-l]").forEach(a => a.classList.toggle("on", a.dataset.l === l));
+    document.querySelectorAll(".mockbar a[data-t]").forEach(a => a.classList.toggle("on", a.dataset.t === theme));
+  }
+  function setLang(l) {
+    const url = new URL(location.href); url.searchParams.set("lang", l); location.href = url;
+  }
+  document.getElementById("langBtn").textContent = lang === "ko" ? "EN" : "한";
+  document.getElementById("langBtn").addEventListener("click", () => setLang(lang === "ko" ? "en" : "ko"));
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    const url = new URL(location.href); url.searchParams.set("theme", next); location.href = url;
+  });
+
+  const cats = [...document.querySelectorAll(".cat")];
+  const countEl = document.getElementById("selCount");
+  const startBtn = document.getElementById("startBtn");
+  function refresh() {
+    const n = cats.filter(c => c.classList.contains("selected")).length;
+    countEl.textContent = lang === "en" ? `${n} selected` : `${n}개 선택`;
+    startBtn.disabled = n < 2;
+    startBtn.classList.toggle("btn-primary", n >= 2);
+  }
+  cats.forEach(c => c.addEventListener("click", () => {
+    c.classList.toggle("selected");
+    refresh();
+  }));
+
+  if (state === "none") { cats.forEach(c => c.classList.remove("selected")); }
+
+  const detected = document.getElementById("detected");
+  const srcType = document.getElementById("srcType");
+  const srcName = document.getElementById("srcName");
+  function detect(url) {
+    try { url = new URL(url).href; } catch { return null; }
+    if (!/^https?:\/\/(www\.)?note\.com\//.test(url)) return { type: "UNSUPPORTED", name: url };
+    if (/\/m\/(\d+)/.test(url)) return { type: "MAGAZINE", name: url };
+    if (/\/hashtag\//.test(url)) return { type: "HASHTAG", name: decodeURIComponent(url) };
+    if (/\/n\/[a-z0-9]+/i.test(url)) return { type: "ARTICLE", name: url };
+    return { type: "CREATOR", name: url };
+  }
+  function addSource(url) {
+    const d = detect(url);
+    if (!d) return;
+    srcType.textContent = d.type;
+    srcName.textContent = d.name.replace(/^https?:\/\/(www\.)?/, "");
+    detected.classList.add("show");
+    document.getElementById("sourceInput").value = "";
+  }
+  document.getElementById("addSource").addEventListener("click", () => {
+    const v = document.getElementById("sourceInput").value.trim();
+    if (!v) { document.getElementById("sourceInput").focus(); return; }
+    addSource(v);
+  });
+  document.getElementById("sourceInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("addSource").click();
+  });
+  document.getElementById("removeSrc").addEventListener("click", () => detected.classList.remove("show"));
+  if (state === "custom") addSource("https://note.com/hikari_tabi");
+
+  const toast = document.getElementById("toast");
+  document.getElementById("skipBtn").addEventListener("click", () => {
+    toast.textContent = lang === "en" ? "You can add sources later in Settings." : "소스는 나중에 설정에서 추가할 수 있어요.";
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2200);
+  });
+  startBtn.addEventListener("click", () => {
+    const picked = cats.filter(c => c.classList.contains("selected")).map(c => c.dataset.cat);
+    toast.textContent = lang === "en" ? `Preparing ${picked.join(" · ")}…` : `${picked.join(" · ")} 소스를 준비했어요`;
+    toast.classList.add("show");
+    setTimeout(() => { location.href = "02-feed.html?lang=" + lang + "&theme=" + theme; }, 900);
+  });
+
+  applyLang(lang);
+  refresh();
+  document.querySelectorAll(".mockbar a").forEach(a => a.classList.remove("on"));
+  document.querySelectorAll(".mockbar a[data-l]").forEach(a => a.classList.toggle("on", a.dataset.l === lang));
+  document.querySelectorAll(".mockbar a[data-t]").forEach(a => a.classList.toggle("on", a.dataset.t === theme));
+  document.querySelectorAll('.mockbar a[href^="?state="]').forEach(a => {
+    const u = new URL(a.getAttribute("href"), location.href);
+    u.searchParams.set("lang", lang); u.searchParams.set("theme", theme);
+    a.setAttribute("href", u.search);
+  });
+  const st = { default: "st-default", none: "st-none", custom: "st-custom" }[state];
+  if (st) document.getElementById(st).classList.add("on");
+  if (params.get("clean") === "1") document.body.classList.add("clean");
+</script>
+</body>
+</html>

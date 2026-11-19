@@ -1,0 +1,201 @@
+<!-- mockup
+feature: feed-reader
+screen: index
+level: L2
+platform: macos
+viewport: 1280x800
+states: review
+status: review
+-->
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickNihongo — Feed &amp; Reader Mockups (review)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { align-items: flex-start; }
+  .review {
+    width: min(1080px, 100%);
+    margin: 24px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .hero {
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: var(--qn-r-lg);
+    padding: 28px 30px;
+    box-shadow: var(--qn-shadow-card);
+    display: flex;
+    gap: 26px;
+    align-items: center;
+  }
+  .hero-mark {
+    width: 78px; height: 78px; flex: 0 0 78px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #FFFFFF, #ECE9E3);
+    border: 1px solid var(--qn-line);
+    display: grid; place-items: center;
+    color: var(--qn-accent);
+    font-family: var(--qn-jp);
+    font-size: 46px;
+    line-height: 1;
+    box-shadow: inset 0 1px 0 #FFF, 0 10px 24px rgba(27,34,48,.10);
+  }
+  .hero h1 { margin: 0; font-size: 30px; line-height: 36px; letter-spacing: -0.03em; }
+  .hero p { margin: 6px 0 0; color: var(--qn-muted); max-width: 620px; }
+  .meta-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .card {
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: var(--qn-r);
+    padding: 18px 20px;
+    box-shadow: var(--qn-shadow-card);
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--qn-line-strong); }
+  .card .no { font-family: var(--qn-mono); font-size: 11px; color: var(--qn-accent); font-weight: 700; letter-spacing: .08em; }
+  .card h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--qn-muted); font-size: 13px; line-height: 20px; }
+  .card .links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tag { font-family: var(--qn-mono); font-size: 10px; padding: 3px 7px; border-radius: 5px; background: var(--qn-surface2); color: var(--qn-muted); }
+  .section {
+    background: var(--qn-surface);
+    border: 1px solid var(--qn-line);
+    border-radius: var(--qn-r);
+    padding: 22px 24px;
+    box-shadow: var(--qn-shadow-card);
+  }
+  .section h3 { margin: 0 0 12px; font-size: 15px; letter-spacing: .01em; }
+  .section p, .section li { color: var(--qn-muted); font-size: 13px; line-height: 21px; }
+  .section ol { margin: 0; padding-left: 20px; }
+  .section li { margin: 6px 0; }
+  .section li b { color: var(--qn-text); }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .swatch { border: 1px solid var(--qn-line); border-radius: 9px; overflow: hidden; background: var(--qn-surface2); }
+  .swatch .chip { height: 46px; }
+  .swatch .label { padding: 7px 9px; font-size: 10px; font-family: var(--qn-mono); color: var(--qn-muted); }
+  .two { display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; }
+  .callout {
+    border-left: 3px solid var(--qn-accent);
+    background: var(--qn-accent-soft);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: var(--qn-text-soft);
+  }
+  .small { font-size: 11.5px; color: var(--qn-faint); line-height: 18px; }
+  code { font-family: var(--qn-mono); font-size: 11px; background: var(--qn-surface2); padding: 2px 5px; border-radius: 4px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--qn-gold); display: inline-block; }
+</style>
+</head>
+<body>
+<main class="review">
+  <header class="hero">
+    <div class="hero-mark">あ</div>
+    <div>
+      <div class="status pill pill-gold"><i></i> REVIEW · 승인 전</div>
+      <h1>QuickNihongo — 읽기 앱 목업</h1>
+      <p>note.com의 실제 글을 한 문장씩 읽고, 모르는 글자를 모으는 macOS 앱. 이 목업은 구현 계약 전 <b>방향 확인용 L2</b>입니다.</p>
+      <div class="meta-row">
+        <span class="tag">1280 × 800</span>
+        <span class="tag">en / ko</span>
+        <span class="tag">light / dark</span>
+        <span class="tag">macOS 26+</span>
+        <span class="tag">no network</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="grid">
+    <a class="card" href="01-onboarding.html">
+      <span class="no">01 · ONBOARDING</span>
+      <h2>처음 켰을 때</h2>
+      <p>관심사 2~3개를 고르고, 기본 소스 팩을 준비합니다. note.com 사이트를 직접 추가할 수도 있습니다.</p>
+      <div class="links"><span class="tag">default</span><span class="tag">selected</span><span class="tag">custom source</span></div>
+    </a>
+    <a class="card" href="02-feed.html">
+      <span class="no">02 · FEED</span>
+      <h2>오늘 읽을 글</h2>
+      <p>제목·작성자·예상 시간·읽기 %를 한눈에. 짧은 글 먼저, 소스 추가, 빈/로딩/오류 상태 포함.</p>
+      <div class="links"><span class="tag">default</span><span class="tag">empty</span><span class="tag">loading</span><span class="tag">error</span><span class="tag">add-source</span></div>
+    </a>
+    <a class="card" href="03-reader.html">
+      <span class="no">03 · READER</span>
+      <h2>한 문장씩, 3단계</h2>
+      <p>듣기 → 같이 읽기 → 혼자 읽기. 후리가나, 0.7배속, 단어 탭 발음/뜻, "읽었어요"로 글자 수집.</p>
+      <div class="links"><span class="tag">listen</span><span class="tag">together</span><span class="tag">alone</span><span class="tag">word tap</span></div>
+    </a>
+    <a class="card" href="04-collection.html">
+      <span class="no">04 · COLLECTION</span>
+      <h2>내 글자 도감</h2>
+      <p>읽은 글자에 불이 들어옵니다. 히라가나 46자, 만난 한자, 오늘의 3가지 기록. 스트릭은 없습니다.</p>
+      <div class="links"><span class="tag">default</span><span class="tag">empty</span><span class="tag">kana + kanji</span><span class="tag">5% meter</span></div>
+    </a>
+  </section>
+
+  <div class="two">
+    <section class="section">
+      <h3>리뷰 포인트 — 번호로 답해 주세요</h3>
+      <ol>
+        <li><b>[1] 온보딩 밀도</b> — 관심사 6개 + 사이트 추가가 한 화면에 적절한가? 단계를 나눌까?</li>
+        <li><b>[2] 피드 카드</b> — 읽기 %와 예상 시간이 한눈에 들어오는가? 썸네일 비중은?</li>
+        <li><b>[3] 리더 문장 카드</b> — 후리가나 크기/위치, 3단계 탭, "읽었어요" 위치가 자연스러운가?</li>
+        <li><b>[4] 도감</b> — 히라가나 그리드가 동기부여가 되는가? 한자 표시 방식은?</li>
+        <li><b>[5] 색/분위기</b> — 아이콘의 빨간 あ + 종이/잉크 방향이 맞는가? 다크 모드 대비는?</li>
+        <li><b>[6] 빠진 것</b> — 이 앱에 꼭 있어야 하는데 목업에 없는 화면/동작은?</li>
+      </ol>
+      <div class="callout" style="margin-top:12px">목업 속 글·작성자·수치는 모두 가상의 샘플입니다. 실제 note.com 콘텐츠를 복제하지 않았습니다.</div>
+    </section>
+
+    <section class="section">
+      <h3>확정된 제품 규칙</h3>
+      <ul style="margin:0; padding-left:18px">
+        <li>읽기 % = <b>서로 다른 글자 중 아는 글자</b>의 비율</li>
+        <li>소스 = note 크리에이터/매거진/해시태그/개별 글</li>
+        <li>공식 RSS + 공개 HTML만. 내부 API/검색 스크래핑 없음</li>
+        <li>본문은 로컬 캐시, 원문 링크·작성자 표시</li>
+        <li>채점·스트릭·강제 알림 없음</li>
+        <li>온디바이스 TTS와 ja→ko 번역, 계정 불필요</li>
+      </ul>
+      <p class="small" style="margin-top:14px">상세: <code>docs/plans/PLAN_v0.2_macos.md</code> · <code>docs/DESIGN.md</code></p>
+    </section>
+  </div>
+
+  <section class="section">
+    <h3>토큰 미리보기</h3>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:#F2453D"></div><div class="label">accent #F2453D</div></div>
+      <div class="swatch"><div class="chip" style="background:#F7F5F2"></div><div class="label">bg #F7F5F2</div></div>
+      <div class="swatch"><div class="chip" style="background:#FFFFFF"></div><div class="label">surface #FFFFFF</div></div>
+      <div class="swatch"><div class="chip" style="background:#1B2230"></div><div class="label">text #1B2230</div></div>
+      <div class="swatch"><div class="chip" style="background:#2FA48A"></div><div class="label">jade #2FA48A</div></div>
+      <div class="swatch"><div class="chip" style="background:#D99A00"></div><div class="label">gold #D99A00</div></div>
+    </div>
+    <p class="small" style="margin:12px 0 0">다크 모드 토큰은 각 화면 우측 상단의 ◐ 버튼 또는 <code>?theme=dark</code>로 확인할 수 있습니다.</p>
+  </section>
+
+  <section class="section">
+    <h3>실행 방법</h3>
+    <p><code>open docs/mockups/feed-reader/index.html</code> — 외부 요청 0회, 오프라인 동작. 각 화면 하단 바에서 <b>state · lang · theme</b>을 바꿀 수 있고, <code>?clean=1</code>로 검토 바를 숨깁니다.</p>
+  </section>
+</main>
+
+<script>
+  const p = new URLSearchParams(location.search);
+  const theme = p.get("theme") || "light";
+  document.documentElement.dataset.theme = theme;
+  if (p.get("lang") === "en") document.documentElement.lang = "en";
+  if (p.get("clean") === "1") document.body.classList.add("clean");
+</script>
+</body>
+</html>
