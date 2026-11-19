@@ -1,6 +1,26 @@
+# 세션·작업 로컬 전용 [HARD]
+.agent/
+_workspace/
 
-# Beads / Dolt files (added by bd init)
-.dolt/
-*.db
-.beads-credential-key
-.beads/proxieddb/
+# 환경 변수 [HARD]
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+# Swift / Xcode
+.build/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# 목업 미리보기(승인본만 커밋)
+docs/mockups/**/preview/
+
+# 로그
+*.log
