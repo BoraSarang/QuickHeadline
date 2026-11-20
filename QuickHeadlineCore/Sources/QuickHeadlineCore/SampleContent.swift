@@ -16,20 +16,65 @@ public enum SeedSources {
         Category(name: "IT・仕事", tag: "IT", symbol: "仕")
     ]
 
+    public static let englishCategories: [Category] = [
+        Category(name: "Travel", tag: "Travel", symbol: "T"),
+        Category(name: "Life", tag: "Life", symbol: "L"),
+        Category(name: "Culture", tag: "Culture", symbol: "C"),
+        Category(name: "News", tag: "News", symbol: "N")
+    ]
+
+    /// RSS는 2026-11-20 실측으로 200 응답을 확인한 주소만 넣는다.
+    public static let englishFeeds: [Category] = [
+        Category(name: "The Guardian Travel", tag: "https://www.theguardian.com/travel/rss", symbol: "T"),
+        Category(name: "The Guardian Life", tag: "https://www.theguardian.com/lifeandstyle/rss", symbol: "L"),
+        Category(name: "The Guardian Culture", tag: "https://www.theguardian.com/culture/rss", symbol: "C"),
+        Category(name: "BBC News", tag: "https://feeds.bbci.co.uk/news/rss.xml", symbol: "N"),
+        Category(name: "BBC Entertainment & Arts", tag: "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml", symbol: "C"),
+        Category(name: "NPR Culture", tag: "https://feeds.npr.org/1008/rss.xml", symbol: "C")
+    ]
+
+    public static func categories(for language: ContentLanguage) -> [Category] {
+        switch language {
+        case .japanese: return categories
+        case .english: return englishCategories
+        }
+    }
+
     public static func defaultSources() -> [Source] {
-        categories.map { category in
+        let japanese = categories.map { category in
             Source(
                 kind: .hashtag,
                 url: "https://note.com/hashtag/\(category.tag)",
                 title: category.name,
                 category: category.name,
-                isEnabled: false
+                isEnabled: false,
+                language: .japanese
             )
         }
+        let english = englishFeeds.map { feed in
+            Source(
+                kind: .feed,
+                url: feed.tag,
+                title: feed.name,
+                category: englishCategory(for: feed),
+                isEnabled: false,
+                language: .english
+            )
+        }
+        return japanese + english
     }
 
-    public static func source(for category: String) -> Source? {
-        defaultSources().first { $0.category == category }
+    public static func source(for category: String, language: ContentLanguage = .japanese) -> Source? {
+        defaultSources().first { $0.category == category && $0.language == language }
+    }
+
+    private static func englishCategory(for feed: Category) -> String {
+        switch feed.name {
+        case "The Guardian Travel": return "Travel"
+        case "The Guardian Life": return "Life"
+        case "The Guardian Culture", "BBC Entertainment & Arts", "NPR Culture": return "Culture"
+        default: return "News"
+        }
     }
 }
 

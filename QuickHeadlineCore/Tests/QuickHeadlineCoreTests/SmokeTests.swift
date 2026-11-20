@@ -264,7 +264,7 @@ final class QuickHeadlineCompatibilityTests: XCTestCase {
         let legacy = try JSONSerialization.data(withJSONObject: object)
         let decoded = try JSONDecoder().decode(AppSettings.self, from: legacy)
         XCTAssertEqual(decoded.categories, settings.categories)
-        XCTAssertEqual(decoded.englishCategories, ["Travel", "Life", "Culture"])
+        XCTAssertEqual(decoded.englishCategories, ["Travel", "Life", "Culture", "News"])
         XCTAssertEqual(decoded.selectedLanguage, .japanese)
         XCTAssertEqual(decoded.ttsEngine, .automatic)
     }

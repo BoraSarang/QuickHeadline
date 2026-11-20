@@ -420,7 +420,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         hasOnboarded: Bool = false,
         hiraganaLevel: Int = 18,
         reduceMotion: Bool = false,
-        englishCategories: [String] = ["Travel", "Life", "Culture"],
+        englishCategories: [String] = ["Travel", "Life", "Culture", "News"],
         selectedLanguage: ContentLanguage = .japanese,
         enabledLanguages: [ContentLanguage] = [.japanese, .english],
         showGlossary: Bool = true,
@@ -487,7 +487,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         hasOnboarded = try c.decodeIfPresent(Bool.self, forKey: .hasOnboarded) ?? false
         hiraganaLevel = try c.decodeIfPresent(Int.self, forKey: .hiraganaLevel) ?? 18
         reduceMotion = try c.decodeIfPresent(Bool.self, forKey: .reduceMotion) ?? false
-        englishCategories = try c.decodeIfPresent([String].self, forKey: .englishCategories) ?? ["Travel", "Life", "Culture"]
+        englishCategories = try c.decodeIfPresent([String].self, forKey: .englishCategories) ?? ["Travel", "Life", "Culture", "News"]
         selectedLanguage = try c.decodeIfPresent(ContentLanguage.self, forKey: .selectedLanguage) ?? .japanese
         enabledLanguages = try c.decodeIfPresent([ContentLanguage].self, forKey: .enabledLanguages) ?? [.japanese, .english]
         showGlossary = try c.decodeIfPresent(Bool.self, forKey: .showGlossary) ?? true

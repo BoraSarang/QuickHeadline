@@ -3,13 +3,13 @@ import Foundation
 import Translation
 #endif
 
-/// On-device Japanese → Korean translation with an in-memory cache.
+/// On-device translation to Korean with an in-memory cache.
 /// Returns nil when the system language pack is unavailable or the session fails;
-/// the app then keeps the Japanese line and shows a quiet "번역 준비 중" state.
+/// the app then keeps the source line and shows a quiet "번역 준비 중" state.
 public actor TranslationService {
     private var cache: [String: String] = [:]
-    private var session: AnyObject?
-    private var available: Bool?
+    private var sessions: [ContentLanguage: AnyObject] = [:]
+    private var availability: [ContentLanguage: Bool] = [:]
 
     public init() {}
 
@@ -24,46 +24,49 @@ public actor TranslationService {
     /// Drops in-memory results so the next pass asks the engine again.
     public func clearCache() {
         cache.removeAll()
+        sessions.removeAll()
+        availability.removeAll()
     }
 
-    public func isAvailable() async -> Bool {
-        if let available { return available }
+    public func isAvailable(for language: ContentLanguage = .japanese) async -> Bool {
+        if let available = availability[language] { return available }
         #if canImport(Translation)
         let status = await LanguageAvailability().status(
-            from: Locale.Language(identifier: "ja"),
+            from: Locale.Language(identifier: language.translationSourceCode),
             to: Locale.Language(identifier: "ko")
         )
         let ok = status == .installed
-        available = ok
+        availability[language] = ok
         return ok
         #else
-        available = false
+        availability[language] = false
         return false
         #endif
     }
 
-    public func translate(_ text: String) async -> String? {
+    public func translate(_ text: String, language: ContentLanguage = .japanese) async -> String? {
         let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return nil }
-        if let hit = cache[key] { return hit }
+        let cacheKey = TranslationCache.key(key, language: language)
+        if let hit = cache[cacheKey] { return hit }
         #if canImport(Translation)
-        guard await isAvailable() else { return nil }
+        guard await isAvailable(for: language) else { return nil }
         do {
             let s: TranslationSession
-            if let existing = session as? TranslationSession {
+            if let existing = sessions[language] as? TranslationSession {
                 s = existing
             } else {
                 let created = TranslationSession(
-                    installedSource: Locale.Language(identifier: "ja"),
+                    installedSource: Locale.Language(identifier: language.translationSourceCode),
                     target: Locale.Language(identifier: "ko")
                 )
-                session = created
+                sessions[language] = created
                 s = created
             }
             let response = try await s.translate(key)
             let value = response.targetText.trimmingCharacters(in: .whitespacesAndNewlines)
             if !value.isEmpty {
-                cache[key] = value
+                cache[cacheKey] = value
                 return value
             }
         } catch {
@@ -73,18 +76,33 @@ public actor TranslationService {
         return nil
     }
 
-    public func translateBatch(_ texts: [String], limit: Int = 24) async -> [String: String] {
+    public func translateBatch(_ texts: [String], language: ContentLanguage = .japanese, limit: Int = 24) async -> [String: String] {
         var out: [String: String] = [:]
         for text in texts.prefix(limit) {
             let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let hit = cache[key] {
+            if let hit = cache[TranslationCache.key(key, language: language)] {
                 out[key] = hit
                 continue
             }
-            if let value = await translate(key) {
+            if let value = await translate(key, language: language) {
                 out[key] = value
             }
         }
         return out
+    }
+}
+
+/// `data.translations` keys are language-scoped so Japanese and English text
+/// cannot poison each other. Legacy v1 Japanese keys have no prefix and are
+/// still readable until the next full retranslation rewrites them.
+public enum TranslationCache {
+    public static func key(_ text: String, language: ContentLanguage) -> String {
+        "\(language.rawValue)|\(text)"
+    }
+
+    public static func lookup(_ translations: [String: String], text: String, language: ContentLanguage) -> String? {
+        if let value = translations[key(text, language: language)] { return value }
+        if language == .japanese { return translations[text] }
+        return nil
     }
 }

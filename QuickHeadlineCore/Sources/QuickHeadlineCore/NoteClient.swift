@@ -62,7 +62,7 @@ public actor NoteClient {
 
     private let session: URLSession
     private let minInterval: TimeInterval
-    private var lastRequestAt: Date?
+    private var lastRequestAt: [String: Date] = [:]
 
     public init(minInterval: TimeInterval = NoteClient.minimumInterval) {
         let config = URLSessionConfiguration.ephemeral
@@ -70,16 +70,23 @@ public actor NoteClient {
         config.timeoutIntervalForResource = 40
         config.httpAdditionalHeaders = [
             "User-Agent": NoteClient.userAgent,
-            "Accept": "application/rss+xml, text/html;q=0.9, */*;q=0.8",
-            "Accept-Language": "ja,en;q=0.8,ko;q=0.7"
+            "Accept": "application/rss+xml, text/html;q=0.9, */*;q=0.8"
         ]
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         self.session = URLSession(configuration: config)
         self.minInterval = minInterval
     }
 
-    public func fetchFeed(rssURL: URL, etag: String? = nil) async throws -> FeedResult {
+    private func acceptLanguage(_ language: ContentLanguage) -> String {
+        switch language {
+        case .japanese: return "ja,en;q=0.8,ko;q=0.7"
+        case .english: return "en-US,en;q=0.9,ko;q=0.7"
+        }
+    }
+
+    public func fetchFeed(rssURL: URL, etag: String? = nil, language: ContentLanguage = .japanese) async throws -> FeedResult {
         var request = URLRequest(url: rssURL)
+        request.setValue(acceptLanguage(language), forHTTPHeaderField: "Accept-Language")
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         let (data, response) = try await perform(request)
         if response.statusCode == 304 {
@@ -94,9 +101,10 @@ public actor NoteClient {
         )
     }
 
-    public func fetchArticle(url: URL) async throws -> ArticleFetchResult {
+    public func fetchArticle(url: URL, language: ContentLanguage = .japanese) async throws -> ArticleFetchResult {
         var request = URLRequest(url: url)
         request.setValue("text/html,application/xhtml+xml", forHTTPHeaderField: "Accept")
+        request.setValue(acceptLanguage(language), forHTTPHeaderField: "Accept-Language")
         let (data, response) = try await perform(request)
         guard let html = String(data: data, encoding: .utf8) else {
             throw NoteError.parsing("본문 인코딩을 읽을 수 없습니다.")
@@ -115,9 +123,10 @@ public actor NoteClient {
     // MARK: - Request
 
     private func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let host = request.url?.host?.lowercased() ?? ""
         var attempt = 0
         while true {
-            try await throttle()
+            try await throttle(host: host)
             do {
                 let (data, response) = try await session.data(for: request)
                 guard let http = response as? HTTPURLResponse else {
@@ -151,14 +160,16 @@ public actor NoteClient {
         }
     }
 
-    private func throttle() async throws {
-        if let last = lastRequestAt {
+    private func throttle(host: String) async throws {
+        // note.com만 1.5초를 지키고, 일반 사이트는 0.6초로 수집 속도를 확보한다.
+        let interval = host.contains("note.com") ? minInterval : min(0.6, minInterval)
+        if let last = lastRequestAt[host] {
             let delta = Date().timeIntervalSince(last)
-            if delta < minInterval {
-                let ns = UInt64((minInterval - delta) * 1_000_000_000)
+            if delta < interval {
+                let ns = UInt64((interval - delta) * 1_000_000_000)
                 try? await Task.sleep(nanoseconds: ns)
             }
         }
-        lastRequestAt = Date()
+        lastRequestAt[host] = Date()
     }
 }

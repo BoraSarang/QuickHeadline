@@ -116,7 +116,7 @@ final class AppModel: ObservableObject {
     private var toastTask: Task<Void, Never>?
     private var translatingCount = 0
     private var lastRefreshAttempt: Date?
-    private var lastCategories: [String] = []
+    private var lastCategories: String = ""
     private var lastCollectInterval: Int = 30
     private var overallCache: (revision: Int, articleCount: Int, collected: Int, known: Int, percent: Double)?
 
@@ -160,7 +160,9 @@ final class AppModel: ObservableObject {
         self.translationProviders = loadedProviders
         self.translator = TranslationService()
         self.speech = SpeechService()
-        self.lastCategories = loadedSettings.categories
+        self.lastCategories = ContentLanguage.allCases
+            .map { loadedSettings.categories(for: $0).joined(separator: ",") }
+            .joined(separator: "|")
         self.lastCollectInterval = loadedSettings.collectIntervalMinutes
 
         configureSpeechCallbacks()
@@ -190,11 +192,14 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             await translator.seedCache(data.translations)
             if translationProviders.active?.type == .appleFM {
-                let available = await translator.isAvailable()
-                self.translationAvailable = available
-                if !available {
-                    DebugLogger.warn("MODEL", "ja→ko 번역 언어팩을 사용할 수 없어요", code: "E-MACOS-MODEL-0501")
+                var available = true
+                for language in settings.enabledLanguages {
+                    if await translator.isAvailable(for: language) == false {
+                        available = false
+                        DebugLogger.warn("MODEL", "\(language.rawValue)→ko 번역 언어팩을 사용할 수 없어요", code: "E-MACOS-MODEL-0501")
+                    }
                 }
+                self.translationAvailable = available
             } else {
                 self.translationAvailable = true
             }
@@ -216,7 +221,10 @@ final class AppModel: ObservableObject {
 
     // MARK: - Derived content
 
-    var articles: [Article] { data.sortedArticles }
+    /// 현재 탭의 언어에 속한 글만 노출한다. 수집은 두 언어 모두 유지한다.
+    var articles: [Article] {
+        data.sortedArticles.filter { $0.language == settings.selectedLanguage }
+    }
 
     var readingArticle: Article? {
         guard let id = readingArticleID else { return nil }
@@ -246,10 +254,29 @@ final class AppModel: ObservableObject {
         return pool
     }
 
-    var sourceCategories: [String] { settings.categories }
+    var sourceCategories: [String] { settings.categories(for: settings.selectedLanguage) }
 
     var enabledSources: [Source] {
-        data.sources.filter { $0.isEnabled && settings.categories.contains($0.category) }
+        let enabledLanguages = Set(settings.enabledLanguages)
+        return data.sources.filter { source in
+            source.isEnabled
+                && enabledLanguages.contains(source.language)
+                && settings.categories(for: source.language).contains(source.category)
+        }
+    }
+
+    /// 설정에서 켠 언어 중 실제로 사용할 수 있는 목록. 최소 1개는 남긴다.
+    var availableLanguages: [ContentLanguage] {
+        let enabled = ContentLanguage.allCases.filter { settings.enabledLanguages.contains($0) }
+        return enabled.isEmpty ? [settings.selectedLanguage] : enabled
+    }
+
+    func setSelectedLanguage(_ language: ContentLanguage) {
+        guard settings.selectedLanguage != language else { return }
+        updateSettings { $0.selectedLanguage = language }
+        selectedCategory = nil
+        readingArticleID = nil
+        Task { await refresh(force: false) }
     }
 
     var lastCollectedAt: Date? {
@@ -437,8 +464,11 @@ final class AppModel: ObservableObject {
 
     private func settingsChanged() {
         SettingsStore.save(settings)
-        if settings.categories != lastCategories {
-            lastCategories = settings.categories
+        let signature = ContentLanguage.allCases
+            .map { settings.categories(for: $0).joined(separator: ",") }
+            .joined(separator: "|")
+        if signature != lastCategories {
+            lastCategories = signature
             syncSources()
         }
         scheduler.settingsChanged()
@@ -455,24 +485,27 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setCategories(_ categories: [String]) {
+    func setCategories(_ categories: [String], language: ContentLanguage? = nil) {
+        let language = language ?? settings.selectedLanguage
         var unique: [String] = []
         for category in categories where !unique.contains(category) {
             unique.append(category)
         }
-        updateSettings { $0.categories = unique }
+        updateSettings { $0.setCategories(unique, for: language) }
         syncSources()
         if settings.hasOnboarded {
             Task { await refresh(force: true) }
         }
     }
 
-    func toggleCategory(_ category: String) {
-        if settings.categories.contains(category) {
-            guard settings.categories.count > 1 else { return }
-            setCategories(settings.categories.filter { $0 != category })
+    func toggleCategory(_ category: String, language: ContentLanguage? = nil) {
+        let language = language ?? settings.selectedLanguage
+        let current = settings.categories(for: language)
+        if current.contains(category) {
+            guard current.count > 1 else { return }
+            setCategories(current.filter { $0 != category }, language: language)
         } else {
-            setCategories(settings.categories + [category])
+            setCategories(current + [category], language: language)
         }
     }
 
@@ -480,16 +513,8 @@ final class AppModel: ObservableObject {
         var dataset = data
         for index in dataset.sources.indices {
             let source = dataset.sources[index]
-            // Seeded hashtag sources use the RSS tag, which can differ from the
-            // display category (IT・仕事 → /hashtag/IT). Match against the seed
-            // definition instead of rebuilding the URL from the category name.
-            let seeded = SeedSources.source(for: source.category)
-            let isDefault = source.kind == .hashtag
-                && seeded?.url == source.url
-                && source.title == source.category
-            if isDefault {
-                dataset.sources[index].isEnabled = settings.categories.contains(source.category)
-            }
+            guard isSeededDefault(source) else { continue }
+            dataset.sources[index].isEnabled = settings.categories(for: source.language).contains(source.category)
         }
         data = dataset
     }
@@ -546,7 +571,9 @@ final class AppModel: ObservableObject {
             $0.quietHoursEnabled = quietHours
             $0.hasOnboarded = true
         }
-        lastCategories = categories
+        lastCategories = ContentLanguage.allCases
+            .map { settings.categories(for: $0).joined(separator: ",") }
+            .joined(separator: "|")
 
         if !added.isEmpty {
             var dataset = data
@@ -574,9 +601,9 @@ final class AppModel: ObservableObject {
     // MARK: - Sources
 
     /// Returns nil on success, or a localized message on failure.
-    func addSource(urlString: String, category: String) -> String? {
+    func addSource(urlString: String, category: String? = nil) -> String? {
         guard let source = makeSource(from: urlString, category: category) else {
-            return L("note.com 주소를 확인해 주세요.")
+            return L("주소를 확인해 주세요.")
         }
         if data.sources.contains(where: { $0.url == source.url }) {
             return L("이미 추가한 소스예요.")
@@ -584,30 +611,27 @@ final class AppModel: ObservableObject {
         var dataset = data
         dataset.sources.append(source)
         data = dataset
-        if !settings.categories.contains(category) {
-            updateSettings { $0.categories.append(category) }
+        let language = source.language
+        let target = source.category
+        if !settings.categories(for: language).contains(target) {
+            updateSettings { $0.setCategories(settings.categories(for: language) + [target], for: language) }
         }
         showToast(L("소스를 추가했어요"), detail: source.title)
         Task { await refresh(force: true) }
         return nil
     }
 
-    private func makeSource(from raw: String, category: String) -> Source? {
-        guard let parsed = NoteURLParser.parse(raw) else { return nil }
-        let kind = Source.Kind(rawValue: parsed.kind.rawValue) ?? .creator
-        let title: String
-        switch parsed.kind {
-        case .creator: title = parsed.creator ?? L("크리에이터")
-        case .magazine: title = L("%@ 매거진", parsed.creator ?? "")
-        case .hashtag: title = "#\(parsed.hashtag ?? "")"
-        case .article: title = L("개별 글")
-        }
+    private func makeSource(from raw: String, category: String? = nil) -> Source? {
+        guard let parsed = SourceURLParser.parse(raw) else { return nil }
+        let allowed = Set(SeedSources.categories(for: parsed.language).map(\.name))
+        let target = category.flatMap { allowed.contains($0) ? $0 : nil } ?? parsed.suggestedCategory
         return Source(
-            kind: kind,
+            kind: parsed.kind,
             url: parsed.canonicalURL.absoluteString,
-            title: title,
-            category: category,
-            isEnabled: true
+            title: parsed.suggestedTitle,
+            category: target,
+            isEnabled: true,
+            language: parsed.language
         )
     }
 
@@ -615,7 +639,7 @@ final class AppModel: ObservableObject {
         // Seeded category sources follow the category picker; toggling one is
         // the same action as adding or removing its category.
         if isSeededDefault(source) {
-            toggleCategory(source.category)
+            toggleCategory(source.category, language: source.language)
             return
         }
         guard let index = data.sources.firstIndex(where: { $0.id == source.id }) else { return }
@@ -625,9 +649,15 @@ final class AppModel: ObservableObject {
     }
 
     func isSeededDefault(_ source: Source) -> Bool {
-        guard source.kind == .hashtag else { return false }
-        guard let seeded = SeedSources.source(for: source.category) else { return false }
-        return seeded.url == source.url && source.title == source.category
+        switch source.kind {
+        case .hashtag:
+            guard let seeded = SeedSources.source(for: source.category, language: .japanese) else { return false }
+            return seeded.url == source.url && source.title == source.category
+        case .feed:
+            return SeedSources.englishFeeds.contains { $0.tag == source.url && $0.name == source.title }
+        default:
+            return false
+        }
     }
 
     func removeSource(_ source: Source) {
@@ -699,12 +729,12 @@ final class AppModel: ObservableObject {
             if Task.isCancelled { break }
             do {
                 if source.kind == .article {
-                    if let noteKey = NoteURLParser.parse(source.url)?.noteKey,
-                       dataset.articles.contains(where: { $0.noteKey == noteKey }) {
-                        continue
+                    if let url = URL(string: source.url) {
+                        let key = ArticleFactory.noteKey(from: url)
+                        if dataset.articles.contains(where: { $0.noteKey == key }) { continue }
                     }
                     guard let url = URL(string: source.url) else { continue }
-                    let fetched = try await client.fetchArticle(url: url)
+                    let fetched = try await client.fetchArticle(url: url, language: source.language)
                     let item = FeedItem(
                         title: fetched.article.title,
                         link: source.url,
@@ -727,10 +757,10 @@ final class AppModel: ObservableObject {
                     continue
                 }
 
-                guard let parsed = NoteURLParser.parse(source.url), let rssURL = parsed.rssURL else {
+                guard let parsed = SourceURLParser.parse(source.url), let rssURL = parsed.rssURL else {
                     throw NoteError.invalidURL
                 }
-                let feed = try await client.fetchFeed(rssURL: rssURL, etag: source.etag)
+                let feed = try await client.fetchFeed(rssURL: rssURL, etag: source.etag, language: source.language)
                 if feed.notModified {
                     DebugLogger.cache("SYNC", "RSS 304 · \(source.title)")
                     if let index = dataset.sources.firstIndex(where: { $0.id == source.id }) {
@@ -745,8 +775,8 @@ final class AppModel: ObservableObject {
 
                 let knownKeys = Set(dataset.articles.map(\.noteKey)).union(newArticles.map(\.noteKey))
                 var candidates = feed.items.filter { item in
-                    guard let key = noteKey(from: item.link) else { return false }
-                    return !knownKeys.contains(key)
+                    guard let url = URL(string: item.link) else { return false }
+                    return !knownKeys.contains(ArticleFactory.noteKey(from: url))
                 }
                 if candidates.count > 4 {
                     candidates = Array(candidates.prefix(4))
@@ -755,7 +785,7 @@ final class AppModel: ObservableObject {
                 for item in candidates {
                     do {
                         guard let url = URL(string: item.link) else { continue }
-                        let fetched = try await client.fetchArticle(url: url)
+                        let fetched = try await client.fetchArticle(url: url, language: source.language)
                         let article = ArticleFactory.make(
                             item: item,
                             extracted: fetched.article,
@@ -798,9 +828,8 @@ final class AppModel: ObservableObject {
     }
 
     private func noteKey(from link: String) -> String? {
-        if let parsed = NoteURLParser.parse(link), let key = parsed.noteKey { return key }
         guard let url = URL(string: link) else { return nil }
-        return url.pathComponents.last
+        return ArticleFactory.noteKey(from: url)
     }
 
     private func log(_ error: Error, feature: String, context: String) {
@@ -881,11 +910,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func testProvider(_ provider: TranslationProvider) async -> Result<Double, Error> {
+    func testProvider(_ provider: TranslationProvider, language: ContentLanguage = .japanese) async -> Result<Double, Error> {
         let started = Date()
+        let sample = language == .japanese
+            ? "こんにちは。今日はいい天気ですね。"
+            : "The morning train was quiet, and the city looked new."
         do {
             let values = try await providerClient.translate(
-                ["こんにちは。今日はいい天気ですね。"],
+                [sample],
+                language: language,
                 provider: provider,
                 apiKey: apiKey(for: provider)
             )
@@ -900,33 +933,35 @@ final class AppModel: ObservableObject {
 
     /// Routes one batch through the active provider. Apple Translation keeps
     /// its own cache; online providers rely on `data.translations` as cache.
-    private func translateTexts(_ texts: [String]) async -> [String: String] {
+    private func translateTexts(_ texts: [String], language: ContentLanguage) async -> [String: String] {
         guard let provider = translationProviders.active else { return [:] }
         switch provider.type {
         case .appleFM:
-            guard await translator.isAvailable() else {
+            guard await translator.isAvailable(for: language) else {
                 translationAvailable = false
                 return [:]
             }
             translationAvailable = true
-            return await translator.translateBatch(texts, limit: texts.count)
+            return await translator.translateBatch(texts, language: language, limit: texts.count)
         case .ollama, .openAICompatible:
             translationAvailable = true
-            let pending = texts.filter { data.translations[$0] == nil }
-            guard !pending.isEmpty else {
-                var cached: [String: String] = [:]
-                for key in texts {
-                    if let value = data.translations[key] { cached[key] = value }
-                }
-                return cached
+            let pending = texts.filter {
+                TranslationCache.lookup(data.translations, text: $0, language: language) == nil
             }
+            var out: [String: String] = [:]
+            for key in texts {
+                if let value = TranslationCache.lookup(data.translations, text: key, language: language) {
+                    out[key] = value
+                }
+            }
+            guard !pending.isEmpty else { return out }
             do {
                 let values = try await providerClient.translate(
                     pending,
+                    language: language,
                     provider: provider,
                     apiKey: apiKey(for: provider)
                 )
-                var out: [String: String] = [:]
                 for (index, key) in pending.enumerated() where index < values.count {
                     out[key] = values[index]
                 }
@@ -938,21 +973,30 @@ final class AppModel: ObservableObject {
                     code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
                 )
                 lastError = error.localizedDescription
-                return [:]
+                return out
             }
+        }
+    }
+
+    private func storeTranslations(_ result: [String: String], language: ContentLanguage) {
+        for (source, value) in result where !source.isEmpty && !value.isEmpty {
+            data.translations[TranslationCache.key(source, language: language)] = value
         }
     }
 
     private func translateTitles(for articles: [Article]) async {
         guard translationAvailable, !articles.isEmpty else { return }
-        let pending = articles.filter { data.translations[$0.title] == nil }
-        guard !pending.isEmpty else { return }
-        let titles = pending.map(\.title)
-        let result = await translateTexts(titles)
-        for article in pending {
-            guard let value = result[article.title] else { continue }
-            data.translations[article.title] = value
-            if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
+        for language in ContentLanguage.allCases {
+            let group = articles.filter { $0.language == language }
+            let pending = group.filter {
+                TranslationCache.lookup(data.translations, text: $0.title, language: language) == nil
+            }
+            guard !pending.isEmpty else { continue }
+            let result = await translateTexts(pending.map(\.title), language: language)
+            storeTranslations(result, language: language)
+            for article in pending {
+                guard let value = result[article.title],
+                      let index = data.articles.firstIndex(where: { $0.id == article.id }) else { continue }
                 data.articles[index].titleMeaning = value
             }
         }
@@ -962,9 +1006,12 @@ final class AppModel: ObservableObject {
         beginTranslating()
         defer { endTranslating() }
         if translationProviders.active?.type == .appleFM {
-            guard await translator.isAvailable() else {
-                translationAvailable = false
-                return
+            let languages = Set(data.articles.prefix(limit).map(\.language))
+            for language in languages {
+                guard await translator.isAvailable(for: language) else {
+                    translationAvailable = false
+                    return
+                }
             }
         }
         translationAvailable = true
@@ -974,58 +1021,84 @@ final class AppModel: ObservableObject {
         guard !pending.isEmpty else { return }
 
         for article in pending {
+            let language = article.language
             var texts = [article.title] + article.sentences.map(\.text)
-            texts = texts.filter { data.translations[$0] == nil }
-            guard !texts.isEmpty else {
-                if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
-                    data.articles[index] = ArticleFactory.applyingTranslations(
-                        data.articles[index],
-                        translations: data.translations
-                    )
-                }
-                continue
+            texts = texts.filter {
+                TranslationCache.lookup(data.translations, text: $0, language: language) == nil
             }
-            let result = await translateTexts(texts)
-            guard !result.isEmpty else { continue }
-            data.translations.merge(result) { _, new in new }
+            if !texts.isEmpty {
+                let result = await translateTexts(texts, language: language)
+                if !result.isEmpty {
+                    storeTranslations(result, language: language)
+                }
+            }
+            // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 캐시 우선.
+            if language == .english {
+                let terms = Set(article.sentences.flatMap { GlossaryBuilder.candidates(in: $0.text) })
+                let missing = terms.filter {
+                    TranslationCache.lookup(data.translations, text: $0, language: .english) == nil
+                }
+                if !missing.isEmpty {
+                    let glossary = await translateTexts(Array(missing), language: .english)
+                    storeTranslations(glossary, language: .english)
+                }
+            }
             if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
-                data.articles[index] = ArticleFactory.applyingTranslations(
+                var updated = ArticleFactory.applyingTranslations(
                     data.articles[index],
                     translations: data.translations
                 )
+                updated = ArticleFactory.applyingGlossary(updated, translations: data.translations)
+                data.articles[index] = updated
             }
         }
         DebugLogger.info("MODEL", "번역 캐시 \(data.translations.count)개")
     }
 
-    /// Discards every cached meaning and rebuilds the library with the active
-    /// provider. Used when switching engines, because cache keys are only the
-    /// Japanese source text.
-    func retranslateAll() async {
+    /// Discards cached meanings and rebuilds the library with the active
+    /// provider. Pass a language to retranslate only that tab.
+    func retranslateAll(language: ContentLanguage? = nil) async {
         beginTranslating()
         defer { endTranslating() }
-        data.translations = [:]
+        if let language {
+            let prefix = "\(language.rawValue)|"
+            data.translations = data.translations.filter { !$0.key.hasPrefix(prefix) }
+            if language == .japanese {
+                // v1의 접두사 없는 키는 모두 일본어 캐시였다.
+                data.translations = data.translations.filter { $0.key.contains("|") }
+            }
+        } else {
+            data.translations = [:]
+        }
         await translator.clearCache()
         for index in data.articles.indices {
+            guard language == nil || data.articles[index].language == language else { continue }
             data.articles[index].titleMeaning = ""
             data.articles[index].needsTranslation = true
             for sentence in data.articles[index].sentences.indices {
                 data.articles[index].sentences[sentence].meaning = ""
+                data.articles[index].sentences[sentence].glossary = []
             }
         }
         scheduleSave()
 
         var guardCount = 0
         while guardCount < 200 {
-            let pending = data.articles.filter { $0.needsTranslation || $0.titleMeaning.isEmpty }
+            let pending = data.articles.filter {
+                (language == nil || $0.language == language)
+                    && ($0.needsTranslation || $0.titleMeaning.isEmpty)
+            }
             guard !pending.isEmpty else { break }
             let before = data.translations.count
             await translatePending(limit: 4)
             guard data.translations.count > before else { break }
             guardCount += 1
         }
-        let remaining = data.articles.filter { $0.needsTranslation || $0.titleMeaning.isEmpty }.count
-        DebugLogger.info("MODEL", "전체 다시 번역 · 남은 글 \(remaining)편")
+        let remaining = data.articles.filter {
+            (language == nil || $0.language == language)
+                && ($0.needsTranslation || $0.titleMeaning.isEmpty)
+        }.count
+        DebugLogger.info("MODEL", "다시 번역 · \(language?.rawValue ?? "all") · 남은 글 \(remaining)편")
     }
 
     private func beginTranslating() {
@@ -1041,8 +1114,10 @@ final class AppModel: ObservableObject {
     // MARK: - Exposure bookkeeping
 
     func nextArticleForExposure() -> Article? {
-        let pool = data.sortedArticles.filter { settings.categories.contains($0.category) }
-        let candidates = pool.isEmpty ? data.sortedArticles : pool
+        let language = settings.selectedLanguage
+        let categories = settings.categories(for: language)
+        let pool = data.sortedArticles.filter { $0.language == language && categories.contains($0.category) }
+        let candidates = pool.isEmpty ? data.sortedArticles.filter { $0.language == language } : pool
         guard !candidates.isEmpty else { return nil }
         let cutoff = Date().addingTimeInterval(-7 * 86_400)
         let recent = Set(data.exposures.filter { $0.shownAt > cutoff }.map(\.articleID))
@@ -1092,7 +1167,7 @@ final class AppModel: ObservableObject {
         speech.speakText(
             article.title,
             rateFactor: settings.speechRate,
-            voiceIdentifier: settings.voiceIdentifier
+            voiceIdentifier: settings.voiceIdentifier(for: article.language)
         )
     }
 
@@ -1100,6 +1175,21 @@ final class AppModel: ObservableObject {
 
     @discardableResult
     func recordCharacters(from text: String, articleID: UUID?, reason: RecordReason) -> [String] {
+        // 영어는 글자 도감을 쓰지 않는다. 읽은 문장 수만 기록한다.
+        if let articleID,
+           let article = data.articles.first(where: { $0.id == articleID }),
+           !article.language.usesCharacterCoverage {
+            if reason == .sentence {
+                var dataset = data
+                let key = QNDate.dayKey()
+                var stat = dataset.dailyStats[key] ?? DailyStat(dateKey: key)
+                stat.sentencesRead += 1
+                stat.topCategory = article.category
+                dataset.dailyStats[key] = stat
+                data = dataset
+            }
+            return []
+        }
         let chars = ReadingModel.uniqueCharacters(in: text)
         guard !chars.isEmpty else { return [] }
         var dataset = data
@@ -1161,7 +1251,7 @@ final class AppModel: ObservableObject {
         speech.speakText(
             article.title,
             rateFactor: settings.speechRate,
-            voiceIdentifier: settings.voiceIdentifier
+            voiceIdentifier: settings.voiceIdentifier(for: article.language)
         )
     }
 
@@ -1176,28 +1266,35 @@ final class AppModel: ObservableObject {
             sentences: sentences,
             articleID: article.id,
             rateFactor: settings.speechRate,
-            voiceIdentifier: settings.voiceIdentifier
+            voiceIdentifier: settings.voiceIdentifier(for: article.language)
         )
     }
 
     func saveWordTap(articleID: UUID, token: Token, reading: String, meaning: String) {
+        let language = data.articles.first(where: { $0.id == articleID })?.language ?? settings.selectedLanguage
         let tap = WordTap(
             word: token.surface,
             reading: reading,
             meaning: meaning,
-            articleID: articleID
+            articleID: articleID,
+            language: language
         )
         var dataset = data
         dataset.wordTaps.append(tap)
         data = dataset
-        showToast(L("단어장에 담았어요"), detail: "\(token.surface) · \(reading)")
+        showToast(L("단어장에 담았어요"), detail: language.usesFurigana ? "\(token.surface) · \(reading)" : token.surface)
     }
 
     func tokenMeaning(_ token: Token, articleID: UUID) async -> String {
-        if let meaning = MiniDictionary.meaning(for: token) {
+        let language = data.articles.first(where: { $0.id == articleID })?.language ?? settings.selectedLanguage
+        if language.usesFurigana, let meaning = MiniDictionary.meaning(for: token) {
             return meaning
         }
-        if let translated = await translator.translate(token.surface) {
+        if let cached = TranslationCache.lookup(data.translations, text: token.surface, language: language) {
+            return cached
+        }
+        if let translated = await translator.translate(token.surface, language: language) {
+            data.translations[TranslationCache.key(token.surface, language: language)] = translated
             return translated
         }
         return L("뜻 준비 중")

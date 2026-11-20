@@ -1,5 +1,44 @@
 import Foundation
 
+public enum TranslationPrompt {
+    /// `/Users/lee/Documents/AGENTS/docs/QuickNihongo.md`의 언어별 지침을
+    /// 배치 JSON 응답 스키마와 함께 사용한다.
+    public static func system(language: ContentLanguage, count: Int) -> String {
+        switch language {
+        case .japanese:
+            return """
+            あなたは日本語の記事を韓国語に翻訳する専門翻訳家です。
+            - 一文ずつ直訳せず、段落全体の文脈を把握して、自然な韓国語の文語体で翻訳してください。
+            - 固有名詞、人名、地名は初出の表記を維持し、全体で統一してください。
+            - 雪崩れのような単語は文脈で雪崩 / 山崩れを区別し、津波と誤訳しないでください。
+            - 省略された主語は文脈から補い、韓国語として自然な主語で訳してください。
+            - 助詞、分かち書き、語尾を韓国語文法に合わせて整え、「〜の〜の」「〜から」などの翻訳調を避けてください。
+            - 原文の丁寧さ、敬語 / 口語体のニュアンスを維持してください。
+            - ユーザーの JSON 配列の各文字列を日本語から韓国語へ翻訳してください。
+            - 返答は JSON オブジェクトだけにしてください: {"translations": ["...", "..."]}。
+            - 配列は入力と同じ順序で、ちょうど \(count) 個の文字列を含めてください。マークダウンや説明は禁止です。
+            - 各要素には翻訳文だけを入れ、原文や注釈を混ぜないでください。
+            - The array must contain exactly \(count) strings in the same order as the input.
+            """
+        case .english:
+            return """
+            You are a professional translator translating English articles into Korean.
+            - Do not translate sentence by sentence literally. Read the entire paragraph for context and translate into natural, written Korean.
+            - Keep proper nouns, personal names, and place names consistent throughout, using the form from their first appearance.
+            - Distinguish words by context, e.g. avalanche vs. tsunami. Do not mistranslate words just because they belong to a similar category.
+            - Fix particles, spacing, and endings to fit Korean grammar, and avoid translationese like "~의 ~의", "~에서부터".
+            - Do not keep English word order or passive voice as is. Rewrite it into natural Korean sentence structure.
+            - Do not translate idioms literally. Translate the intended meaning.
+            - Preserve the original register, formal / informal, spoken / written nuance.
+            - Translate every string in the user's JSON array from English to Korean.
+            - Return only a JSON object: {"translations": ["...", "..."]}.
+            - The array must contain exactly \(count) strings in the same order as the input. No markdown, no commentary.
+            - Put only the translation in each entry. Never include the source text or notes.
+            """
+        }
+    }
+}
+
 /// OpenAI-compatible chat client used by both remote providers and local Ollama.
 /// Ollama is called through its OpenAI-compatible `/v1/chat/completions` endpoint.
 public struct TranslationProviderClient {
@@ -13,6 +52,7 @@ public struct TranslationProviderClient {
 
     public func translate(
         _ texts: [String],
+        language: ContentLanguage = .japanese,
         provider: TranslationProvider,
         apiKey: String
     ) async throws -> [String] {
@@ -24,17 +64,18 @@ public struct TranslationProviderClient {
         var output: [String] = []
         let limits = provider.type == .ollama ? (maxItems: 10, maxChars: 3_000) : (maxItems: 20, maxChars: 6_000)
         for chunk in Self.chunks(cleaned, maxItems: limits.maxItems, maxChars: limits.maxChars) {
-            output.append(contentsOf: try await translateChunk(chunk, provider: provider, apiKey: apiKey))
+            output.append(contentsOf: try await translateChunk(chunk, language: language, provider: provider, apiKey: apiKey))
         }
         return output
     }
 
     private func translateChunk(
         _ texts: [String],
+        language: ContentLanguage,
         provider: TranslationProvider,
         apiKey: String
     ) async throws -> [String] {
-        var request = try Self.makeChatRequest(texts: texts, provider: provider, apiKey: apiKey)
+        var request = try Self.makeChatRequest(texts: texts, language: language, provider: provider, apiKey: apiKey)
         request.timeoutInterval = 180
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -72,6 +113,7 @@ public struct TranslationProviderClient {
 
     static func makeChatRequest(
         texts: [String],
+        language: ContentLanguage = .japanese,
         provider: TranslationProvider,
         apiKey: String
     ) throws -> URLRequest {
@@ -94,7 +136,7 @@ public struct TranslationProviderClient {
         let payload: [String: Any] = [
             "model": model,
             "messages": [
-                ["role": "system", "content": systemPrompt(count: texts.count)],
+                ["role": "system", "content": systemPrompt(language: language, count: texts.count)],
                 ["role": "user", "content": userContent]
             ],
             "temperature": 0.2,
@@ -105,14 +147,11 @@ public struct TranslationProviderClient {
     }
 
     static func systemPrompt(count: Int) -> String {
-        """
-        You are a professional Japanese-to-Korean translator.
-        Translate every string in the user's JSON array from Japanese to Korean.
-        Write natural, idiomatic Korean for a general reader. Avoid literal word-for-word phrasing, but never add or omit information.
-        Keep names, numbers, and formatting. Do not translate URLs.
-        Return only a JSON object: {"translations": ["...", "..."]}.
-        The array must contain exactly \(count) strings in the same order as the input. No markdown, no commentary.
-        """
+        TranslationPrompt.system(language: .japanese, count: count)
+    }
+
+    static func systemPrompt(language: ContentLanguage, count: Int) -> String {
+        TranslationPrompt.system(language: language, count: count)
     }
 
     static func applyUserAgent(to request: inout URLRequest) {

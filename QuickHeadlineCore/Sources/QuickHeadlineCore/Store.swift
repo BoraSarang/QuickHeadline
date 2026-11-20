@@ -172,7 +172,20 @@ public enum ArticleBodyCache {
 
 public enum ArticleFactory {
     public static func noteKey(from url: URL) -> String {
-        url.pathComponents.last ?? UUID().uuidString
+        let host = url.host?.lowercased() ?? ""
+        if host == "note.com" || host == "www.note.com" {
+            return url.pathComponents.last ?? UUID().uuidString
+        }
+        // 다른 사이트는 호스트+경로로 안정적인 키를 만든다. 쿼리는 버린다.
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        components?.query = nil
+        components?.fragment = nil
+        let raw = (components?.host ?? host) + (components?.path ?? url.path)
+        let safe = raw
+            .lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return safe.isEmpty ? UUID().uuidString : String(safe.prefix(120))
     }
 
     public static func make(
@@ -211,19 +224,38 @@ public enum ArticleFactory {
 
     public static func applyingTranslations(_ article: Article, translations: [String: String]) -> Article {
         var copy = article
-        if !copy.title.isEmpty, let value = translations[copy.title] {
+        if !copy.title.isEmpty,
+           let value = TranslationCache.lookup(translations, text: copy.title, language: copy.language) {
             copy.titleMeaning = value
         }
         var missing = false
         for index in copy.sentences.indices {
-            let key = copy.sentences[index].text
-            if let value = translations[key] {
+            let text = copy.sentences[index].text
+            if let value = TranslationCache.lookup(translations, text: text, language: copy.language) {
                 copy.sentences[index].meaning = value
             } else if copy.sentences[index].meaning.isEmpty {
                 missing = true
             }
         }
         copy.needsTranslation = missing
+        return copy
+    }
+
+    /// 영어 문장의 glossary를 번역 캐시에서 채운다. 캐시에 없는 단어는 비워 둔다.
+    public static func applyingGlossary(_ article: Article, translations: [String: String]) -> Article {
+        guard article.language == .english else { return article }
+        var copy = article
+        for index in copy.sentences.indices {
+            let text = copy.sentences[index].text
+            let entries = GlossaryBuilder.candidates(in: text).compactMap { term -> GlossaryEntry? in
+                guard let meaning = TranslationCache.lookup(translations, text: term, language: .english),
+                      !meaning.isEmpty else { return nil }
+                return GlossaryEntry(term: term, meaning: meaning)
+            }
+            if !entries.isEmpty {
+                copy.sentences[index].glossary = entries
+            }
+        }
         return copy
     }
 }

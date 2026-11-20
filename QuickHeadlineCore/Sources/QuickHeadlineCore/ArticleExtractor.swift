@@ -21,16 +21,22 @@ public struct ExtractedArticle: Sendable {
 }
 
 public enum ArticleExtractor {
+    private static let articleTypes: Set<String> = [
+        "BlogPosting", "NewsArticle", "ReportageNewsArticle", "Article",
+        "AnalysisNewsArticle", "OpinionNewsArticle", "ReviewNewsArticle",
+        "BackgroundNewsArticle", "TechArticle", "ScholarlyArticle"
+    ]
+
     public static func extract(html: String, url: URL) -> ExtractedArticle {
         let meta = jsonLD(in: html)
         let ogTitle = metaContent(html, property: "og:title")
         let ogDescription = metaContent(html, property: "og:description") ?? metaContent(html, name: "description") ?? ""
         let rawTitle = (meta["headline"] as? String) ?? ogTitle ?? ""
         let title = cleanTitle(rawTitle)
-        let author = ((meta["author"] as? [String: Any])?["name"] as? String) ?? ""
+        let author = authorName(meta["author"])
         let dateString = meta["datePublished"] as? String
         let publishedAt = dateString.flatMap(parseISO8601)
-        let imageURL = ((meta["image"] as? [String: Any])?["url"] as? String) ?? metaContent(html, property: "og:image")
+        let imageURL = imageURL(meta["image"]) ?? metaContent(html, property: "og:image")
         let isPaid = (meta["isAccessibleForFree"] as? Bool) == false
 
         var body = extractBody(html)
@@ -38,7 +44,7 @@ public enum ArticleExtractor {
             body = SentenceSplitter.normalize(stripTags(ogDescription))
         }
         if body.isEmpty {
-            body = SentenceSplitter.normalize(stripTags(ogDescription.isEmpty ? ogTitle ?? "" : ogDescription))
+            body = SentenceSplitter.normalize(stripTags(ogTitle ?? ""))
         }
 
         return ExtractedArticle(
@@ -55,8 +61,39 @@ public enum ArticleExtractor {
     // MARK: - Body
 
     private static func extractBody(_ html: String) -> String {
-        guard let marker = html.range(of: "id=\"note-body\"") ?? html.range(of: "id='note-body'") else {
+        if let note = extractNoteBody(html) { return note }
+        let scope = articleScope(html)
+        guard !scope.isEmpty else { return "" }
+        let pattern = "<(p|h2|h3|li|blockquote)\\b[^>]*>(.*?)</\\1>"
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators, .caseInsensitive]) else {
             return ""
+        }
+        let ns = scope as NSString
+        let matches = regex.matches(in: scope, range: NSRange(location: 0, length: ns.length))
+        var blocks: [String] = []
+        var total = 0
+        for match in matches {
+            guard match.numberOfRanges >= 3 else { continue }
+            var inner = ns.substring(with: match.range(at: 2))
+            inner = inner.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
+            inner = inner.replacingOccurrences(of: "</p>", with: "\n")
+            var text = stripTags(inner)
+            text = SentenceSplitter.normalize(text)
+            if text.count < 2 { continue }
+            if isNoise(text, html: inner) { continue }
+            let isListItem = ns.substring(with: match.range(at: 1)).lowercased() == "li"
+            if isListItem, !text.hasPrefix("・") { text = "・" + text }
+            blocks.append(text)
+            total += text.count
+            if blocks.count >= 60 || total > 12_000 { break }
+        }
+        return blocks.joined(separator: "\n")
+    }
+
+    /// note.com은 본문 컨테이너가 명확하다. 있으면 그 경로를 우선한다.
+    private static func extractNoteBody(_ html: String) -> String? {
+        guard let marker = html.range(of: "id=\"note-body\"") ?? html.range(of: "id='note-body'") else {
+            return nil
         }
         let tail = String(html[marker.upperBound...])
         let end = tail.range(of: "</article>")?.lowerBound ?? tail.index(tail.startIndex, offsetBy: min(tail.count, 180_000))
@@ -77,7 +114,6 @@ public enum ArticleExtractor {
             var text = stripTags(inner)
             text = SentenceSplitter.normalize(text)
             if text.count < 2 { continue }
-            // Skip note UI / caption-only noise.
             if text.hasPrefix("この記事が気に入ったら") || text.hasPrefix("noteで") { continue }
             if text.count < 8, !text.contains("。"), !text.contains("、") { continue }
             let isListItem = ns.substring(with: match.range(at: 1)).lowercased() == "li"
@@ -87,6 +123,51 @@ public enum ArticleExtractor {
             if blocks.count >= 40 || total > 9_000 { break }
         }
         return blocks.joined(separator: "\n")
+    }
+
+    /// `<article>` → `<main>` → `<body>` 순으로 본문 범위를 고른다.
+    private static func articleScope(_ html: String) -> String {
+        for tag in ["article", "main", "body"] {
+            let open = "<\(tag)\\b[^>]*>"
+            let close = "</\(tag)>"
+            guard let openRegex = try? NSRegularExpression(pattern: open, options: [.caseInsensitive]),
+                  let closeRegex = try? NSRegularExpression(pattern: close, options: [.caseInsensitive]) else { continue }
+            let ns = html as NSString
+            let full = NSRange(location: 0, length: ns.length)
+            guard let start = openRegex.firstMatch(in: html, range: full),
+                  let end = closeRegex.firstMatch(in: html, range: NSRange(location: start.range.upperBound,
+                                                                       length: ns.length - start.range.upperBound)) else {
+                continue
+            }
+            return ns.substring(with: NSRange(location: start.range.upperBound,
+                                              length: end.range.location - start.range.upperBound))
+        }
+        return html
+    }
+
+    private static func isNoise(_ text: String, html: String) -> Bool {
+        let lowered = text.lowercased()
+        let prefixes = [
+            "sign up", "subscribe", "newsletter", "advertisement", "related content",
+            "related:", "more from", "share this", "follow us", "download the app",
+            "get the latest", "this article is more than", "read more", "listen to",
+            "watch:", "photograph:", "image caption", "image source", "copyright",
+            "all rights reserved", "advertising", "supported by", "skip to content",
+            "the guardian's", "most viewed", "reuse this content"
+        ]
+        if prefixes.contains(where: { lowered.hasPrefix($0) }) { return true }
+        if text.count < 12, !text.contains("."), !text.contains("!"), !text.contains("?"),
+           !text.contains("。"), !text.contains("、") {
+            return true
+        }
+        // 링크가 본문의 절반 이상이면 메뉴·카드 목록으로 본다.
+        if let linkRegex = try? NSRegularExpression(pattern: "<a\\b[^>]*>(.*?)</a>", options: [.dotMatchesLineSeparators, .caseInsensitive]) {
+            let ns = html as NSString
+            let matches = linkRegex.matches(in: html, range: NSRange(location: 0, length: ns.length))
+            let linkText = matches.reduce(0) { $0 + stripTags(ns.substring(with: $1.range(at: 1))).count }
+            if text.count < 320, linkText > text.count * 3 / 5 { return true }
+        }
+        return false
     }
 
     // MARK: - Metadata
@@ -101,16 +182,59 @@ public enum ArticleExtractor {
             let json = ns.substring(with: match.range(at: 1))
             guard let data = json.data(using: .utf8),
                   let object = try? JSONSerialization.jsonObject(with: data) else { continue }
-            if let dict = object as? [String: Any] {
-                if let graph = dict["@graph"] as? [[String: Any]] {
-                    if let post = graph.first(where: { ($0["@type"] as? String) == "BlogPosting" }) {
-                        return post
-                    }
+            if let dict = object as? [String: Any], let found = articleObject(in: dict) {
+                return found
+            }
+            if let array = object as? [[String: Any]] {
+                for item in array {
+                    if let found = articleObject(in: item) { return found }
                 }
-                if (dict["@type"] as? String) == "BlogPosting" { return dict }
             }
         }
         return [:]
+    }
+
+    private static func articleObject(in dict: [String: Any]) -> [String: Any]? {
+        if let graph = dict["@graph"] as? [[String: Any]] {
+            for item in graph {
+                if isArticleType(item["@type"]) { return item }
+            }
+        }
+        if isArticleType(dict["@type"]) { return dict }
+        return nil
+    }
+
+    private static func isArticleType(_ value: Any?) -> Bool {
+        if let name = value as? String { return articleTypes.contains(name) }
+        if let names = value as? [String] { return names.contains(where: articleTypes.contains) }
+        return false
+    }
+
+    private static func authorName(_ value: Any?) -> String {
+        if let name = value as? String { return name }
+        if let dict = value as? [String: Any] {
+            if let name = dict["name"] as? String { return name }
+            if let list = dict["@list"] as? [[String: Any]],
+               let name = list.compactMap({ $0["name"] as? String }).first {
+                return name
+            }
+        }
+        if let list = value as? [[String: Any]] {
+            return list.compactMap { $0["name"] as? String }.joined(separator: ", ")
+        }
+        return ""
+    }
+
+    private static func imageURL(_ value: Any?) -> String? {
+        if let url = value as? String { return url }
+        if let dict = value as? [String: Any] {
+            if let url = dict["url"] as? String { return url }
+            if let url = dict["contentUrl"] as? String { return url }
+        }
+        if let list = value as? [[String: Any]] {
+            return list.compactMap { $0["url"] as? String }.first
+        }
+        return nil
     }
 
     private static func metaContent(_ html: String, property: String? = nil, name: String? = nil) -> String? {
@@ -131,10 +255,11 @@ public enum ArticleExtractor {
 
     private static func cleanTitle(_ raw: String) -> String {
         var title = raw
-        if let range = title.range(of: "｜") {
-            title = String(title[..<range.lowerBound])
-        } else if let range = title.range(of: " | ") {
-            title = String(title[..<range.lowerBound])
+        for separator in ["｜", " | ", " - BBC", " - The Guardian", " : NPR"] {
+            if let range = title.range(of: separator) {
+                title = String(title[..<range.lowerBound])
+                break
+            }
         }
         return title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
