@@ -3,7 +3,7 @@
 > 작업을 시작하면 T-번호 옆에 bd ID를 적는다.
 
 ## 진행 중
-- [ ] T-006 macos 릴리스 준비 — GitHub Releases(원격 없음), Developer ID 서명·공증, 스모크 체크리스트 · bd: (없음)
+- [ ] T-006 macos 릴리스 준비 — GitHub Releases(원격 없음), Developer ID 서명·공증, 스모크 체크리스트 · bd: qn-9h4
 
 ## 완료
 - [x] T-000 초기 세팅 (공통 규칙 부트스트랩, bd 초기화, docs 구조)
