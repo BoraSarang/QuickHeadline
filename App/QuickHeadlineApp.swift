@@ -2,12 +2,12 @@ import SwiftUI
 import AppKit
 
 @main
-struct QuickNihongoApp: App {
+struct QuickHeadlineApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        WindowGroup("QuickNihongo", id: "main") {
+        WindowGroup("QuickHeadline", id: "main") {
             RootView()
                 .environmentObject(model)
                 .frame(minWidth: 1040, minHeight: 700)
@@ -54,7 +54,7 @@ struct QuickNihongoApp: App {
         } label: {
             Image("MenuBarIcon")
                 .renderingMode(.template)
-                .accessibilityLabel("QuickNihongo")
+                .accessibilityLabel("QuickHeadline")
         }
         .menuBarExtraStyle(.window)
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 import QuartzCore
-import QuickNihongoCore
+import QuickHeadlineCore
 
 @MainActor
 final class FloatingPanelController {

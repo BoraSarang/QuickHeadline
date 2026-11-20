@@ -1,6 +1,9 @@
 import Foundation
 
 public enum QNPaths {
+    /// 이전 이름의 Application Support 폴더. 첫 실행에서 한 번만 복사한다.
+    public static let legacyDirectoryName = "QuickNihongo"
+
     public static func appSupport() throws -> URL {
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory,
@@ -8,13 +11,28 @@ public enum QNPaths {
             appropriateFor: nil,
             create: true
         )
-        let dir = base.appendingPathComponent("QuickNihongo", isDirectory: true)
+        let dir = base.appendingPathComponent("QuickHeadline", isDirectory: true)
+        migrateLegacyDirectoryIfNeeded(base: base, destination: dir)
         try FileManager.default.createDirectory(
             at: dir,
             withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700]
         )
         return dir
+    }
+
+    private static func migrateLegacyDirectoryIfNeeded(base: URL, destination: URL) {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: destination.path) else { return }
+        let legacy = base.appendingPathComponent(legacyDirectoryName, isDirectory: true)
+        guard fm.fileExists(atPath: legacy.path) else { return }
+        do {
+            try fm.copyItem(at: legacy, to: destination)
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: destination.path)
+        } catch {
+            // 복사 실패 시 새 데이터로 시작한다. 구 데이터는 그대로 남는다.
+            NSLog("QuickHeadline MIGRATE: QuickNihongo 데이터 복사 실패 — %@", error.localizedDescription)
+        }
     }
 
     public static func dataFile() throws -> URL {
@@ -85,15 +103,33 @@ public enum JSONStore {
     }
 }
 
+public enum LegacyDefaults {
+    public static let suiteName = "com.borasarang.QuickNihongo"
+    public static let settingsKey = "qn.settings.v2"
+    public static let providersKey = "qn.translation.providers.v1"
+    public static let nextExposureKey = "qn.nextExposureAt"
+
+    public static func suite() -> UserDefaults? {
+        UserDefaults(suiteName: suiteName)
+    }
+}
+
 public enum SettingsStore {
-    public static let key = "qn.settings.v2"
+    public static let key = "qh.settings.v3"
 
     public static func load(defaults: UserDefaults = .standard) -> AppSettings {
-        guard let data = defaults.data(forKey: key),
-              let value = try? JSONDecoder().decode(AppSettings.self, from: data) else {
-            return .default
+        if let data = defaults.data(forKey: key),
+           let value = try? JSONDecoder().decode(AppSettings.self, from: data) {
+            return value
         }
-        return value
+        // 번들 ID가 바뀌어 새 도메인은 비어 있다. 구 도메인에서 한 번 이관한다.
+        if defaults === UserDefaults.standard,
+           let data = LegacyDefaults.suite()?.data(forKey: LegacyDefaults.settingsKey),
+           let value = try? JSONDecoder().decode(AppSettings.self, from: data) {
+            save(value, defaults: defaults)
+            return value
+        }
+        return .default
     }
 
     public static func save(_ settings: AppSettings, defaults: UserDefaults = .standard) {

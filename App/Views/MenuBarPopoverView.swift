@@ -1,6 +1,6 @@
 import SwiftUI
 import AppKit
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct MenuBarPopoverView: View {
     @EnvironmentObject private var model: AppModel
@@ -45,7 +45,7 @@ struct MenuBarPopoverView: View {
             .frame(width: 27, height: 27)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("QuickNihongo")
+                Text("QuickHeadline")
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(QNColor.text)
                 HStack(spacing: 4) {

@@ -117,7 +117,7 @@ public struct TranslationProviderClient {
 
     static func applyUserAgent(to request: inout URLRequest) {
         let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.1"
-        request.setValue("QuickNihongo/\(version)", forHTTPHeaderField: "User-Agent")
+        request.setValue("QuickHeadline/\(version)", forHTTPHeaderField: "User-Agent")
     }
 
     /// Splits long articles so one request stays small enough for local models.

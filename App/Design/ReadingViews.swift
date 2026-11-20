@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 import CoreText
-import QuickNihongoCore
+import QuickHeadlineCore
 
 // MARK: - Ruby text (titles, floating cards)
 

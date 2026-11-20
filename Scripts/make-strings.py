@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "App", ROOT / "QuickNihongoCore" / "Sources"]
+SOURCES = [ROOT / "App", ROOT / "QuickHeadlineCore" / "Sources"]
 OUTPUT = ROOT / "Resources" / "Localizable.xcstrings"
 
 # Korean keys that are chosen at runtime (category labels, voice labels).
@@ -283,7 +283,7 @@ TRANSLATIONS = {
     "잠시만 기다려 주세요": "Just a moment",
     "재생하거나 단어를 누르면 글자가 자동으로 담겨요.": "Play a story or tap a word, and characters are collected automatically.",
     "재생하거나 단어를 누르면 새로 만난 글자가 여기에 쌓여요.": "Newly met characters collect here when you play or tap a word.",
-    "저장 위치: ~/Library/Application Support/QuickNihongo/data.json": "Saved at ~/Library/Application Support/QuickNihongo/data.json",
+    "저장 위치: ~/Library/Application Support/QuickHeadline/data.json": "Saved at ~/Library/Application Support/QuickHeadline/data.json",
     "저장했어요": "Saved",
     "전체": "All",
     "전체 글": "All stories",
@@ -377,7 +377,7 @@ TRANSLATIONS = {
     "주소 (Base URL)": "Address (Base URL)",
     "지금 번역해 보기": "Translate now",
     "짧은 일본어 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요.": "Sends one short Japanese sentence to check the reply. Nothing is saved.",
-    "키는 ~/Library/Application Support/QuickNihongo/secrets.json 에 0600 권한으로 저장해요.": "The key is stored at ~/Library/Application Support/QuickNihongo/secrets.json with 0600 permissions.",
+    "키는 ~/Library/Application Support/QuickHeadline/secrets.json 에 0600 권한으로 저장해요.": "The key is stored at ~/Library/Application Support/QuickHeadline/secrets.json with 0600 permissions.",
     "프로바이더 추가": "Add provider",
     "프로바이더 편집": "Edit provider",
     "프로바이더를 삭제할까요?": "Delete this provider?",

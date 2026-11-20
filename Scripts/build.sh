@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds QuickNihongo without opening Xcode.
+# Builds QuickHeadline without opening Xcode.
 # Usage: Scripts/build.sh [Debug|Release] [--run]
 set -euo pipefail
 
@@ -16,14 +16,14 @@ fi
 xcodegen generate
 
 xcodebuild \
-  -project QuickNihongo.xcodeproj \
-  -scheme QuickNihongo \
+  -project QuickHeadline.xcodeproj \
+  -scheme QuickHeadline \
   -configuration "$CONFIG" \
   -destination 'platform=macOS' \
   -derivedDataPath build \
   build
 
-APP="build/Build/Products/$CONFIG/QuickNihongo.app"
+APP="build/Build/Products/$CONFIG/QuickHeadline.app"
 echo "Built $APP"
 
 if [[ "$RUN" == "--run" ]]; then

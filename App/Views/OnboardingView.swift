@@ -1,5 +1,5 @@
 import SwiftUI
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct OnboardingView: View {
     @EnvironmentObject private var model: AppModel
@@ -92,7 +92,7 @@ struct OnboardingView: View {
             }
             .frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 1) {
-                Text("QuickNihongo")
+                Text("QuickHeadline")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(QNColor.text)
                 Text(L("조용한 노출 · 3줄 읽기"))

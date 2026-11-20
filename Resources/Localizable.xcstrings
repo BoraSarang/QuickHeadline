@@ -4689,18 +4689,18 @@
         }
       }
     },
-    "저장 위치: ~/Library/Application Support/QuickNihongo/data.json": {
+    "저장 위치: ~/Library/Application Support/QuickHeadline/data.json": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved at ~/Library/Application Support/QuickNihongo/data.json"
+            "value": "Saved at ~/Library/Application Support/QuickHeadline/data.json"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장 위치: ~/Library/Application Support/QuickNihongo/data.json"
+            "value": "저장 위치: ~/Library/Application Support/QuickHeadline/data.json"
           }
         }
       }
@@ -5617,18 +5617,18 @@
         }
       }
     },
-    "키는 ~/Library/Application Support/QuickNihongo/secrets.json 에 0600 권한으로 저장해요.": {
+    "키는 ~/Library/Application Support/QuickHeadline/secrets.json 에 0600 권한으로 저장해요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The key is stored at ~/Library/Application Support/QuickNihongo/secrets.json with 0600 permissions."
+            "value": "The key is stored at ~/Library/Application Support/QuickHeadline/secrets.json with 0600 permissions."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "키는 ~/Library/Application Support/QuickNihongo/secrets.json 에 0600 권한으로 저장해요."
+            "value": "키는 ~/Library/Application Support/QuickHeadline/secrets.json 에 0600 권한으로 저장해요."
           }
         }
       }

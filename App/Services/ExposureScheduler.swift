@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import QuickHeadlineCore
 
 @MainActor
 final class ExposureScheduler: ObservableObject {
@@ -11,7 +12,7 @@ final class ExposureScheduler: ObservableObject {
     private var timer: Timer?
     private var currentExposureID: UUID?
     private var lastShownAt: Date?
-    private let defaultsKey = "qn.nextExposureAt"
+    private let defaultsKey = "qh.nextExposureAt"
 
     init(model: AppModel) {
         self.model = model
@@ -27,7 +28,13 @@ final class ExposureScheduler: ObservableObject {
     }
 
     func start() {
-        if let stored = UserDefaults.standard.object(forKey: defaultsKey) as? Double {
+        var stored = UserDefaults.standard.object(forKey: defaultsKey) as? Double
+        if stored == nil,
+           let legacy = LegacyDefaults.suite()?.object(forKey: LegacyDefaults.nextExposureKey) as? Double {
+            stored = legacy
+            UserDefaults.standard.set(legacy, forKey: defaultsKey)
+        }
+        if let stored {
             nextFireAt = Date(timeIntervalSince1970: stored)
         } else if model.settings.hasOnboarded {
             nextFireAt = Date().addingTimeInterval(model.settings.interval)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build, install, and launch QuickNihongo.
+# Build, install, and launch QuickHeadline.
 #
 # Usage:
 #   ./build_and_run.sh debug macos            # Debug build -> ~/Applications -> launch
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_NAME="QuickNihongo"
+APP_NAME="QuickHeadline"
 INSTALL_DIR="$HOME/Applications"
 INSTALLED_APP="$INSTALL_DIR/$APP_NAME.app"
 
@@ -109,7 +109,7 @@ case "$ACTION" in
         exit 2
         ;;
     esac
-    cd "$ROOT/QuickNihongoCore"
+    cd "$ROOT/QuickHeadlineCore"
     swift test
     ;;
   -h|--help|help)

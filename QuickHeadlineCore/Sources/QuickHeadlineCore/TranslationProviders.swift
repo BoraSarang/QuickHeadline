@@ -138,15 +138,22 @@ public struct TranslationProviderSettings: Codable, Equatable, Sendable {
 }
 
 public enum TranslationProviderStore {
-    public static let key = "qn.translation.providers.v1"
+    public static let key = "qh.translation.providers.v1"
 
     public static func load(defaults: UserDefaults = .standard) -> TranslationProviderSettings {
-        guard let data = defaults.data(forKey: key),
-              let value = try? JSONDecoder().decode(TranslationProviderSettings.self, from: data),
-              !value.providers.isEmpty else {
-            return .default
+        if let data = defaults.data(forKey: key),
+           let value = try? JSONDecoder().decode(TranslationProviderSettings.self, from: data),
+           !value.providers.isEmpty {
+            return value
         }
-        return value
+        if defaults === UserDefaults.standard,
+           let data = LegacyDefaults.suite()?.data(forKey: LegacyDefaults.providersKey),
+           let value = try? JSONDecoder().decode(TranslationProviderSettings.self, from: data),
+           !value.providers.isEmpty {
+            save(value, defaults: defaults)
+            return value
+        }
+        return .default
     }
 
     public static func save(_ settings: TranslationProviderSettings, defaults: UserDefaults = .standard) {
@@ -224,7 +231,7 @@ public enum TranslationProviderError: Error, LocalizedError, Equatable, Sendable
 
 // MARK: - API keys on disk
 
-/// API keys live in `~/Library/Application Support/QuickNihongo/secrets.json`
+/// API keys live in `~/Library/Application Support/QuickHeadline/secrets.json`
 /// with 0700 directory / 0600 file permissions. Ad-hoc signed builds must not
 /// use the legacy Keychain ACL because the signature changes on every build.
 public enum SecretStore {
@@ -234,7 +241,7 @@ public enum SecretStore {
     public static var fileURL: URL {
         if let fileURLOverride { return fileURLOverride }
         let base = (try? QNPaths.appSupport())
-            ?? FileManager.default.temporaryDirectory.appendingPathComponent("QuickNihongo", isDirectory: true)
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("QuickHeadline", isDirectory: true)
         return base.appendingPathComponent("secrets.json")
     }
 

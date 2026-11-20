@@ -1,6 +1,6 @@
 import SwiftUI
 import AppKit
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
@@ -191,7 +191,7 @@ struct SettingsScreen: View {
                     }
                     .buttonStyle(QNSecondaryButtonStyle())
                 }
-                Text(L("저장 위치: ~/Library/Application Support/QuickNihongo/data.json"))
+                Text(L("저장 위치: ~/Library/Application Support/QuickHeadline/data.json"))
                     .font(QNFont.caption(10))
                     .foregroundStyle(QNColor.faint)
                     .padding(.top, 7)
@@ -199,7 +199,7 @@ struct SettingsScreen: View {
 
             card(title: L("정보"), detail: "MIT License") {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("QuickNihongo 0.1.0")
+                    Text("QuickHeadline 0.1.0")
                         .font(QNFont.body(12))
                         .foregroundStyle(QNColor.textSoft)
                     Text(L("macOS 26 이상 · Apple Silicon · 외부 수집 라이브러리 없음"))

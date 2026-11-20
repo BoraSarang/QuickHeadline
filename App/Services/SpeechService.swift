@@ -1,7 +1,7 @@
 import Foundation
 import AVFoundation
 import SwiftUI
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct VoiceChoice: Identifiable, Hashable {
     var id: String

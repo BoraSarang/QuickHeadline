@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 import AVFoundation
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct ReaderView: View {
     @EnvironmentObject private var model: AppModel

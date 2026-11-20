@@ -1,5 +1,5 @@
 import SwiftUI
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct FeedView: View {
     @EnvironmentObject private var model: AppModel

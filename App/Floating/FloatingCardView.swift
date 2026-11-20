@@ -1,7 +1,7 @@
 import SwiftUI
 import Combine
 import AVFoundation
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct FloatingCardView: View {
     let article: Article

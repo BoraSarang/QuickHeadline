@@ -1,4 +1,4 @@
-# QuickNihongo
+# QuickHeadline
 
 A quiet Japanese reading companion for the macOS menu bar. Every so often, one
 public note.com story appears as a three-line card in the corner of your screen:
@@ -11,7 +11,7 @@ No notifications, badges, streaks, scores, or study plans. Reading is the point.
 
 ## The loop
 
-1. QuickNihongo stays in the menu bar and checks public note.com sources on a
+1. QuickHeadline stays in the menu bar and checks public note.com sources on a
    schedule (30 minutes by default).
 2. When something new is available, a non-activating card appears in the corner
    of the screen. The title is shown in three lines — 日本語 / 한국어 발음 / 뜻 —
@@ -83,13 +83,13 @@ Scripts/build.sh                   # Build into build/ without installing
 Scripts/build.sh Release
 ```
 
-The app is installed at `~/Applications/QuickNihongo.app`.
+The app is installed at `~/Applications/QuickHeadline.app`.
 
 Or manually:
 
 ```sh
 xcodegen generate
-xcodebuild -project QuickNihongo.xcodeproj -scheme QuickNihongo \
+xcodebuild -project QuickHeadline.xcodeproj -scheme QuickHeadline \
   -configuration Debug -destination 'platform=macOS' \
   -derivedDataPath build build
 ```
@@ -97,7 +97,7 @@ xcodebuild -project QuickNihongo.xcodeproj -scheme QuickNihongo \
 Run the core package tests:
 
 ```sh
-cd QuickNihongoCore && swift test
+cd QuickHeadlineCore && swift test
 ```
 
 Regenerate assets after changing the design:
@@ -115,8 +115,8 @@ String Catalog stay in sync with the source.
 | What | Where |
 |---|---|
 | Settings | `UserDefaults` key `qn.settings.v2` |
-| Stories, character history, word taps | `~/Library/Application Support/QuickNihongo/data.json` |
-| Cached story bodies | `~/Library/Application Support/QuickNihongo/articles/` |
+| Stories, character history, word taps | `~/Library/Application Support/QuickHeadline/data.json` |
+| Cached story bodies | `~/Library/Application Support/QuickHeadline/articles/` |
 | Debug log (in memory) | Settings → General → Debug log, secrets masked |
 
 The app talks only to `note.com`. It does not use accounts, cookies for tracking,
@@ -132,11 +132,11 @@ only, with the original link and author shown.
   language pack may need to be downloaded in System Settings. If you add an
   Ollama or OpenAI-compatible provider, the Japanese text you translate is sent
   to that server; API keys are stored only on this Mac in
-  `Application Support/QuickNihongo/secrets.json` (0600).
+  `Application Support/QuickHeadline/secrets.json` (0600).
 
 ## Collection policy
 
-QuickNihongo reads only public note.com content:
+QuickHeadline reads only public note.com content:
 
 - Official RSS feeds: creator, magazine, and hashtag feeds.
 - Public story HTML for the body, used to derive sentences and readings.
@@ -150,7 +150,7 @@ members-only stories are kept as previews only.
 
 ```
 App/                     SwiftUI app (design system, views, services, floating panel)
-QuickNihongoCore/        SPM package: models, parsing, kana→Hangul, storage, translation
+QuickHeadlineCore/        SPM package: models, parsing, kana→Hangul, storage, translation
 Resources/               Assets.xcassets, Localizable.xcstrings
 Scripts/                 Icon, string catalog, and build scripts
 docs/                    PLAN, DESIGN, TODO, CHANGELOG, mockups
@@ -239,12 +239,12 @@ Scripts/build.sh                   # build/에만 빌드 (설치 없음)
 Scripts/build.sh Release
 ```
 
-앱 설치 위치: `~/Applications/QuickNihongo.app`
+앱 설치 위치: `~/Applications/QuickHeadline.app`
 
 코어 테스트:
 
 ```sh
-cd QuickNihongoCore && swift test
+cd QuickHeadlineCore && swift test
 ```
 
 아이콘·문자열 카탈로그 재생성:
@@ -263,9 +263,9 @@ python3 Scripts/make-strings.py
 |---|---|
 | 설정 | `UserDefaults` 키 `qn.settings.v2` |
 | 번역 프로바이더 | `UserDefaults` 키 `qn.translation.providers.v1` |
-| API 키 | `~/Library/Application Support/QuickNihongo/secrets.json` (0600) |
-| 글·글자 기록·단어장 | `~/Library/Application Support/QuickNihongo/data.json` |
-| 본문 캐시 | `~/Library/Application Support/QuickNihongo/articles/` |
+| API 키 | `~/Library/Application Support/QuickHeadline/secrets.json` (0600) |
+| 글·글자 기록·단어장 | `~/Library/Application Support/QuickHeadline/data.json` |
+| 본문 캐시 | `~/Library/Application Support/QuickHeadline/articles/` |
 | 디버그 로그(메모리) | 설정 → 일반 → 디버그 로그, 민감 정보 마스킹 |
 
 앱은 `note.com`에만 접속합니다. 계정·추적 쿠키·제3자 서비스를 쓰지 않습니다.
@@ -278,7 +278,7 @@ python3 Scripts/make-strings.py
 - **번역**: 기본값은 온디바이스 모델입니다. 일본어 ↔ 한국어 언어팩은 시스템 설정에서
   내려받아야 할 수 있습니다. Ollama나 OpenAI 호환 프로바이더를 추가하면 번역할
   일본어 텍스트가 해당 서버로 전송됩니다. API 키는 이 Mac의
-  `Application Support/QuickNihongo/secrets.json`(0600)에만 저장합니다.
+  `Application Support/QuickHeadline/secrets.json`(0600)에만 저장합니다.
 
 ### 수집 정책
 

@@ -33,7 +33,7 @@ enum SystemState {
         for window in windows {
             guard let layer = window[kCGWindowLayer as String] as? Int, layer == 0 else { continue }
             guard let owner = window[kCGWindowOwnerName as String] as? String else { continue }
-            if owner == "QuickNihongo" { continue }
+            if owner == "QuickHeadline" { continue }
             if owner == "Window Server" || owner == "Dock" || owner == "Finder" { continue }
             guard let boundsDict = window[kCGWindowBounds as String] as? [String: Any],
                   let bounds = CGRect(dictionaryRepresentation: boundsDict as CFDictionary) else { continue }

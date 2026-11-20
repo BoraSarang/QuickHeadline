@@ -1,5 +1,5 @@
 import SwiftUI
-import QuickNihongoCore
+import QuickHeadlineCore
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
@@ -252,7 +252,7 @@ struct SidebarView: View {
             }
             .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 0) {
-                Text("QuickNihongo")
+                Text("QuickHeadline")
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(QNColor.text)
                 Text(L("조용한 읽기"))

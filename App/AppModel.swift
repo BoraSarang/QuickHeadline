@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
-import QuickNihongoCore
+import QuickHeadlineCore
 
 enum SidebarSection: String, CaseIterable, Identifiable {
     case feed
@@ -168,7 +168,7 @@ final class AppModel: ObservableObject {
     }
 
     private func bootstrap() {
-        DebugLogger.info("APP", "QuickNihongo \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0") 시작")
+        DebugLogger.info("APP", "QuickHeadline \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0") 시작")
         if speech.availableVoices.isEmpty {
             DebugLogger.warn("AUDIO", "일본어 음성을 찾지 못했어요", code: "E-MACOS-AUDIO-0301")
         }
@@ -415,7 +415,7 @@ final class AppModel: ObservableObject {
             !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.canBecomeMain
         }
         // The Settings scene is also a titled window; prefer the main window.
-        if let window = candidates.first(where: { $0.title == "QuickNihongo" }) ?? candidates.first {
+        if let window = candidates.first(where: { $0.title == "QuickHeadline" }) ?? candidates.first {
             window.makeKeyAndOrderFront(nil)
             return
         }

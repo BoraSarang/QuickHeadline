@@ -1,5 +1,5 @@
 import XCTest
-@testable import QuickNihongoCore
+@testable import QuickHeadlineCore
 
 final class KanaHangulTests: XCTestCase {
     func testBasicWords() {

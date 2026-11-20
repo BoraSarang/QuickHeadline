@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>QuickNihongo</string>
+	<string>QuickHeadline</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -32,7 +32,7 @@
 	<key>LSUIElement</key>
 	<false/>
 	<key>NSFocusStatusUsageDescription</key>
-	<string>QuickNihongo checks Focus so it can stay quiet while you concentrate.</string>
+	<string>QuickHeadline checks Focus so it can stay quiet while you concentrate.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Borasarang · MIT License</string>
 	<key>NSSupportsAutomaticTermination</key>

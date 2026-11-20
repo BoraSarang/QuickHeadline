@@ -1,4 +1,4 @@
-# DESIGN.md — QuickNihongo 디자인 시스템
+# DESIGN.md — QuickHeadline 디자인 시스템
 > 언어: 한국어
 > `impeccable` 호환: 프로젝트 루트 `DESIGN.md`는 이 파일(`docs/DESIGN.md`)을 가리키는 심링크다.
 

@@ -1,5 +1,5 @@
 import SwiftUI
-import QuickNihongoCore
+import QuickHeadlineCore
 
 /// Adds or edits one translation provider. API keys are written to
 /// `SecretStore` (0600 file), never to the provider settings themselves.
@@ -169,7 +169,7 @@ struct ProviderEditorSheet: View {
                             .font(QNFont.caption(10.5))
                             .foregroundStyle(QNColor.jade)
                     } else {
-                        Text(L("키는 ~/Library/Application Support/QuickNihongo/secrets.json 에 0600 권한으로 저장해요."))
+                        Text(L("키는 ~/Library/Application Support/QuickHeadline/secrets.json 에 0600 권한으로 저장해요."))
                             .font(QNFont.caption(10.5))
                             .foregroundStyle(QNColor.faint)
                     }

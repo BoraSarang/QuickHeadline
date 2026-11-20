@@ -57,7 +57,7 @@ public struct ArticleFetchResult: Sendable {
 
 /// Single-queue note.com client: 1.5s spacing, 3 attempts, conditional GET.
 public actor NoteClient {
-    public static let userAgent = "QuickNihongo/0.1 (macOS; +https://github.com/Borasarang/QuickNihongo)"
+    public static let userAgent = "QuickHeadline/0.1 (macOS; +https://github.com/Borasarang/QuickHeadline)"
     public static let minimumInterval: TimeInterval = 1.5
 
     private let session: URLSession

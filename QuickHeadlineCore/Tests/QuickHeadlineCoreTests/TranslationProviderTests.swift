@@ -1,5 +1,5 @@
 import XCTest
-@testable import QuickNihongoCore
+@testable import QuickHeadlineCore
 
 final class TranslationProviderTests: XCTestCase {
     // MARK: - Endpoints
@@ -53,7 +53,7 @@ final class TranslationProviderTests: XCTestCase {
         )
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer sk-test")
-        XCTAssertTrue(request.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("QuickNihongo/") == true)
+        XCTAssertTrue(request.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("QuickHeadline/") == true)
 
         let body = try XCTUnwrap(request.httpBody)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
