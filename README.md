@@ -56,10 +56,16 @@ deleted just because you have not read them.
 ## Build
 
 ```sh
-Scripts/build.sh            # Debug build into build/Build/Products/Debug
-Scripts/build.sh Release    # Release build
-Scripts/build.sh Debug --run
+./build_and_run.sh debug macos     # Debug build -> ~/Applications -> launch
+./build_and_run.sh release macos   # Release build -> ~/Applications -> launch
+./build_and_run.sh build macos     # Debug build only
+./build_and_run.sh test macos      # Core tests (swift test)
+
+Scripts/build.sh                   # Build into build/ without installing
+Scripts/build.sh Release
 ```
+
+The app is installed at `~/Applications/QuickNihongo.app`.
 
 Or manually:
 
@@ -186,10 +192,16 @@ macOS 메뉴바에 조용히 머무는 일본어 읽기 앱입니다. 정해진 
 ### 빌드
 
 ```sh
-Scripts/build.sh            # Debug 빌드 → build/Build/Products/Debug
-Scripts/build.sh Release    # Release 빌드
-Scripts/build.sh Debug --run
+./build_and_run.sh debug macos     # Debug 빌드 → ~/Applications 설치 → 실행
+./build_and_run.sh release macos   # Release 빌드 → ~/Applications 설치 → 실행
+./build_and_run.sh build macos     # Debug 빌드만
+./build_and_run.sh test macos      # 코어 테스트(swift test)
+
+Scripts/build.sh                   # build/에만 빌드 (설치 없음)
+Scripts/build.sh Release
 ```
+
+앱 설치 위치: `~/Applications/QuickNihongo.app`
 
 코어 테스트:
 

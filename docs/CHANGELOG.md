@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 ### Added
+- macos `build_and_run.sh` — debug/release 빌드 → `~/Applications/QuickNihongo.app` 설치 → 실행, `build`/`test` 서브커맨드
 - macos T-001~T-005 앱 구현 — `QuickNihongoCore` SPM(모델·가나→한글·후리가나·문장 분리·RSS·본문 추출·번역·저장소) + SwiftUI 앱(메뉴바·피드·리더·글자 도감·설정 6페이지·온보딩)
 - macos 플로팅 노출 — 비활성 NSPanel, 30분/12초 기본, 520ms 인·320ms 아웃, 코너 4곳, 호버 시 유지 시간 정지, 자동 읽기 1회(0.7×)
 - macos 조용한 기본값 — 조용한 시간, 집중 모드(선택), 전체 화면(선택), 저전력(선택), 잠금, 일시정지(30분 스누즈) 지원
