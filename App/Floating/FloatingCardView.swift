@@ -1,0 +1,212 @@
+import SwiftUI
+import Combine
+import AVFoundation
+import QuickNihongoCore
+
+struct FloatingCardView: View {
+    let article: Article
+    let settings: AppSettings
+    var onClose: () -> Void
+    var onOpen: () -> Void
+
+    @State private var remaining: Double
+    @State private var hovering = false
+
+    private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    init(
+        article: Article,
+        settings: AppSettings,
+        onClose: @escaping () -> Void,
+        onOpen: @escaping () -> Void
+    ) {
+        self.article = article
+        self.settings = settings
+        self.onClose = onClose
+        self.onOpen = onOpen
+        _remaining = State(initialValue: Double(settings.holdSeconds))
+    }
+
+    private var hold: Double { Double(max(4, settings.holdSeconds)) }
+    private var progress: Double { max(0, min(1, remaining / hold)) }
+    private var secondsLeft: Int { max(0, Int(ceil(remaining))) }
+    private var pronunciation: String { QNPronunciation.title(article) }
+    private var meaningPending: Bool { article.titleMeaning.isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.bottom, 12)
+
+            ThreeLineTitle(
+                japanese: article.title,
+                pronunciation: pronunciation,
+                meaning: article.titleMeaning,
+                jpSize: 25,
+                pronSize: 13,
+                meaningSize: 13.5,
+                spacing: 4,
+                showFurigana: settings.showFurigana,
+                meaningPending: meaningPending,
+                showPronunciation: settings.showPronunciation,
+                showMeaning: settings.showMeaning,
+                maxTitleLines: 3
+            )
+
+            Spacer(minLength: 10)
+
+            metaRow
+
+            if hovering {
+                Text(L("호버 중 — 유지 시간이 멈췄어요"))
+                    .font(QNFont.caption(11))
+                    .foregroundStyle(QNColor.accent)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+            }
+
+            bottomRow
+                .padding(.top, 10)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 14)
+        .frame(width: 438, alignment: .leading)
+        .background(
+            ZStack {
+                VisualEffectView(material: .popover, blending: .behindWindow)
+                QNColor.surface.opacity(0.70)
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(alignment: .bottom) {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    QNColor.surface3.opacity(0.6)
+                    LinearGradient(
+                        colors: [QNColor.accent, Color(red: 1.0, green: 0.54, blue: 0.43)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: proxy.size.width * progress)
+                }
+            }
+            .frame(height: 4)
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(QNColor.line.opacity(0.55), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.18), radius: 34, x: 0, y: 18)
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onTapGesture { onOpen() }
+        .onHover { value in
+            withAnimation(.easeOut(duration: 0.15)) { hovering = value }
+        }
+        .onReceive(ticker) { _ in
+            guard !hovering else { return }
+            remaining -= 0.1
+            if remaining <= 0 {
+                remaining = 0
+                onClose()
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L("새 글 %@", article.title))
+    }
+
+    private var header: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(QNColor.accent)
+                .frame(width: 6, height: 6)
+            Text(L("새 글"))
+                .font(QNFont.caption(11).weight(.semibold))
+                .foregroundStyle(QNColor.accent)
+            Text("·")
+                .font(QNFont.caption(11))
+                .foregroundStyle(QNColor.faint)
+            Text(CategoryCatalog.label(article.category))
+                .font(QNFont.caption(11).weight(.medium))
+                .foregroundStyle(QNColor.muted)
+            Spacer()
+            Text(L("방금"))
+                .font(QNFont.caption(11))
+                .foregroundStyle(QNColor.faint)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(QNColor.muted)
+                    .frame(width: 22, height: 22)
+                    .background(
+                        Circle().fill(QNColor.surface2.opacity(0.9))
+                    )
+            }
+            .buttonStyle(.plain)
+            .help(L("닫기"))
+            .accessibilityLabel(L("닫기"))
+        }
+    }
+
+    private var metaRow: some View {
+        HStack(spacing: 8) {
+            Text(article.author)
+                .font(QNFont.caption(12))
+                .foregroundStyle(QNColor.muted)
+                .lineLimit(1)
+            Text("·")
+                .foregroundStyle(QNColor.faint)
+            Text(L("%d분", article.readingMinutes))
+                .font(QNFont.caption(12))
+                .foregroundStyle(QNColor.muted)
+            QNPill(text: CategoryCatalog.label(article.category))
+            Spacer()
+            Button(action: onOpen) {
+                HStack(spacing: 4) {
+                    Text(L("열기"))
+                    Text("↵")
+                        .foregroundStyle(QNColor.accentInk.opacity(0.7))
+                }
+                .font(QNFont.body(12).weight(.semibold))
+                .foregroundStyle(QNColor.accentInk)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule(style: .continuous).fill(QNColor.accent)
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("글 열기"))
+        }
+    }
+
+    private var bottomRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "waveform")
+                .font(.system(size: 11, weight: .regular))
+                .foregroundStyle(settings.autoSpeak ? QNColor.accent : QNColor.faint)
+            Text(
+                settings.autoSpeak
+                    ? L("자동 읽기 · %.1f× · %@", settings.speechRate, voiceName)
+                    : L("자동 읽기 꺼짐")
+            )
+            .font(QNFont.caption(11))
+            .foregroundStyle(QNColor.muted)
+            .lineLimit(1)
+            Spacer()
+            Text(L("%d초 남음", secondsLeft))
+                .font(QNFont.caption(11).weight(.medium))
+                .foregroundStyle(QNColor.muted)
+                .monospacedDigit()
+        }
+    }
+
+    private var voiceName: String {
+        if let id = settings.voiceIdentifier, let voice = AVSpeechSynthesisVoice(identifier: id) {
+            return voice.name.replacingOccurrences(of: " (Enhanced)", with: "")
+        }
+        return AVSpeechSynthesisVoice.speechVoices().first(where: {
+            $0.name.localizedCaseInsensitiveContains("kyoko")
+        })?.name ?? L("시스템 음성")
+    }
+}

@@ -1,0 +1,196 @@
+import Foundation
+import SwiftUI
+import AppKit
+
+@MainActor
+final class ExposureScheduler: ObservableObject {
+    private unowned let model: AppModel
+    @Published private(set) var nextFireAt: Date?
+    @Published private(set) var isShowing = false
+
+    private var timer: Timer?
+    private var currentExposureID: UUID?
+    private var lastShownAt: Date?
+    private let defaultsKey = "qn.nextExposureAt"
+
+    init(model: AppModel) {
+        self.model = model
+    }
+
+    deinit {
+        timer?.invalidate()
+    }
+
+    var secondsUntilNext: TimeInterval {
+        guard let nextFireAt else { return 0 }
+        return max(0, nextFireAt.timeIntervalSinceNow)
+    }
+
+    func start() {
+        if let stored = UserDefaults.standard.object(forKey: defaultsKey) as? Double {
+            nextFireAt = Date(timeIntervalSince1970: stored)
+        } else if model.settings.hasOnboarded {
+            nextFireAt = Date().addingTimeInterval(model.settings.interval)
+        }
+
+        // A due timestamp from a previous launch should fire after the UI settles.
+        if let next = nextFireAt, next <= Date() {
+            nextFireAt = Date().addingTimeInterval(4)
+        }
+
+        timer?.invalidate()
+        let ticker = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+        RunLoop.main.add(ticker, forMode: .common)
+        timer = ticker
+        persist()
+        DebugLogger.info("EXPOSURE", "스케줄러 시작 · 다음 \(nextFireAt.map { QNFormat.minutes($0.timeIntervalSinceNow) } ?? "없음")")
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    func resetAfterOnboarding() {
+        lastShownAt = nil
+        nextFireAt = Date().addingTimeInterval(model.settings.interval)
+        persist()
+    }
+
+    func settingsChanged() {
+        guard model.settings.hasOnboarded else { return }
+        if nextFireAt == nil {
+            nextFireAt = Date().addingTimeInterval(model.settings.interval)
+        }
+        persist()
+    }
+
+    func didPauseOrResume() {
+        if model.settings.isPaused() {
+            nextFireAt = nil
+        } else {
+            nextFireAt = Date().addingTimeInterval(model.settings.interval)
+        }
+        persist()
+    }
+
+    func dismissCurrent() {
+        FloatingPanelController.shared.dismiss(clicked: false)
+    }
+
+    // MARK: - Tick
+
+    private func tick() {
+        guard model.settings.hasOnboarded else { return }
+        guard !isShowing else { return }
+        guard !model.settings.isPaused() else {
+            if nextFireAt != nil {
+                nextFireAt = nil
+                persist()
+            }
+            return
+        }
+        guard let next = nextFireAt else {
+            nextFireAt = Date().addingTimeInterval(model.settings.interval)
+            persist()
+            return
+        }
+        guard Date() >= next else { return }
+
+        if model.settings.isQuiet(at: Date()) {
+            nextFireAt = nextQuietEnd(after: Date())
+            persist()
+            return
+        }
+
+        let blocked = (model.settings.skipFullscreen && SystemState.isFullscreenAppVisible)
+            || (model.settings.skipLowPower && SystemState.isLowPowerMode)
+            || (model.settings.focusAware && model.focusMonitor.isFocused)
+            || SystemState.isScreenLocked
+
+        if blocked {
+            nextFireAt = Date().addingTimeInterval(5 * 60)
+            persist()
+            return
+        }
+
+        showNow(manual: false)
+    }
+
+    func showNow(manual: Bool) {
+        guard !isShowing else { return }
+        guard model.settings.hasOnboarded else { return }
+        if model.settings.isPaused() {
+            if manual {
+                model.showToast(L("일시정지 중이에요"), detail: L("다시 시작하면 보여드릴게요."))
+            }
+            nextFireAt = nil
+            persist()
+            return
+        }
+
+        guard let article = model.nextArticleForExposure() else {
+            if manual {
+                model.showToast(L("아직 새 글이 없어요"), detail: L("수집이 끝나면 조용히 알려드릴게요."))
+            }
+            nextFireAt = Date().addingTimeInterval(10 * 60)
+            persist()
+            return
+        }
+
+        let exposureID = model.recordFloatingShown(article: article)
+        currentExposureID = exposureID
+        lastShownAt = Date()
+        isShowing = true
+        nextFireAt = Date().addingTimeInterval(model.settings.interval)
+        persist()
+
+        FloatingPanelController.shared.show(
+            article: article,
+            exposureID: exposureID,
+            settings: model.settings,
+            onOpen: { [weak self] article, exposure in
+                guard let self else { return }
+                self.model.recordFloatingClicked(exposureID: exposure)
+                self.model.open(articleID: article.id)
+                self.isShowing = false
+                self.currentExposureID = nil
+            },
+            onDismiss: { [weak self] exposure, clicked in
+                guard let self else { return }
+                self.model.recordFloatingDismissed(exposureID: exposure, clicked: clicked)
+                self.isShowing = false
+                self.currentExposureID = nil
+            }
+        )
+
+        if model.settings.autoSpeak {
+            model.autoReadFloatingTitle(article)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func nextQuietEnd(after date: Date) -> Date {
+        var calendar = Calendar.current
+        calendar.timeZone = .current
+        let endHour = model.settings.quietEndHour
+        let startOfDay = calendar.startOfDay(for: date)
+        var candidate = calendar.date(byAdding: .hour, value: endHour, to: startOfDay) ?? date
+        if candidate <= date {
+            candidate = calendar.date(byAdding: .day, value: 1, to: candidate) ?? date.addingTimeInterval(3600)
+        }
+        // At least a minute so the timer does not spin at the boundary.
+        return candidate.addingTimeInterval(60)
+    }
+
+    private func persist() {
+        if let nextFireAt {
+            UserDefaults.standard.set(nextFireAt.timeIntervalSince1970, forKey: defaultsKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: defaultsKey)
+        }
+    }
+}

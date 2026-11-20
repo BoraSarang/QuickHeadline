@@ -1,0 +1,718 @@
+import SwiftUI
+import AppKit
+import AVFoundation
+import QuickNihongoCore
+
+struct ReaderView: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject private var speech = AppModel.shared.speech
+    let article: Article
+
+    @State private var selectedToken: Token?
+    @State private var wordMeaning: String?
+    @State private var loadingMeaning = false
+    @State private var hoveringSentence: UUID?
+
+    private var live: Article {
+        model.article(with: article.id) ?? article
+    }
+
+    private var sentences: [Sentence] {
+        live.sentences.sorted { $0.index < $1.index }
+    }
+
+    private var overall: (percent: Double, collected: Int, known: Int) {
+        model.overall()
+    }
+
+    private var articlePercent: Double {
+        model.percent(for: live)
+    }
+
+    private var newlyMet: [String] {
+        var seen: [String] = []
+        let text = live.title + live.sentences.map(\.text).joined()
+        for character in text {
+            let value = String(character)
+            if model.recentlyNewCharacters.contains(value), !seen.contains(value) {
+                seen.append(value)
+            }
+        }
+        return seen
+    }
+
+    private var articleCharacterCount: Int {
+        live.uniqueCharacters.count
+    }
+
+    private var knownInArticle: Int {
+        live.uniqueCharacters.intersection(model.knownSet).count
+    }
+
+    private var isPlayingArticle: Bool {
+        speech.isSpeaking && speech.currentArticleID == live.id
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            Divider().overlay(QNColor.line)
+            ScrollView {
+                HStack(alignment: .top, spacing: 36) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        titleBlock
+                        if live.needsTranslation && !model.translationAvailable {
+                            translationNotice
+                        }
+                        listenHeader
+                        sentenceList
+                        readingSummary
+                        sourceFooter
+                    }
+                    .frame(maxWidth: QN.readerWidth, alignment: .leading)
+
+                    rightRail
+                        .frame(width: QN.railWidth)
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, 34)
+                .padding(.top, 26)
+                .padding(.bottom, 40)
+            }
+        }
+        .background(QNColor.bg)
+        .overlay(alignment: .bottomTrailing) {
+            if let token = selectedToken {
+                WordCard(
+                    token: token,
+                    reading: model.tokenReading(token),
+                    meaning: wordMeaning,
+                    loading: loadingMeaning,
+                    onSpeak: {
+                        speech.speakText(
+                            model.tokenReading(token),
+                            rateFactor: model.settings.speechRate,
+                            voiceIdentifier: model.settings.voiceIdentifier
+                        )
+                    },
+                    onSave: {
+                        model.saveWordTap(
+                            articleID: live.id,
+                            token: token,
+                            reading: model.tokenReading(token),
+                            meaning: wordMeaning ?? ""
+                        )
+                        selectedToken = nil
+                        wordMeaning = nil
+                    },
+                    onClose: {
+                        selectedToken = nil
+                        wordMeaning = nil
+                    }
+                )
+                .padding(.trailing, 32)
+                .padding(.bottom, 28)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: selectedToken?.id)
+        .onChange(of: live.id) {
+            selectedToken = nil
+            wordMeaning = nil
+        }
+    }
+
+    // MARK: - Top bar
+
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            Button {
+                model.closeReader()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(L("새 소식"))
+                        .font(QNFont.body(12.5))
+                }
+                .foregroundStyle(QNColor.textSoft)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                        .fill(QNColor.surface2.opacity(0.8))
+                )
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("[", modifiers: .command)
+
+            HStack(spacing: 5) {
+                Text(CategoryCatalog.label(live.category))
+                Text("·")
+                Text(live.author)
+                Text("·")
+                Text(QNFormat.shortDate(live.publishedAt))
+                Text("·")
+                Text(L("%d분", live.readingMinutes))
+            }
+            .font(QNFont.caption(11))
+            .foregroundStyle(QNColor.muted)
+            .lineLimit(1)
+
+            Spacer()
+
+            HStack(spacing: 4) {
+                QNPill(text: L("이 글 %.1f%%", articlePercent), color: QNColor.accent)
+
+                Button {
+                    model.updateSettings { $0.showFurigana.toggle() }
+                } label: {
+                    HStack(spacing: 3) {
+                        Text("Aa")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("あ")
+                            .font(.system(size: 11))
+                    }
+                    .foregroundStyle(model.settings.showFurigana ? QNColor.accent : QNColor.muted)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                            .fill(model.settings.showFurigana ? QNColor.accent.opacity(0.10) : QNColor.surface2)
+                    )
+                }
+                .buttonStyle(.plain)
+                .help(L("후리가나 표시"))
+                .accessibilityLabel(L("후리가나 표시"))
+
+                Button {
+                    if isPlayingArticle {
+                        speech.stop()
+                    } else {
+                        model.playArticle(live)
+                    }
+                } label: {
+                    Image(systemName: isPlayingArticle ? "pause.fill" : "play.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(isPlayingArticle ? QNColor.accentInk : QNColor.text)
+                        .frame(width: 28, height: 26)
+                        .background(
+                            RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                                .fill(isPlayingArticle ? QNColor.accent : QNColor.surface2)
+                        )
+                }
+                .buttonStyle(.plain)
+                .help(L("이 글 듣기"))
+                .accessibilityLabel(L("이 글 듣기"))
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .background(QNColor.surface.opacity(0.7))
+    }
+
+    // MARK: - Title
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                QNPill(text: CategoryCatalog.label(live.category))
+                Text(live.author)
+                    .font(QNFont.caption(11.5))
+                    .foregroundStyle(QNColor.muted)
+                Text("·")
+                    .foregroundStyle(QNColor.faint)
+                Text(QNFormat.shortDate(live.publishedAt))
+                    .font(QNFont.caption(11.5))
+                    .foregroundStyle(QNColor.muted)
+                Spacer()
+                if live.isPaid {
+                    QNPill(text: L("미리보기"), color: QNColor.gold)
+                }
+                if live.isSample {
+                    QNPill(text: L("예시"), color: QNColor.gold)
+                }
+            }
+
+            ThreeLineTitle(
+                japanese: live.title,
+                pronunciation: QNPronunciation.title(live),
+                meaning: live.titleMeaning,
+                jpSize: 30,
+                pronSize: 14,
+                meaningSize: 14.5,
+                spacing: 5,
+                showFurigana: model.settings.showFurigana,
+                meaningPending: live.titleMeaning.isEmpty,
+                showPronunciation: model.settings.showPronunciation,
+                showMeaning: model.settings.showMeaning
+            )
+        }
+    }
+
+    private var translationNotice: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "character.book.closed")
+                .font(.system(size: 11))
+                .foregroundStyle(QNColor.gold)
+            Text(L("뜻 번역을 사용할 수 없어요. 시스템 설정에서 일본어↔한국어 번역을 설치해 주세요."))
+                .font(QNFont.caption(11.5))
+                .foregroundStyle(QNColor.textSoft)
+            Spacer()
+            Button(L("설정")) {
+                model.section = .settings
+                model.closeReader()
+            }
+            .buttonStyle(.plain)
+            .font(QNFont.caption(11).weight(.semibold))
+            .foregroundStyle(QNColor.accent)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.gold.opacity(0.09))
+        )
+    }
+
+    // MARK: - Listen header
+
+    private var listenHeader: some View {
+        HStack(spacing: 10) {
+            Button {
+                if isPlayingArticle {
+                    speech.stop()
+                } else {
+                    model.playArticle(live)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: isPlayingArticle ? "pause.fill" : "play.fill")
+                        .font(.system(size: 9, weight: .bold))
+                    Text(isPlayingArticle ? L("멈추기") : L("이 글 듣기"))
+                }
+            }
+            .buttonStyle(QNPrimaryButtonStyle())
+
+            Menu {
+                ForEach([0.7, 0.85, 1.0], id: \.self) { rate in
+                    Button {
+                        model.updateSettings { $0.speechRate = rate }
+                    } label: {
+                        if abs(model.settings.speechRate - rate) < 0.01 {
+                            Label(L("%.2f×", rate), systemImage: "checkmark")
+                        } else {
+                            Text(L("%.2f×", rate))
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(L("%.2f×", model.settings.speechRate))
+                    Text("·")
+                    Text(voiceName)
+                }
+                .font(QNFont.caption(11.5))
+                .foregroundStyle(QNColor.textSoft)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(QNColor.surface2))
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+
+            Text(L("단어를 누르면 발음과 뜻"))
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.faint)
+
+            Spacer()
+        }
+    }
+
+    private var voiceName: String {
+        if let id = model.settings.voiceIdentifier, let voice = AVSpeechSynthesisVoice(identifier: id) {
+            return voice.name.replacingOccurrences(of: " (Enhanced)", with: "")
+        }
+        return AVSpeechSynthesisVoice.speechVoices().first(where: {
+            $0.name.localizedCaseInsensitiveContains("kyoko")
+        })?.name ?? L("시스템 음성")
+    }
+
+    // MARK: - Sentences
+
+    private var sentenceList: some View {
+        LazyVStack(spacing: 12) {
+            ForEach(sentences) { sentence in
+                sentenceCard(sentence)
+            }
+        }
+    }
+
+    private func sentenceCard(_ sentence: Sentence) -> some View {
+        let isCurrent = speech.currentSentenceID == sentence.id
+        let hovered = hoveringSentence == sentence.id
+        return VStack(alignment: .leading, spacing: 8) {
+            FlowLayout(horizontalSpacing: 1, verticalSpacing: 8) {
+                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { _, token in
+                    TokenChip(
+                        token: token,
+                        size: 20,
+                        showFurigana: model.settings.showFurigana,
+                        highlightNew: token.surface.unicodeScalars.contains { scalar in
+                            model.recentlyNewCharacters.contains(String(Character(scalar)))
+                        },
+                        onTap: {
+                            select(token)
+                        }
+                    )
+                }
+            }
+
+            if model.settings.showPronunciation {
+                Text(QNPronunciation.sentence(sentence))
+                    .font(QNFont.pron(12.5))
+                    .foregroundStyle(QNColor.jade)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+
+            if model.settings.showMeaning {
+                Text(sentence.meaning.isEmpty ? L("뜻 준비 중") : sentence.meaning)
+                    .font(QNFont.meaning(13.5))
+                    .foregroundStyle(sentence.meaning.isEmpty ? QNColor.faint : QNColor.textSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
+                .fill(isCurrent ? QNColor.accent.opacity(0.055) : (hovered ? QNColor.surface2.opacity(0.55) : QNColor.surface))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
+                .strokeBorder(isCurrent ? QNColor.accent.opacity(0.24) : QNColor.line.opacity(0.65), lineWidth: 1)
+        )
+        .overlay(alignment: .topTrailing) {
+            Button {
+                if speech.currentSentenceID == sentence.id && speech.isSpeaking {
+                    speech.stop()
+                } else {
+                    model.playArticle(live, from: sentence)
+                }
+            } label: {
+                Image(systemName: speech.currentSentenceID == sentence.id && speech.isSpeaking ? "pause.fill" : "play.fill")
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundStyle(speech.currentSentenceID == sentence.id ? QNColor.accentInk : QNColor.muted)
+                    .frame(width: 22, height: 22)
+                    .background(
+                        Circle().fill(speech.currentSentenceID == sentence.id ? QNColor.accent : QNColor.surface2)
+                    )
+            }
+            .buttonStyle(.plain)
+            .padding(10)
+            .opacity(hovered || speech.currentSentenceID == sentence.id ? 1 : 0)
+            .help(L("이 문장 듣기"))
+            .accessibilityLabel(L("이 문장 듣기"))
+        }
+        .onHover { hoveringSentence = $0 ? sentence.id : nil }
+    }
+
+    // MARK: - Summary & source
+
+    private var readingSummary: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                Image(systemName: newlyMet.isEmpty ? "bookmark" : "sparkles")
+                    .font(.system(size: 11))
+                    .foregroundStyle(newlyMet.isEmpty ? QNColor.muted : QNColor.gold)
+                if newlyMet.isEmpty {
+                    Text(L("재생하거나 단어를 누르면 글자가 자동으로 담겨요."))
+                        .font(QNFont.caption(11.5))
+                        .foregroundStyle(QNColor.muted)
+                } else {
+                    Text(L("%@를 만났어요 · 점수는 없어요", newlyMet.prefix(5).joined(separator: "·")))
+                        .font(QNFont.caption(11.5).weight(.medium))
+                        .foregroundStyle(QNColor.textSoft)
+                }
+                Spacer()
+            }
+            Text(L("이 글의 글자 %d개 중 %d개가 처음이었어요.", articleCharacterCount, newlyMet.count))
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.faint)
+            HStack(spacing: 8) {
+                Button(L("새 소식으로")) {
+                    model.closeReader()
+                }
+                .buttonStyle(QNSecondaryButtonStyle())
+                Button(L("이 글 듣기")) {
+                    model.playArticle(live)
+                }
+                .buttonStyle(QNPrimaryButtonStyle())
+            }
+            .padding(.top, 3)
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
+                .fill(QNColor.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
+                .strokeBorder(QNColor.line.opacity(0.7), lineWidth: 1)
+        )
+    }
+
+    private var sourceFooter: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock")
+                .font(.system(size: 9))
+            Text(L("본문은 개인 열람용으로만 캐시해요. 원문 링크와 글쓴이를 함께 표시합니다."))
+                .font(QNFont.caption(10.5))
+            Spacer()
+            if let url = URL(string: live.url) {
+                Link(L("note.com에서 원문 보기 ↗"), destination: url)
+                    .font(QNFont.caption(10.5).weight(.medium))
+                    .foregroundStyle(QNColor.accent)
+            }
+        }
+        .foregroundStyle(QNColor.faint)
+        .padding(.top, 4)
+    }
+
+    // MARK: - Right rail
+
+    private var rightRail: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            QNCard(padding: 14) {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Text(L("이 글에서"))
+                            .font(QNFont.caption(11).weight(.semibold))
+                            .foregroundStyle(QNColor.muted)
+                        Spacer()
+                        Text(L("아는 글자 %d / %d", knownInArticle, articleCharacterCount))
+                            .font(.system(size: 10))
+                            .foregroundStyle(QNColor.faint)
+                    }
+                    if newlyMet.isEmpty {
+                        Text(L("재생하거나 단어를 누르면 새로 만난 글자가 여기에 쌓여요."))
+                            .font(QNFont.caption(11))
+                            .foregroundStyle(QNColor.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        FlowLayout(horizontalSpacing: 5, verticalSpacing: 5) {
+                            ForEach(newlyMet, id: \.self) { character in
+                                VStack(spacing: 0) {
+                                    Text(character)
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(QNColor.text)
+                                    Text(MiniDictionary.characterReading(character))
+                                        .font(.system(size: 8.5))
+                                        .foregroundStyle(QNColor.muted)
+                                }
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        .fill(QNColor.gold.opacity(0.11))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            QNCard(padding: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(L("5% 미터"))
+                            .font(QNFont.caption(11).weight(.semibold))
+                            .foregroundStyle(QNColor.muted)
+                        Spacer()
+                        Text("\(overall.percent, specifier: "%.1f")%")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(QNColor.text)
+                    }
+                    QNMeter(value: overall.percent, height: 5)
+                    Text(L("모은 글자 %d개 중 %d개를 알아요.", overall.collected, overall.known))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                }
+            }
+
+            QNCard(padding: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("이 글"))
+                        .font(QNFont.caption(11).weight(.semibold))
+                        .foregroundStyle(QNColor.muted)
+                    HStack(spacing: 6) {
+                        QNRing(value: articlePercent, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("서로 다른 글자 기준"))
+                                .font(QNFont.caption(10.5))
+                                .foregroundStyle(QNColor.textSoft)
+                            Text(L("아는 글자 %d개", knownInArticle))
+                                .font(QNFont.caption(10))
+                                .foregroundStyle(QNColor.faint)
+                        }
+                    }
+                    if let url = URL(string: live.url) {
+                        Link(destination: url) {
+                            HStack(spacing: 4) {
+                                Text(L("note.com에서 열기"))
+                                Image(systemName: "arrow.up.right")
+                                    .font(.system(size: 8))
+                            }
+                            .font(QNFont.caption(10.5).weight(.medium))
+                            .foregroundStyle(QNColor.accent)
+                        }
+                    }
+                    Text(live.author)
+                        .font(QNFont.caption(10))
+                        .foregroundStyle(QNColor.faint)
+                }
+            }
+
+            if let next = model.nextArticle(after: live) {
+                Button {
+                    model.open(article: next)
+                } label: {
+                    QNCard(padding: 14) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(L("다음 글"))
+                                    .font(QNFont.caption(10.5).weight(.semibold))
+                                    .foregroundStyle(QNColor.muted)
+                                Spacer()
+                                Image(systemName: "arrow.right")
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(QNColor.faint)
+                            }
+                            Text(CategoryCatalog.label(next.category) + " · " + next.author)
+                                .font(QNFont.caption(10))
+                                .foregroundStyle(QNColor.faint)
+                            Text(next.title)
+                                .font(QNFont.jp(14, weight: .semibold))
+                                .foregroundStyle(QNColor.text)
+                                .lineLimit(2)
+                            Text(QNPronunciation.title(next))
+                                .font(QNFont.pron(10.5))
+                                .foregroundStyle(QNColor.jade)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: - Word selection
+
+    private func select(_ token: Token) {
+        selectedToken = token
+        wordMeaning = MiniDictionary.meaning(for: token)
+        loadingMeaning = false
+        model.recordCharacters(from: token.surface, articleID: live.id, reason: .wordTap)
+        guard wordMeaning == nil else { return }
+        loadingMeaning = true
+        let articleID = live.id
+        Task {
+            let value = await model.tokenMeaning(token, articleID: articleID)
+            guard selectedToken == token else { return }
+            wordMeaning = value
+            loadingMeaning = false
+        }
+    }
+}
+
+// MARK: - Word card
+
+private struct WordCard: View {
+    let token: Token
+    let reading: String
+    let meaning: String?
+    let loading: Bool
+    var onSpeak: () -> Void
+    var onSave: () -> Void
+    var onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(L("단어"))
+                    .font(QNFont.caption(10.5).weight(.semibold))
+                    .foregroundStyle(QNColor.muted)
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(QNColor.muted)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(QNColor.surface2))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("닫기"))
+            }
+
+            RubyText(text: token.surface, size: 24, weight: .semibold, showRuby: true)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 5) {
+                Text(reading)
+                    .font(QNFont.pron(13))
+                    .foregroundStyle(QNColor.jade)
+                Text("·")
+                    .foregroundStyle(QNColor.faint)
+                Text(meaning ?? L("뜻 준비 중"))
+                    .font(QNFont.meaning(13))
+                    .foregroundStyle(meaning == nil ? QNColor.faint : QNColor.textSoft)
+                if loading {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .scaleEffect(0.6)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 7) {
+                Button(action: onSpeak) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.system(size: 9))
+                        Text(L("듣기"))
+                    }
+                }
+                .buttonStyle(QNSecondaryButtonStyle())
+
+                Button(action: onSave) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "bookmark")
+                            .font(.system(size: 9))
+                        Text(L("단어장에 담기"))
+                    }
+                }
+                .buttonStyle(QNPrimaryButtonStyle())
+            }
+            .padding(.top, 2)
+        }
+        .padding(16)
+        .frame(width: 320, alignment: .leading)
+        .background(
+            ZStack {
+                VisualEffectView(material: .popover, blending: .withinWindow)
+                QNColor.surface.opacity(0.9)
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: QN.rLG, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
+                .strokeBorder(QNColor.line, lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.16), radius: 24, y: 10)
+    }
+}
