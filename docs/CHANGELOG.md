@@ -4,12 +4,14 @@
 
 ## [Unreleased]
 ### Added
+- macos 번역 프로바이더 — 설정 → 읽기 → 번역에서 Apple 온디바이스·Ollama(로컬)·OpenAI 호환(원격)을 추가·편집·선택. 모델 목록 불러오기, 연결 테스트, 짧은 문장 확인 지원. API 키는 `secrets.json`(0600)에만 저장
+- macos 설정 별도 창 — SwiftUI `Settings` scene(⌘,)으로 분리. 메인 창의 설정 섹션을 없애고 사이드바·메뉴바·리더·피드에서 설정 창을 연다. 페이지 선택은 `AppModel.settingsPage`로 공유
 - macos `build_and_run.sh` — debug/release 빌드 → `~/Applications/QuickNihongo.app` 설치 → 실행, `build`/`test` 서브커맨드
 - macos T-001~T-005 앱 구현 — `QuickNihongoCore` SPM(모델·가나→한글·후리가나·문장 분리·RSS·본문 추출·번역·저장소) + SwiftUI 앱(메뉴바·피드·리더·글자 도감·설정 6페이지·온보딩)
 - macos 플로팅 노출 — 비활성 NSPanel, 30분/12초 기본, 520ms 인·320ms 아웃, 코너 4곳, 호버 시 유지 시간 정지, 자동 읽기 1회(0.7×)
 - macos 조용한 기본값 — 조용한 시간, 집중 모드(선택), 전체 화면(선택), 저전력(선택), 잠금, 일시정지(30분 스누즈) 지원
 - macos 글자 기록 — 재생·단어 탭 시 자동 기록, 고유 글자 커버리지 5% 미터, 히라가나 46자·한자·단어장·최근 7일
-- macos i18n — `Resources/Localizable.xcstrings` 331키 en/ko, `Scripts/make-strings.py` 누락 시 실패, CFBundleLocalizations en/ko
+- macos i18n — `Resources/Localizable.xcstrings` 370키 en/ko, `Scripts/make-strings.py` 누락 시 실패, CFBundleLocalizations en/ko
 - macos 아이콘 — `Scripts/make-icons.swift`로 あ 마크 AppIcon 10슬롯 + 메뉴바 template PNG 생성
 - macos 문서·빌드 — README en/ko, LICENSE(MIT), `Scripts/build.sh`, `.env.example`
 - macos T-000 공통 규칙 부트스트랩 — AGENTS.local.md, docs 구조(PLAN/DESIGN/TODO/CHANGELOG/DEBUGLOGGER), .gitignore, .env.example, bd 초기화(prefix `qn`)
@@ -19,6 +21,7 @@
 - macos T-002 목업 v0.3 — `05-menubar`, `06-floating`, `07-settings` 추가, `02-feed` 3줄 뉴스 목록·`03-reader` 문장 3줄·`index` 재작성
 
 ### Changed
+- macos T-005 뜻 — 기본은 온디바이스 Translation(ja→ko). 설정에서 Ollama·OpenAI 호환을 고르면 같은 파이프라인이 해당 엔진으로 라우팅되고, `data.translations`를 캐시로 쓴다. 엔진을 바꾼 뒤에는 `전체 다시 번역`으로 캐시를 비우고 다시 만든다
 - macos T-003 수집 — 해시태그도 공식 RSS(`/hashtag/{tag}/rss`)를 사용하고, `/api/*`·`/search`·HTML 검색 스크래핑은 호출하지 않음
 - macos T-005 뜻 — 온디바이스 Translation(ja→ko) 사용, 언어팩 없으면 `뜻 준비 중` 유지 후 준비되면 자동 채움
 - macos T-002 리더 3단계(듣기/같이/혼자) 제거 — 3줄 + 재생 + 단어 탭으로 단순화
@@ -35,4 +38,4 @@
 ### Perf / Cache
 - PERF: 앱 cold start 목표 ≤1.5s · 메모리 ≤300MB (rules/budgets.json), 빌드/테스트만 검증
 - CACHE: 본문 캐시 `Application Support/QuickNihongo/articles/`, 번역 메모리 캐시, RSS ETag 조건부 요청
-- TEST: `swift test` 21개 통과, `xcodebuild` Debug BUILD SUCCEEDED (경고 0)
+- TEST: `swift test` 41개 통과, `xcodebuild` Debug BUILD SUCCEEDED (경고 0)

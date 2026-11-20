@@ -105,14 +105,13 @@ struct MainShellView: View {
             FeedView()
         case .collection:
             CollectionView()
-        case .settings:
-            SettingsScreen()
         }
     }
 }
 
 struct SidebarView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -159,7 +158,8 @@ struct SidebarView: View {
                     .tracking(0.6)
                 Spacer()
                 Button {
-                    model.section = .settings
+                    model.settingsPage = .categories
+                    openSettings()
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 10, weight: .semibold))
@@ -198,7 +198,8 @@ struct SidebarView: View {
 
             VStack(spacing: 4) {
                 Button {
-                    model.section = .settings
+                    model.settingsPage = .general
+                    openSettings()
                 } label: {
                     HStack(spacing: 9) {
                         Image(systemName: "slider.horizontal.3")
@@ -207,14 +208,10 @@ struct SidebarView: View {
                             .font(QNFont.body(13))
                         Spacer()
                     }
-                    .foregroundStyle(model.section == .settings ? QNColor.accent : QNColor.textSoft)
+                    .foregroundStyle(QNColor.textSoft)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
-                            .fill(model.section == .settings ? QNColor.accent.opacity(0.10) : Color.clear)
-                    )
                     .contentShape(RoundedRectangle(cornerRadius: QN.rMD, style: .continuous))
                 }
                 .buttonStyle(.plain)

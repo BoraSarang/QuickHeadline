@@ -5,6 +5,7 @@ import QuickNihongoCore
 
 struct ReaderView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openSettings) private var openSettings
     @ObservedObject private var speech = AppModel.shared.speech
     let article: Article
 
@@ -61,7 +62,8 @@ struct ReaderView: View {
                 HStack(alignment: .top, spacing: 36) {
                     VStack(alignment: .leading, spacing: 22) {
                         titleBlock
-                        if live.needsTranslation && !model.translationAvailable {
+                        if live.needsTranslation && !model.translationAvailable
+                            && model.activeTranslationProvider?.type == .appleFM {
                             translationNotice
                         }
                         listenHeader
@@ -260,8 +262,8 @@ struct ReaderView: View {
                 .foregroundStyle(QNColor.textSoft)
             Spacer()
             Button(L("설정")) {
-                model.section = .settings
-                model.closeReader()
+                model.settingsPage = .reading
+                openSettings()
             }
             .buttonStyle(.plain)
             .font(QNFont.caption(11).weight(.semibold))

@@ -38,13 +38,31 @@ deleted just because you have not read them.
   as `와`/`오`.
 - Furigana rendered with Core Text ruby annotations.
 - On-device Japanese → Korean meaning translation using Apple's Translation
-  framework. If the language pack is missing, meanings show a quiet pending state.
+  framework by default. If the language pack is missing, meanings show a quiet
+  pending state. Settings → Reading → Translation can also use a local Ollama
+  server or any OpenAI-compatible endpoint for higher-quality contextual
+  translation.
 - Local-first storage: JSON in Application Support, story bodies cached on disk.
   No account, server, analytics, or telemetry.
 - Six settings pages: General, Exposure, Categories, Reading, Collection, Sources.
 - Six seeded categories (Travel, Daily life, Food, Essay, Manga · Creative,
   IT · Work) plus custom RSS/story URLs.
 - English and Korean UI via a String Catalog. English is the development language.
+
+## Translation providers
+
+Settings (⌘,) → Reading → Translation lists the engines. Apple's on-device
+model is the default. Two optional engines can be added:
+
+- **Ollama (local)** — run `ollama serve`, pull a model (`ollama pull qwen2.5`),
+  then add a provider with `http://localhost:11434` and the model name. No API key.
+- **OpenAI-compatible (remote)** — any server exposing `POST /chat/completions`
+  and `GET /models` (OpenAI, OpenRouter, LM Studio, vLLM, …). Enter the base URL
+  including `/v1` and an API key.
+
+Click a provider row to make it active, use the sliders button to edit it, and
+"Test connection" to verify. "Retranslate all" clears stored meanings and
+rebuilds them with the active engine; remote APIs may charge for the requests.
 
 ## Requirements
 
@@ -110,8 +128,11 @@ only, with the original link and author shown.
 - **Focus status** (`NSFocusStatusUsageDescription`): only read when the optional
   "Skip while Focus is on" setting is enabled.
 - **Speech**: uses the installed system Japanese voice. Nothing is uploaded.
-- **Translation**: uses the on-device model. The Japanese ↔ Korean language pack
-  may need to be downloaded in System Settings.
+- **Translation**: defaults to the on-device model. The Japanese ↔ Korean
+  language pack may need to be downloaded in System Settings. If you add an
+  Ollama or OpenAI-compatible provider, the Japanese text you translate is sent
+  to that server; API keys are stored only on this Mac in
+  `Application Support/QuickNihongo/secrets.json` (0600).
 
 ## Collection policy
 
@@ -174,13 +195,30 @@ macOS 메뉴바에 조용히 머무는 일본어 읽기 앱입니다. 정해진 
 - 발음은 가나 → 한글 대응표로 만듭니다. 장음은 `-`, 촉음은 받침, `ん`은 `ㄴ`,
   조사 `は`/`を`는 `와`/`오`로 표기합니다.
 - 후리가나는 Core Text 루비 주석으로 렌더링합니다.
-- 뜻은 Apple Translation 프레임워크의 온디바이스 일본어 → 한국어 번역을 사용합니다.
-  언어팩이 없으면 `뜻 준비 중`으로 표시합니다.
+- 뜻은 기본적으로 Apple Translation 프레임워크의 온디바이스 일본어 → 한국어 번역을
+  사용합니다. 언어팩이 없으면 `뜻 준비 중`으로 표시합니다. 설정 → 읽기 → 번역에서
+  로컬 Ollama나 OpenAI 호환 엔드포인트를 골라 문맥 번역을 쓸 수도 있습니다.
 - 로컬 우선: Application Support의 JSON과 본문 캐시. 계정·서버·분석·텔레메트리 없음.
 - 설정 6개: 일반, 노출, 카테고리, 읽기, 수집, 소스.
 - 기본 카테고리 6개(여행, 일상, 음식, 에세이, 만화·창작, IT·일)와 직접 추가한
   RSS/글 주소를 지원합니다.
 - 영어·한국어 UI(String Catalog). 개발 언어는 영어입니다.
+
+### 번역 프로바이더
+
+설정(⌘,) → 읽기 → 번역에서 엔진을 고릅니다. 기본값은 Apple 온디바이스 모델입니다.
+두 가지를 더 추가할 수 있습니다.
+
+- **Ollama(로컬)** — `ollama serve`를 실행하고 모델을 받은 뒤
+  (`ollama pull qwen2.5`), `http://localhost:11434`와 모델 이름으로 프로바이더를
+  추가합니다. API 키는 필요 없습니다.
+- **OpenAI 호환(원격)** — `POST /chat/completions`와 `GET /models`를 제공하는
+  서버(OpenAI, OpenRouter, LM Studio, vLLM 등). `/v1`을 포함한 주소와 API 키를
+  넣습니다.
+
+행을 클릭하면 활성 프로바이더가 되고, 슬라이더 버튼으로 편집합니다. `연결 테스트`로
+응답을 확인하고, `전체 다시 번역`은 저장된 뜻을 지우고 선택한 엔진으로 다시 만듭니다.
+원격 API는 사용량이 청구될 수 있습니다.
 
 ### 요구 사항
 
@@ -224,6 +262,8 @@ python3 Scripts/make-strings.py
 | 항목 | 위치 |
 |---|---|
 | 설정 | `UserDefaults` 키 `qn.settings.v2` |
+| 번역 프로바이더 | `UserDefaults` 키 `qn.translation.providers.v1` |
+| API 키 | `~/Library/Application Support/QuickNihongo/secrets.json` (0600) |
 | 글·글자 기록·단어장 | `~/Library/Application Support/QuickNihongo/data.json` |
 | 본문 캐시 | `~/Library/Application Support/QuickNihongo/articles/` |
 | 디버그 로그(메모리) | 설정 → 일반 → 디버그 로그, 민감 정보 마스킹 |
@@ -235,8 +275,10 @@ python3 Scripts/make-strings.py
 
 - **집중 모드 상태**: "집중 모드가 켜져 있으면 건너뛰기"를 켰을 때만 읽습니다.
 - **음성**: 설치된 시스템 일본어 음성을 사용하며 외부로 전송하지 않습니다.
-- **번역**: 온디바이스 모델을 사용합니다. 일본어 ↔ 한국어 언어팩은 시스템 설정에서
-  내려받아야 할 수 있습니다.
+- **번역**: 기본값은 온디바이스 모델입니다. 일본어 ↔ 한국어 언어팩은 시스템 설정에서
+  내려받아야 할 수 있습니다. Ollama나 OpenAI 호환 프로바이더를 추가하면 번역할
+  일본어 텍스트가 해당 서버로 전송됩니다. API 키는 이 Mac의
+  `Application Support/QuickNihongo/secrets.json`(0600)에만 저장합니다.
 
 ### 수집 정책
 

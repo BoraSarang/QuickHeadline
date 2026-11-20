@@ -3,6 +3,7 @@ import QuickNihongoCore
 
 struct FeedView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openSettings) private var openSettings
 
     private var isUnreadMode: Bool {
         model.section == .feed && model.showingUnreadOnly
@@ -197,7 +198,8 @@ struct FeedView: View {
                     }
                     .buttonStyle(QNPrimaryButtonStyle())
                     Button(L("카테고리 고르기")) {
-                        model.section = .settings
+                        model.settingsPage = .categories
+                        openSettings()
                     }
                     .buttonStyle(QNSecondaryButtonStyle())
                 }

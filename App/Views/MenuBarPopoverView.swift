@@ -5,6 +5,7 @@ import QuickNihongoCore
 struct MenuBarPopoverView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openSettings) private var openSettings
 
     private var latest: Article? {
         model.data.sortedArticles.first
@@ -166,8 +167,8 @@ struct MenuBarPopoverView: View {
                 closePopover()
             }
             menuRow(L("설정…"), symbol: "slider.horizontal.3", shortcut: "⌘,") {
-                model.section = .settings
-                model.activateMainWindow()
+                model.settingsPage = .general
+                openSettings()
                 closePopover()
             }
             menuRow(L("종료"), symbol: "power", shortcut: "⌘Q") {

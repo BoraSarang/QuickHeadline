@@ -14,12 +14,16 @@ struct QuickNihongoApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+
+        Settings {
+            SettingsScreen()
+                .environmentObject(model)
+        }
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .appSettings) {
-                Button(L("설정…")) {
-                    model.section = .settings
-                    model.activateMainWindow()
+                SettingsLink {
+                    Text(L("설정…"))
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }

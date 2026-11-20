@@ -7,7 +7,6 @@ enum SidebarSection: String, CaseIterable, Identifiable {
     case feed
     case allArticles
     case collection
-    case settings
 
     var id: String { rawValue }
 
@@ -16,7 +15,6 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .feed: return L("새 소식")
         case .allArticles: return L("전체 글")
         case .collection: return L("글자 도감")
-        case .settings: return L("설정")
         }
     }
 
@@ -25,7 +23,35 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .feed: return "sparkles"
         case .allArticles: return "text.book.closed"
         case .collection: return "character.book.closed"
-        case .settings: return "slider.horizontal.3"
+        }
+    }
+}
+
+/// Pages shown in the separate Settings window (⌘,).
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general, exposure, categories, reading, collection, sources
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: return L("일반")
+        case .exposure: return L("노출")
+        case .categories: return L("카테고리")
+        case .reading: return L("읽기")
+        case .collection: return L("수집")
+        case .sources: return L("소스")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape"
+        case .exposure: return "rectangle.on.rectangle"
+        case .categories: return "square.grid.2x2"
+        case .reading: return "textformat"
+        case .collection: return "arrow.down.circle"
+        case .sources: return "dot.radiowaves.left.and.right"
         }
     }
 }
@@ -57,6 +83,7 @@ final class AppModel: ObservableObject {
     }
 
     @Published var section: SidebarSection = .feed
+    @Published var settingsPage: SettingsPage = .exposure
     @Published var showingUnreadOnly = true
     @Published var selectedCategory: String?
     @Published var readingArticleID: UUID?
@@ -64,6 +91,10 @@ final class AppModel: ObservableObject {
     @Published var lastError: String?
     @Published var lastErrorCode: String?
     @Published var translationAvailable = true
+    @Published var translationProviders: TranslationProviderSettings {
+        didSet { TranslationProviderStore.save(translationProviders) }
+    }
+    @Published var isTranslating = false
     @Published var toast: QNToast?
     @Published var recentlyNewCharacters: Set<String> = []
     @Published var nextCollectAt: Date?
@@ -78,10 +109,12 @@ final class AppModel: ObservableObject {
     let focusMonitor = FocusMonitor()
     lazy var scheduler = ExposureScheduler(model: self)
 
+    private let providerClient = TranslationProviderClient()
     private let client = NoteClient()
     private var saveTask: Task<Void, Never>?
     private var collectTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
+    private var translatingCount = 0
     private var lastRefreshAttempt: Date?
     private var lastCategories: [String] = []
     private var lastCollectInterval: Int = 30
@@ -93,6 +126,7 @@ final class AppModel: ObservableObject {
 
     init() {
         let loadedSettings = SettingsStore.load()
+        let loadedProviders = TranslationProviderStore.load()
         var loadedData = JSONStore.load(from: (try? QNPaths.dataFile()) ?? URL(fileURLWithPath: "/dev/null"))
 
         if loadedData.articles.isEmpty {
@@ -123,6 +157,7 @@ final class AppModel: ObservableObject {
 
         self.settings = loadedSettings
         self.data = loadedData
+        self.translationProviders = loadedProviders
         self.translator = TranslationService()
         self.speech = SpeechService()
         self.lastCategories = loadedSettings.categories
@@ -154,11 +189,16 @@ final class AppModel: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             await translator.seedCache(data.translations)
-            let available = await translator.isAvailable()
-            self.translationAvailable = available
-            if !available {
-                DebugLogger.warn("MODEL", "ja→ko 번역 언어팩을 사용할 수 없어요", code: "E-MACOS-MODEL-0501")
-            } else if settings.hasOnboarded {
+            if translationProviders.active?.type == .appleFM {
+                let available = await translator.isAvailable()
+                self.translationAvailable = available
+                if !available {
+                    DebugLogger.warn("MODEL", "ja→ko 번역 언어팩을 사용할 수 없어요", code: "E-MACOS-MODEL-0501")
+                }
+            } else {
+                self.translationAvailable = true
+            }
+            if translationAvailable && settings.hasOnboarded {
                 await translatePending(limit: 4)
             }
         }
@@ -777,10 +817,136 @@ final class AppModel: ObservableObject {
 
     // MARK: - Translation
 
+    /// The provider currently used for 뜻 만들기. Falls back to the first
+    /// enabled provider when the selected one was disabled or removed.
+    var activeTranslationProvider: TranslationProvider? {
+        translationProviders.active
+    }
+
+    func setActiveProvider(_ id: String) {
+        guard let index = translationProviders.providers.firstIndex(where: { $0.id == id }) else { return }
+        translationProviders.providers[index].enabled = true
+        translationProviders.activeID = id
+        Task { await translatePending(limit: 4) }
+    }
+
+    func addProvider(_ provider: TranslationProvider) {
+        translationProviders.providers.append(provider)
+        translationProviders.activeID = provider.id
+    }
+
+    func updateProvider(_ provider: TranslationProvider) {
+        guard let index = translationProviders.providers.firstIndex(where: { $0.id == provider.id }) else { return }
+        translationProviders.providers[index] = provider
+    }
+
+    func removeProvider(id: String) {
+        guard id != TranslationProvider.appleID else { return }
+        let removed = translationProviders.providers.first(where: { $0.id == id })
+        translationProviders.providers.removeAll { $0.id == id }
+        if translationProviders.activeID == id {
+            translationProviders.activeID = translationProviders.providers.first(where: \.enabled)?.id
+                ?? TranslationProvider.appleID
+        }
+        if let secretID = removed?.secretID, !secretID.isEmpty {
+            SecretStore.delete(account: secretID)
+        } else {
+            SecretStore.delete(account: id)
+        }
+    }
+
+    func apiKey(for provider: TranslationProvider) -> String {
+        guard !provider.secretID.isEmpty else { return "" }
+        return SecretStore.load(account: provider.secretID) ?? ""
+    }
+
+    @discardableResult
+    func saveAPIKey(_ key: String, for provider: TranslationProvider) -> Bool {
+        guard !provider.secretID.isEmpty else { return false }
+        return SecretStore.save(account: provider.secretID, secret: key)
+    }
+
+    func fetchModels(for provider: TranslationProvider) async -> Result<[String], Error> {
+        do {
+            let models = try await providerClient.fetchModels(
+                provider: provider,
+                apiKey: apiKey(for: provider)
+            )
+            return .success(models)
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    func testProvider(_ provider: TranslationProvider) async -> Result<Double, Error> {
+        let started = Date()
+        do {
+            let values = try await providerClient.translate(
+                ["こんにちは。今日はいい天気ですね。"],
+                provider: provider,
+                apiKey: apiKey(for: provider)
+            )
+            guard values.first?.isEmpty == false else {
+                return .failure(TranslationProviderError.emptyResponse)
+            }
+            return .success(Date().timeIntervalSince(started))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// Routes one batch through the active provider. Apple Translation keeps
+    /// its own cache; online providers rely on `data.translations` as cache.
+    private func translateTexts(_ texts: [String]) async -> [String: String] {
+        guard let provider = translationProviders.active else { return [:] }
+        switch provider.type {
+        case .appleFM:
+            guard await translator.isAvailable() else {
+                translationAvailable = false
+                return [:]
+            }
+            translationAvailable = true
+            return await translator.translateBatch(texts, limit: texts.count)
+        case .ollama, .openAICompatible:
+            translationAvailable = true
+            let pending = texts.filter { data.translations[$0] == nil }
+            guard !pending.isEmpty else {
+                var cached: [String: String] = [:]
+                for key in texts {
+                    if let value = data.translations[key] { cached[key] = value }
+                }
+                return cached
+            }
+            do {
+                let values = try await providerClient.translate(
+                    pending,
+                    provider: provider,
+                    apiKey: apiKey(for: provider)
+                )
+                var out: [String: String] = [:]
+                for (index, key) in pending.enumerated() where index < values.count {
+                    out[key] = values[index]
+                }
+                return out
+            } catch {
+                DebugLogger.error(
+                    "MODEL",
+                    "번역 프로바이더 실패 · \(provider.name) · \(error.localizedDescription)",
+                    code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
+                )
+                lastError = error.localizedDescription
+                return [:]
+            }
+        }
+    }
+
     private func translateTitles(for articles: [Article]) async {
         guard translationAvailable, !articles.isEmpty else { return }
-        for article in articles {
-            let result = await translator.translateBatch([article.title], limit: 1)
+        let pending = articles.filter { data.translations[$0.title] == nil }
+        guard !pending.isEmpty else { return }
+        let titles = pending.map(\.title)
+        let result = await translateTexts(titles)
+        for article in pending {
             guard let value = result[article.title] else { continue }
             data.translations[article.title] = value
             if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
@@ -790,9 +956,13 @@ final class AppModel: ObservableObject {
     }
 
     func translatePending(limit: Int = 6) async {
-        guard await translator.isAvailable() else {
-            translationAvailable = false
-            return
+        beginTranslating()
+        defer { endTranslating() }
+        if translationProviders.active?.type == .appleFM {
+            guard await translator.isAvailable() else {
+                translationAvailable = false
+                return
+            }
         }
         translationAvailable = true
         let pending = data.articles
@@ -801,8 +971,18 @@ final class AppModel: ObservableObject {
         guard !pending.isEmpty else { return }
 
         for article in pending {
-            let texts = [article.title] + article.sentences.map(\.text)
-            let result = await translator.translateBatch(texts, limit: texts.count)
+            var texts = [article.title] + article.sentences.map(\.text)
+            texts = texts.filter { data.translations[$0] == nil }
+            guard !texts.isEmpty else {
+                if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
+                    data.articles[index] = ArticleFactory.applyingTranslations(
+                        data.articles[index],
+                        translations: data.translations
+                    )
+                }
+                continue
+            }
+            let result = await translateTexts(texts)
             guard !result.isEmpty else { continue }
             data.translations.merge(result) { _, new in new }
             if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
@@ -813,6 +993,46 @@ final class AppModel: ObservableObject {
             }
         }
         DebugLogger.info("MODEL", "번역 캐시 \(data.translations.count)개")
+    }
+
+    /// Discards every cached meaning and rebuilds the library with the active
+    /// provider. Used when switching engines, because cache keys are only the
+    /// Japanese source text.
+    func retranslateAll() async {
+        beginTranslating()
+        defer { endTranslating() }
+        data.translations = [:]
+        await translator.clearCache()
+        for index in data.articles.indices {
+            data.articles[index].titleMeaning = ""
+            data.articles[index].needsTranslation = true
+            for sentence in data.articles[index].sentences.indices {
+                data.articles[index].sentences[sentence].meaning = ""
+            }
+        }
+        scheduleSave()
+
+        var guardCount = 0
+        while guardCount < 200 {
+            let pending = data.articles.filter { $0.needsTranslation || $0.titleMeaning.isEmpty }
+            guard !pending.isEmpty else { break }
+            let before = data.translations.count
+            await translatePending(limit: 4)
+            guard data.translations.count > before else { break }
+            guardCount += 1
+        }
+        let remaining = data.articles.filter { $0.needsTranslation || $0.titleMeaning.isEmpty }.count
+        DebugLogger.info("MODEL", "전체 다시 번역 · 남은 글 \(remaining)편")
+    }
+
+    private func beginTranslating() {
+        translatingCount += 1
+        isTranslating = true
+    }
+
+    private func endTranslating() {
+        translatingCount = max(0, translatingCount - 1)
+        isTranslating = translatingCount > 0
     }
 
     // MARK: - Exposure bookkeeping

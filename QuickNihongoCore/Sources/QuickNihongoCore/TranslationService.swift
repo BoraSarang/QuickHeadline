@@ -21,6 +21,11 @@ public actor TranslationService {
 
     public var cachedCount: Int { cache.count }
 
+    /// Drops in-memory results so the next pass asks the engine again.
+    public func clearCache() {
+        cache.removeAll()
+    }
+
     public func isAvailable() async -> Bool {
         if let available { return available }
         #if canImport(Translation)

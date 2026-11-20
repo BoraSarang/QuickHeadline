@@ -177,6 +177,38 @@
         }
       }
     },
+    "%d개 모델": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d models"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 모델"
+          }
+        }
+      }
+    },
+    "%d개 모델을 찾았어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %d models."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 모델을 찾았어요."
+          }
+        }
+      }
+    },
     "%d개 선택": {
       "localizations": {
         "en": {
@@ -397,6 +429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "/api/*와 /search는 robots.txt에서 disallow라 호출하지 않아요."
+          }
+        }
+      }
+    },
+    "/v1까지 포함해 입력하거나 /chat/completions 전체 주소를 넣어도 돼요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include /v1, or paste a full /chat/completions URL."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/v1까지 포함해 입력하거나 /chat/completions 전체 주소를 넣어도 돼요."
           }
         }
       }
@@ -625,6 +673,38 @@
         }
       }
     },
+    "API 키": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API key"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키"
+          }
+        }
+      }
+    },
+    "Apple Translation · 온디바이스": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Translation · on-device"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Translation · 온디바이스"
+          }
+        }
+      }
+    },
     "IT·일": {
       "localizations": {
         "en": {
@@ -653,6 +733,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kyoko · 0.7배속 · 설정에서 끌 수 있어요"
+          }
+        }
+      }
+    },
+    "Ollama (로컬)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama (local)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama (로컬)"
+          }
+        }
+      }
+    },
+    "Ollama · 로컬": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama · local"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama · 로컬"
+          }
+        }
+      }
+    },
+    "Ollama 기본 주소는 http://localhost:11434 예요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama's default address is http://localhost:11434."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 기본 주소는 http://localhost:11434 예요."
+          }
+        }
+      }
+    },
+    "OpenAI 호환 (원격)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-compatible (remote)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 호환 (원격)"
+          }
+        }
+      }
+    },
+    "OpenAI 호환 · 원격": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-compatible · remote"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 호환 · 원격"
           }
         }
       }
@@ -1249,6 +1409,22 @@
         }
       }
     },
+    "다시 번역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 번역"
+          }
+        }
+      }
+    },
     "다시 보기": {
       "localizations": {
         "en": {
@@ -1681,18 +1857,18 @@
         }
       }
     },
-    "뜻은 이 Mac의 번역 모델로 만들어요. 언어팩이 없으면 준비 상태로 표시하고, 준비되면 자동으로 채워요.": {
+    "뜻을 만드는 엔진을 고릅니다. Apple Translation은 이 Mac에서, Ollama는 로컬 서버에서, OpenAI 호환은 원격 API에서 번역해요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meanings come from the on-device translation model. Without the language pack, they show as pending and fill in later."
+            "value": "Choose the engine that writes meanings. Apple Translation runs on this Mac, Ollama on a local server, and OpenAI-compatible providers over a remote API."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "뜻은 이 Mac의 번역 모델로 만들어요. 언어팩이 없으면 준비 상태로 표시하고, 준비되면 자동으로 채워요."
+            "value": "뜻을 만드는 엔진을 고릅니다. Apple Translation은 이 Mac에서, Ollama는 로컬 서버에서, OpenAI 호환은 원격 API에서 번역해요."
           }
         }
       }
@@ -1869,6 +2045,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "메뉴바에만 상주해요. 앱 창을 닫아도 계속돼요."
+          }
+        }
+      }
+    },
+    "모델": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델"
+          }
+        }
+      }
+    },
+    "모델 목록을 불러오는 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading models"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 목록을 불러오는 중"
+          }
+        }
+      }
+    },
+    "모델 미지정": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No model selected"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 미지정"
           }
         }
       }
@@ -2257,6 +2481,22 @@
         }
       }
     },
+    "번역 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 중"
+          }
+        }
+      }
+    },
     "번역 캐시": {
       "localizations": {
         "en": {
@@ -2429,6 +2669,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "본문은 이 Mac에만 저장돼요."
+          }
+        }
+      }
+    },
+    "불러오기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "불러오기"
+          }
+        }
+      }
+    },
+    "사용": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용"
+          }
+        }
+      }
+    },
+    "사용할 프로바이더가 없어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No provider available"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용할 프로바이더가 없어요"
           }
         }
       }
@@ -3473,6 +3761,54 @@
         }
       }
     },
+    "연결": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결"
+          }
+        }
+      }
+    },
+    "연결 테스트": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test connection"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 테스트"
+          }
+        }
+      }
+    },
+    "연결됨 · %.1f초": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected · %.1fs"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결됨 · %.1f초"
+          }
+        }
+      }
+    },
     "열기": {
       "localizations": {
         "en": {
@@ -3565,6 +3901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "오래된 본문 캐시만 정리하고, 모은 글과 글자 기록은 그대로 둬요."
+          }
+        }
+      }
+    },
+    "온디바이스 · 무료 · 오프라인": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On-device · free · offline"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온디바이스 · 무료 · 오프라인"
           }
         }
       }
@@ -3729,6 +4081,22 @@
         }
       }
     },
+    "이 Mac에 저장된 키가 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A key is saved on this Mac."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에 저장된 키가 있어요."
+          }
+        }
+      }
+    },
     "이 글": {
       "localizations": {
         "en": {
@@ -3889,6 +4257,22 @@
         }
       }
     },
+    "이 프로바이더 삭제": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this provider"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 프로바이더 삭제"
+          }
+        }
+      }
+    },
     "이런 주소를 넣을 수 있어요": {
       "localizations": {
         "en": {
@@ -3901,6 +4285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "이런 주소를 넣을 수 있어요"
+          }
+        }
+      }
+    },
+    "이름": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름"
           }
         }
       }
@@ -4273,6 +4673,22 @@
         }
       }
     },
+    "저장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장"
+          }
+        }
+      }
+    },
     "저장 위치: ~/Library/Application Support/QuickNihongo/data.json": {
       "localizations": {
         "en": {
@@ -4285,6 +4701,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "저장 위치: ~/Library/Application Support/QuickNihongo/data.json"
+          }
+        }
+      }
+    },
+    "저장된 뜻을 모두 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All saved meanings are cleared and rebuilt with the selected engine. Remote APIs may charge for usage."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 뜻을 모두 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."
+          }
+        }
+      }
+    },
+    "저장된 키 · 바꾸려면 새 값을 입력": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved key · enter a new value to replace"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 키 · 바꾸려면 새 값을 입력"
+          }
+        }
+      }
+    },
+    "저장한 API 키도 함께 지워요. 다른 프로바이더에는 영향이 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved API key is removed too. Other providers are unaffected."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장한 API 키도 함께 지워요. 다른 프로바이더에는 영향이 없어요."
           }
         }
       }
@@ -4349,6 +4813,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "전체 글 보기"
+          }
+        }
+      }
+    },
+    "전체 다시 번역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate all"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 다시 번역"
+          }
+        }
+      }
+    },
+    "전체 다시 번역할까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate everything?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 다시 번역할까요?"
           }
         }
       }
@@ -4641,6 +5137,22 @@
         }
       }
     },
+    "주소 (Base URL)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address (Base URL)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소 (Base URL)"
+          }
+        }
+      }
+    },
     "준비 중": {
       "localizations": {
         "en": {
@@ -4685,6 +5197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "지금 다시 시도"
+          }
+        }
+      }
+    },
+    "지금 번역해 보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate now"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 번역해 보기"
           }
         }
       }
@@ -4797,6 +5325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "집중 모드가 켜져 있으면 건너뛰기"
+          }
+        }
+      }
+    },
+    "짧은 일본어 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sends one short Japanese sentence to check the reply. Nothing is saved."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "짧은 일본어 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요."
           }
         }
       }
@@ -5073,6 +5617,22 @@
         }
       }
     },
+    "키는 ~/Library/Application Support/QuickNihongo/secrets.json 에 0600 권한으로 저장해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key is stored at ~/Library/Application Support/QuickNihongo/secrets.json with 0600 permissions."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키는 ~/Library/Application Support/QuickNihongo/secrets.json 에 0600 권한으로 저장해요."
+          }
+        }
+      }
+    },
     "포커스를 빼앗지 않는 패널로 띄워요": {
       "localizations": {
         "en": {
@@ -5085,6 +5645,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "포커스를 빼앗지 않는 패널로 띄워요"
+          }
+        }
+      }
+    },
+    "프로바이더 추가": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add provider"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로바이더 추가"
+          }
+        }
+      }
+    },
+    "프로바이더 편집": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit provider"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로바이더 편집"
+          }
+        }
+      }
+    },
+    "프로바이더를 삭제할까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this provider?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로바이더를 삭제할까요?"
           }
         }
       }
@@ -5229,6 +5837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "화면 위치"
+          }
+        }
+      }
+    },
+    "확인": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인"
           }
         }
       }

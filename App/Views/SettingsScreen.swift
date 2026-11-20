@@ -5,36 +5,11 @@ import QuickNihongoCore
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
 
-    enum Page: String, CaseIterable, Identifiable {
-        case general, exposure, categories, reading, collection, sources
-
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .general: return L("일반")
-            case .exposure: return L("노출")
-            case .categories: return L("카테고리")
-            case .reading: return L("읽기")
-            case .collection: return L("수집")
-            case .sources: return L("소스")
-            }
-        }
-
-        var symbol: String {
-            switch self {
-            case .general: return "gearshape"
-            case .exposure: return "rectangle.on.rectangle"
-            case .categories: return "square.grid.2x2"
-            case .reading: return "textformat"
-            case .collection: return "arrow.down.circle"
-            case .sources: return "dot.radiowaves.left.and.right"
-            }
-        }
-    }
-
-    @State private var page: Page = .exposure
     @State private var confirmingReset = false
+    @State private var editingProvider: TranslationProvider?
+    @State private var confirmingRetranslate = false
+
+    private var page: SettingsPage { model.settingsPage }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -61,6 +36,7 @@ struct SettingsScreen: View {
             }
         }
         .background(QNColor.bg)
+        .frame(minWidth: 940, minHeight: 620)
         .alert(L("온보딩을 다시 볼까요?"), isPresented: $confirmingReset) {
             Button(L("취소"), role: .cancel) {}
             Button(L("다시 보기"), role: .destructive) {
@@ -83,9 +59,9 @@ struct SettingsScreen: View {
                 .padding(.bottom, 14)
 
             VStack(spacing: 2) {
-                ForEach(Page.allCases) { item in
+                ForEach(SettingsPage.allCases) { item in
                     Button {
-                        page = item
+                        model.settingsPage = item
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: item.symbol)
@@ -535,12 +511,173 @@ struct SettingsScreen: View {
                 }
             }
 
-            card(title: L("번역"), detail: "Apple Translation · 온디바이스") {
-                Text(L("뜻은 이 Mac의 번역 모델로 만들어요. 언어팩이 없으면 준비 상태로 표시하고, 준비되면 자동으로 채워요."))
-                    .font(QNFont.caption(10.5))
-                    .foregroundStyle(QNColor.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+            card(title: L("번역"), detail: translationSubtitle) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("뜻을 만드는 엔진을 고릅니다. Apple Translation은 이 Mac에서, Ollama는 로컬 서버에서, OpenAI 호환은 원격 API에서 번역해요."))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(spacing: 6) {
+                        ForEach(model.translationProviders.providers) { provider in
+                            providerRow(provider)
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        Menu {
+                            Button {
+                                editingProvider = TranslationProvider.newProvider(
+                                    type: .ollama,
+                                    existing: model.translationProviders.providers
+                                )
+                            } label: {
+                                Label(L("Ollama (로컬)"), systemImage: "desktopcomputer")
+                            }
+                            Button {
+                                editingProvider = TranslationProvider.newProvider(
+                                    type: .openAICompatible,
+                                    existing: model.translationProviders.providers
+                                )
+                            } label: {
+                                Label(L("OpenAI 호환 (원격)"), systemImage: "network")
+                            }
+                        } label: {
+                            Label(L("프로바이더 추가"), systemImage: "plus")
+                                .font(QNFont.caption(11.5).weight(.medium))
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+
+                        Spacer()
+
+                        if model.isTranslating {
+                            HStack(spacing: 5) {
+                                ProgressView().controlSize(.small)
+                                Text(L("번역 중"))
+                                    .font(QNFont.caption(10.5))
+                                    .foregroundStyle(QNColor.faint)
+                            }
+                        }
+
+                        if let active = model.activeTranslationProvider, active.type != .appleFM {
+                            Button(L("지금 번역해 보기")) {
+                                Task { await model.translatePending(limit: 2) }
+                            }
+                            .buttonStyle(QNSecondaryButtonStyle())
+                        }
+                        Button(L("전체 다시 번역")) { confirmingRetranslate = true }
+                            .buttonStyle(QNSecondaryButtonStyle())
+                            .disabled(model.isTranslating)
+                    }
+
+                    if !model.translationAvailable, model.activeTranslationProvider?.type == .appleFM {
+                        Text(L("번역 언어팩이 없어 뜻 준비 중으로 표시돼요."))
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.gold)
+                    }
+                }
             }
+        }
+        .sheet(item: $editingProvider) { provider in
+            ProviderEditorSheet(
+                provider: provider,
+                isNew: !model.translationProviders.providers.contains(where: { $0.id == provider.id })
+            )
+            .environmentObject(model)
+        }
+        .confirmationDialog(L("전체 다시 번역할까요?"), isPresented: $confirmingRetranslate) {
+            Button(L("다시 번역"), role: .destructive) {
+                Task { await model.retranslateAll() }
+            }
+            Button(L("취소"), role: .cancel) {}
+        } message: {
+            Text(L("저장된 뜻을 모두 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."))
+        }
+    }
+
+    private var translationSubtitle: String {
+        guard let provider = model.activeTranslationProvider else {
+            return L("사용할 프로바이더가 없어요")
+        }
+        return provider.type == .appleFM ? provider.type.displayTitle : provider.name
+    }
+
+    private func providerRow(_ provider: TranslationProvider) -> some View {
+        let isActive = model.activeTranslationProvider?.id == provider.id
+        return HStack(spacing: 8) {
+            Button {
+                model.setActiveProvider(provider.id)
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(isActive ? QNColor.jade : QNColor.faint)
+                    Image(systemName: provider.type.symbolName)
+                        .font(.system(size: 11))
+                        .foregroundStyle(QNColor.muted)
+                        .frame(width: 14)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 5) {
+                            Text(provider.name)
+                                .font(QNFont.body(12.5).weight(isActive ? .semibold : .regular))
+                                .foregroundStyle(QNColor.text)
+                            if !provider.enabled {
+                                Text(L("꺼짐"))
+                                    .font(QNFont.caption(9))
+                                    .foregroundStyle(QNColor.faint)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(
+                                        Capsule().fill(QNColor.surface3)
+                                    )
+                            }
+                        }
+                        Text(providerSubtitle(provider))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.faint)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(RoundedRectangle(cornerRadius: QN.rMD, style: .continuous))
+                .background(
+                    RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                        .fill(isActive ? QNColor.jadeSoft : QNColor.surface2)
+                )
+            }
+            .buttonStyle(.plain)
+
+            if provider.type != .appleFM {
+                Button {
+                    editingProvider = provider
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 11))
+                        .foregroundStyle(QNColor.muted)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L("프로바이더 편집"))
+            }
+        }
+    }
+
+    private func providerSubtitle(_ provider: TranslationProvider) -> String {
+        switch provider.type {
+        case .appleFM:
+            return L("온디바이스 · 무료 · 오프라인")
+        case .ollama:
+            let model = provider.model.isEmpty ? L("모델 미지정") : provider.model
+            return "\(provider.baseURL) · \(model)"
+        case .openAICompatible:
+            let model = provider.model.isEmpty ? L("모델 미지정") : provider.model
+            return "\(provider.baseURL) · \(model)"
         }
     }
 

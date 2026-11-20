@@ -12,7 +12,8 @@
 - [x] T-003 macos 소스·수집 — URL 판별, 크리에이터/매거진/해시태그 RSS, 개별 글, 30분 수집, 단일 큐·1.5초·캐시·백오프, 제목·본문 저장, 발음/뜻 3줄 파생
 - [x] T-004 macos 플로팅·메뉴바 — ExposureScheduler, NSPanel 슬라이드, 30분/12초, 자동 읽기 1회, 메뉴바 팝오버, 조용한 시간·집중 모드·전체 화면·저전력
 - [x] T-005 macos 본문·단어·도감 — 문장 3줄, Core Text 후리가나, TTS, 단어 탭, 자동 글자 기록, 5% 미터, 7일 기록
-- [x] T-006-a macos 온보딩·설정·접근성·README en/ko — 온보딩 2단계, 설정 6페이지, reduce motion, String Catalog 331키
+- [x] T-006-a macos 온보딩·설정·접근성·README en/ko — 온보딩 2단계, 설정 6페이지, reduce motion, String Catalog 370키
+- [x] T-007 macos 번역 프로바이더·설정 창 분리 — OpenAI 호환·Ollama 추가/편집/선택, 모델 목록·연결 테스트·전체 다시 번역, SwiftUI `Settings` scene(⌘,) · bd: qn-e71
 
 ## Perf 이슈
 - 없음
