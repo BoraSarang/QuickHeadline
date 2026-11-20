@@ -172,6 +172,9 @@ final class ExposureScheduler: ObservableObject {
                 self.model.recordFloatingDismissed(exposureID: exposure, clicked: clicked)
                 self.isShowing = false
                 self.currentExposureID = nil
+            },
+            onReplay: { [weak self] article in
+                self?.model.replayFloatingTitle(article)
             }
         )
 

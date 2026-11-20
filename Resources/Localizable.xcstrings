@@ -1873,6 +1873,22 @@
         }
       }
     },
+    "다시 읽기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read again"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 읽기"
+          }
+        }
+      }
+    },
     "다음 · 노출 리듬": {
       "localizations": {
         "en": {
@@ -6253,6 +6269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "짧은 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요."
+          }
+        }
+      }
+    },
+    "처음부터 다시 읽어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read from the start"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처음부터 다시 읽어요"
           }
         }
       }

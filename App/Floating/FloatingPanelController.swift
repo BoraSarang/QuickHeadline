@@ -12,6 +12,7 @@ final class FloatingPanelController {
     private var exposureID: UUID?
     private var onOpen: ((Article, UUID) -> Void)?
     private var onDismiss: ((UUID, Bool) -> Void)?
+    private var onReplay: ((Article) -> Void)?
     private var isDismissing = false
 
     private let cardWidth: CGFloat = 438
@@ -22,7 +23,8 @@ final class FloatingPanelController {
         exposureID: UUID,
         settings: AppSettings,
         onOpen: @escaping (Article, UUID) -> Void,
-        onDismiss: @escaping (UUID, Bool) -> Void
+        onDismiss: @escaping (UUID, Bool) -> Void,
+        onReplay: @escaping (Article) -> Void
     ) {
         closeImmediately()
 
@@ -30,13 +32,18 @@ final class FloatingPanelController {
         self.exposureID = exposureID
         self.onOpen = onOpen
         self.onDismiss = onDismiss
+        self.onReplay = onReplay
         self.isDismissing = false
 
         let card = FloatingCardView(
             article: article,
             settings: settings,
             onClose: { [weak self] in self?.dismiss(clicked: false) },
-            onOpen: { [weak self] in self?.openFromCard() }
+            onOpen: { [weak self] in self?.openFromCard() },
+            onReplay: { [weak self] in
+                guard let self, let article = self.article else { return }
+                self.onReplay?(article)
+            }
         )
         .frame(width: cardWidth)
 
@@ -120,6 +127,7 @@ final class FloatingPanelController {
             self?.exposureID = nil
             self?.onOpen = nil
             self?.onDismiss = nil
+            self?.onReplay = nil
             self?.isDismissing = false
             if !clicked, let exposure {
                 dismissHandler?(exposure, false)
@@ -161,6 +169,7 @@ final class FloatingPanelController {
     private func closeImmediately() {
         onOpen = nil
         onDismiss = nil
+        onReplay = nil
         isDismissing = false
         panel?.orderOut(nil)
         panel = nil

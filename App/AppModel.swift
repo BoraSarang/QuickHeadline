@@ -1501,6 +1501,12 @@ final class AppModel: ObservableObject {
         )
     }
 
+    /// 플로팅 카드의 "다시 읽기". 같은 제목을 두 번 세지 않도록 글자 기록은
+    /// 건드리지 않고 음성만 처음부터 다시 재생한다.
+    func replayFloatingTitle(_ article: Article) {
+        speakTitle(article, record: false)
+    }
+
     // MARK: - Character recording
 
     @discardableResult
@@ -1576,8 +1582,10 @@ final class AppModel: ObservableObject {
         recordCharacters(from: sentence.text, articleID: articleID, reason: .sentence)
     }
 
-    func speakTitle(_ article: Article) {
-        recordCharacters(from: article.title, articleID: article.id, reason: .playback)
+    func speakTitle(_ article: Article, record: Bool = true) {
+        if record {
+            recordCharacters(from: article.title, articleID: article.id, reason: .playback)
+        }
         speech.speakText(
             article.title,
             configuration: speechConfiguration(for: article.language)

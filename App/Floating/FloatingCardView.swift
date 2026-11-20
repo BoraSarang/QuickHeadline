@@ -8,6 +8,7 @@ struct FloatingCardView: View {
     let settings: AppSettings
     var onClose: () -> Void
     var onOpen: () -> Void
+    var onReplay: () -> Void
 
     @State private var remaining: Double
     @State private var hovering = false
@@ -18,12 +19,14 @@ struct FloatingCardView: View {
         article: Article,
         settings: AppSettings,
         onClose: @escaping () -> Void,
-        onOpen: @escaping () -> Void
+        onOpen: @escaping () -> Void,
+        onReplay: @escaping () -> Void
     ) {
         self.article = article
         self.settings = settings
         self.onClose = onClose
         self.onOpen = onOpen
+        self.onReplay = onReplay
         _remaining = State(initialValue: Double(settings.holdSeconds))
     }
 
@@ -196,7 +199,27 @@ struct FloatingCardView: View {
             .font(QNFont.caption(11))
             .foregroundStyle(QNColor.muted)
             .lineLimit(1)
-            Spacer()
+            Spacer(minLength: 6)
+
+            Button {
+                remaining = hold
+                onReplay()
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(L("다시 읽기"))
+                        .font(QNFont.caption(10.5).weight(.medium))
+                }
+                .foregroundStyle(QNColor.textSoft)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(QNColor.surface2))
+            }
+            .buttonStyle(.plain)
+            .help(L("처음부터 다시 읽어요"))
+            .accessibilityLabel(L("다시 읽기"))
+
             Text(L("%d초 남음", secondsLeft))
                 .font(QNFont.caption(11).weight(.medium))
                 .foregroundStyle(QNColor.muted)
