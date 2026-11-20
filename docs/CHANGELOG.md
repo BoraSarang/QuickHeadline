@@ -30,6 +30,7 @@
 - macos T-002 목업 v0.3 — `05-menubar`, `06-floating`, `07-settings` 추가, `02-feed` 3줄 뉴스 목록·`03-reader` 문장 3줄·`index` 재작성
 
 ### Changed
+- macos 번역 호출 — 배경 번역은 제목만 처리하고, 문장 뜻·glossary는 독자가 글을 열 때 그 글만 번역. 원격 배치 12→24개, glossary 20→24개로 묶어 호출 수를 줄임. 호출마다 `[MODEL] 번역 요청 · 종류 N개` 계측 로그 추가
 - macos 번역 큐 — 선택 언어 우선 + 사용 언어 라운드로빈으로 일본어 대기 글이 영어를 굶기지 않게 함. 배치가 끝나면 남은 글을 짧게 이어서 처리
 - macos 영어 glossary — 단어를 문맥과 함께 번역하고 `gl|en|` 캐시로 분리. 고유명사·문장 중간 대문자 단어 제외, 예전 `en|term` 단어 캐시는 1회 비우고 다시 생성
 - macos 본문 추출 — BBC 메타데이터 스트립(`Published … ago`), `Media caption`, `Getty Images` 등 본문이 아닌 줄을 걸러 냄

@@ -113,13 +113,16 @@ final class AppModel: ObservableObject {
     let focusMonitor = FocusMonitor()
     lazy var scheduler = ExposureScheduler(model: self)
 
-    private let providerClient = TranslationProviderClient()
+    private let providerClient = TranslationProviderClient { kind, count in
+        DebugLogger.info("MODEL", "번역 요청 · \(kind) \(count)개")
+    }
     private let client = NoteClient()
     private var saveTask: Task<Void, Never>?
     private var collectTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
     private var translatingCount = 0
     private var translationBatchRunning = false
+    private var translatingArticleIDs: Set<UUID> = []
     private var translationPumpScheduled = false
     private var translationPumpFailures = 0
     private var didFallbackToApple = false
@@ -564,6 +567,8 @@ final class AppModel: ObservableObject {
         }
         recordOpen(articleID: articleID)
         DebugLogger.info("READER", "글 열기 \(article.noteKey)")
+        // 문장 뜻과 glossary는 이 글을 열 때만 번역한다.
+        Task { await translateArticleOnDemand(articleID) }
         activateMainWindow()
         section = .feed
     }
@@ -1268,7 +1273,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func translatePending(limit: Int = 6) async {
+    /// 배경 번역은 제목만 처리한다. 피드·플로팅 카드에 바로 필요하고,
+    /// 문장 뜻과 glossary는 독자가 글을 열 때 `translateArticleOnDemand`가 맡는다.
+    /// `full`은 설정의 "전체 다시 번역"처럼 사용자가 명시적으로 요청한 경우에만 쓴다.
+    func translatePending(limit: Int = 6, full: Bool = false) async {
         guard !translationBatchRunning else { return }
         translationBatchRunning = true
         let translationCountBefore = data.translations.count
@@ -1279,54 +1287,98 @@ final class AppModel: ObservableObject {
             scheduleTranslationPumpIfNeeded(progressed: data.translations.count > translationCountBefore)
         }
         translationAvailable = true
-        let pending = pendingArticles(limit: limit)
+        // 제목만 번역할 때는 한 번에 24개까지 모아 호출 수를 줄인다.
+        let pending = pendingArticles(
+            limit: full ? limit : max(limit, 24),
+            includeSentences: full
+        )
         DebugLogger.info(
             "MODEL",
-            "번역 대기 \(pending.count)편 · \(pending.map(\.language.rawValue).joined(separator: ","))"
+            full
+                ? "번역 대기 \(pending.count)편 · \(pending.map(\.language.rawValue).joined(separator: ","))"
+                : "제목 번역 대기 \(pending.count)편"
         )
         guard !pending.isEmpty else { return }
 
-        for article in pending {
-            let language = article.language
-            var texts = [article.title] + article.sentences.map(\.text)
-            texts = texts.filter {
-                TranslationCache.lookup(data.translations, text: $0, language: language) == nil
+        if full {
+            for article in pending {
+                await translateArticleBody(article)
             }
-            if !texts.isEmpty {
-                let result = await translateTexts(texts, language: language)
-                if !result.isEmpty {
-                    storeTranslations(result, language: language)
-                }
-            }
-            // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 문맥과 함께 번역하고 캐시를 우선한다.
-            if language == .english {
-                var requests: [GlossaryRequest] = []
-                for sentence in article.sentences {
-                    requests.append(contentsOf: GlossaryBuilder.requests(in: sentence.text))
-                }
-                requests.append(contentsOf: GlossaryBuilder.requests(in: article.title))
-                let glossary = await translateGlossaryItems(requests)
-                storeGlossary(glossary)
-            }
-            if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
-                var updated = ArticleFactory.applyingTranslations(
-                    data.articles[index],
-                    translations: data.translations
-                )
-                updated = ArticleFactory.applyingGlossary(updated, translations: data.translations)
-                data.articles[index] = updated
+        } else {
+            await translateTitles(for: pending)
+            for article in pending {
+                applyTranslations(articleID: article.id)
             }
         }
         DebugLogger.info("MODEL", "번역 캐시 \(data.translations.count)개")
     }
 
+    /// 한 글의 제목·문장·glossary를 번역하고 데이터에 반영한다.
+    private func translateArticleBody(_ article: Article) async {
+        let language = article.language
+        var texts = [article.title] + article.sentences.map(\.text)
+        texts = texts.filter {
+            TranslationCache.lookup(data.translations, text: $0, language: language) == nil
+        }
+        if !texts.isEmpty {
+            let result = await translateTexts(texts, language: language)
+            if !result.isEmpty {
+                storeTranslations(result, language: language)
+            }
+        }
+        // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 문맥과 함께 번역하고 캐시를 우선한다.
+        if language == .english {
+            var requests: [GlossaryRequest] = []
+            for sentence in article.sentences {
+                requests.append(contentsOf: GlossaryBuilder.requests(in: sentence.text))
+            }
+            requests.append(contentsOf: GlossaryBuilder.requests(in: article.title))
+            let glossary = await translateGlossaryItems(requests)
+            storeGlossary(glossary)
+        }
+        applyTranslations(articleID: article.id)
+    }
+
+    private func applyTranslations(articleID: UUID) {
+        guard let index = data.articles.firstIndex(where: { $0.id == articleID }) else { return }
+        var updated = ArticleFactory.applyingTranslations(
+            data.articles[index],
+            translations: data.translations
+        )
+        updated = ArticleFactory.applyingGlossary(updated, translations: data.translations)
+        data.articles[index] = updated
+    }
+
+    /// 독자가 연 글만 문장 뜻과 glossary를 번역한다.
+    /// 같은 글을 두 번 요청하지 않고, 이미 다 번역된 글은 즉시 돌아간다.
+    func translateArticleOnDemand(_ articleID: UUID) async {
+        guard !translatingArticleIDs.contains(articleID) else { return }
+        guard let article = data.articles.first(where: { $0.id == articleID }) else { return }
+        let missingSentence = article.sentences.contains { $0.meaning.isEmpty }
+        let missingGlossary = article.language == .english
+            && article.sentences.contains { $0.glossary.isEmpty }
+        guard article.titleMeaning.isEmpty || missingSentence || missingGlossary else { return }
+
+        translatingArticleIDs.insert(articleID)
+        defer { translatingArticleIDs.remove(articleID) }
+        beginTranslating()
+        defer { endTranslating() }
+        translationAvailable = true
+        await translateArticleBody(article)
+        DebugLogger.info("MODEL", "글 번역 완료 · \(article.noteKey)")
+    }
+
     /// 선택한 언어를 먼저, 나머지 사용 언어를 번갈아 처리한다.
     /// 한 언어의 대기 글이 많아도 다른 언어가 굶지 않는다.
-    private func pendingArticles(limit: Int) -> [Article] {
+    /// `includeSentences`가 false면 제목만 필요한 글을 고른다.
+    private func pendingArticles(limit: Int, includeSentences: Bool = true) -> [Article] {
         let order = translationLanguageOrder()
         let buckets = order.map { language in
             data.articles.filter {
-                $0.language == language && ($0.needsTranslation || $0.titleMeaning.isEmpty)
+                guard $0.language == language else { return false }
+                return includeSentences
+                    ? ($0.needsTranslation || $0.titleMeaning.isEmpty)
+                    : $0.titleMeaning.isEmpty
             }
         }
         var result: [Article] = []
@@ -1351,16 +1403,16 @@ final class AppModel: ObservableObject {
     }
 
     var pendingTranslationCount: Int {
-        data.articles.filter { $0.needsTranslation || $0.titleMeaning.isEmpty }.count
+        data.articles.filter { $0.titleMeaning.isEmpty }.count
     }
 
-    /// 한 배치가 끝난 뒤 남은 글이 있으면 짧게 이어서 처리한다.
-    /// 수집 주기(30분)를 기다리지 않아도 영어 글이 금방 읽을 수 있는 상태가 된다.
+    /// 한 배치가 끝난 뒤 제목이 남아 있으면 짧게 이어서 처리한다.
+    /// 문장·glossary는 독자가 글을 열 때만 번역하므로 백그라운드에서 돌지 않는다.
     /// 일시적인 프로바이더 오류로 진전이 없으면 짧게 재시도하고,
     /// 3회 연속 실패하면 다음 수집·실행까지 기다린다.
     private func scheduleTranslationPumpIfNeeded(progressed: Bool) {
         guard !translationPumpScheduled else { return }
-        guard !pendingArticles(limit: 1).isEmpty else {
+        guard !pendingArticles(limit: 1, includeSentences: false).isEmpty else {
             translationPumpFailures = 0
             return
         }
@@ -1421,7 +1473,7 @@ final class AppModel: ObservableObject {
             }
             guard !pending.isEmpty else { break }
             let before = data.translations.count
-            await translatePending(limit: 4)
+            await translatePending(limit: 4, full: true)
             guard data.translations.count > before else { break }
             guardCount += 1
         }

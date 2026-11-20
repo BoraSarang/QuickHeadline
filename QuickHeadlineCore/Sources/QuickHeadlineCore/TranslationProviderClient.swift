@@ -43,9 +43,15 @@ public enum TranslationPrompt {
 /// Ollama is called through its OpenAI-compatible `/v1/chat/completions` endpoint.
 public struct TranslationProviderClient {
     private let session: URLSession
+    /// 호출 계측용. 원격 요청이 나갈 때마다 (종류, 항목 수)를 알린다.
+    private let onRequest: (@Sendable (String, Int) -> Void)?
 
-    public init(session: URLSession = .shared) {
+    public init(
+        session: URLSession = .shared,
+        onRequest: (@Sendable (String, Int) -> Void)? = nil
+    ) {
         self.session = session
+        self.onRequest = onRequest
     }
 
     // MARK: - Translation
@@ -63,9 +69,10 @@ public struct TranslationProviderClient {
 
         var output: [String] = []
         // 로컬·소형 모델은 20개보다 10~12개에서 개수 오류가 적다.
+        // 원격 모델은 한 글(제목+문장 22개)을 한 번에 보낼 수 있게 24개까지 묶는다.
         let limits = provider.type == .ollama
             ? (maxItems: 10, maxChars: 3_000)
-            : (maxItems: 12, maxChars: 4_000)
+            : (maxItems: 24, maxChars: 6_000)
         for chunk in Self.chunks(cleaned, maxItems: limits.maxItems, maxChars: limits.maxChars) {
             output.append(contentsOf: try await translateChunkWithRetry(
                 chunk,
@@ -109,6 +116,7 @@ public struct TranslationProviderClient {
     ) async throws -> [String] {
         var request = try Self.makeChatRequest(texts: texts, language: language, provider: provider, apiKey: apiKey)
         request.timeoutInterval = 90
+        onRequest?("translate", texts.count)
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw TranslationProviderError.http(status) }
@@ -140,12 +148,13 @@ public struct TranslationProviderClient {
         var chars = 0
         for item in items {
             let size = item.term.count + item.sentence.count
-            if !batch.isEmpty, batch.count >= 20 || chars + size > 6_000 {
+            if !batch.isEmpty, batch.count >= 24 || chars + size > 6_000 {
                 output.append(contentsOf: try await Self.translateGlossaryChunkWithRetry(
                     batch,
                     provider: provider,
                     apiKey: apiKey,
-                    session: session
+                    session: session,
+                    onRequest: onRequest
                 ))
                 batch = []
                 chars = 0
@@ -158,7 +167,8 @@ public struct TranslationProviderClient {
                 batch,
                 provider: provider,
                 apiKey: apiKey,
-                session: session
+                session: session,
+                onRequest: onRequest
             ))
         }
         return output
@@ -168,11 +178,13 @@ public struct TranslationProviderClient {
         _ items: [GlossaryRequest],
         provider: TranslationProvider,
         apiKey: String,
-        session: URLSession
+        session: URLSession,
+        onRequest: (@Sendable (String, Int) -> Void)?
     ) async throws -> [String] {
         do {
             var request = try makeGlossaryRequest(items: items, provider: provider, apiKey: apiKey)
             request.timeoutInterval = 90
+            onRequest?("glossary", items.count)
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else { throw TranslationProviderError.http(status) }
@@ -183,16 +195,17 @@ public struct TranslationProviderClient {
         } catch TranslationProviderError.countMismatch where items.count > 1 {
             let mid = items.count / 2
             let head = try await translateGlossaryChunkWithRetry(
-                Array(items[..<mid]), provider: provider, apiKey: apiKey, session: session
+                Array(items[..<mid]), provider: provider, apiKey: apiKey, session: session, onRequest: onRequest
             )
             let tail = try await translateGlossaryChunkWithRetry(
-                Array(items[mid...]), provider: provider, apiKey: apiKey, session: session
+                Array(items[mid...]), provider: provider, apiKey: apiKey, session: session, onRequest: onRequest
             )
             return head + tail
         } catch TranslationProviderError.http(let status) where isRetryable(status) {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             var request = try makeGlossaryRequest(items: items, provider: provider, apiKey: apiKey)
             request.timeoutInterval = 90
+            onRequest?("glossary", items.count)
             let (data, response) = try await session.data(for: request)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else { throw TranslationProviderError.http(code) }
