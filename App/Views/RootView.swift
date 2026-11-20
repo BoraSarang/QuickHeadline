@@ -210,6 +210,7 @@ struct SidebarView: View {
                     .foregroundStyle(model.section == .settings ? QNColor.accent : QNColor.textSoft)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
                             .fill(model.section == .settings ? QNColor.accent.opacity(0.10) : Color.clear)

@@ -98,10 +98,12 @@ struct SettingsScreen: View {
                         .foregroundStyle(page == item ? QNColor.text : QNColor.textSoft)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .background(
                             RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
                                 .fill(page == item ? QNColor.surface2 : Color.clear)
                         )
+                        .contentShape(RoundedRectangle(cornerRadius: QN.rSM, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
