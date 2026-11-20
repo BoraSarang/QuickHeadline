@@ -4,8 +4,15 @@
 
 ## 진행 중
 - [ ] T-006 macos 릴리스 준비 — GitHub Releases(원격 없음), Developer ID 서명·공증, 스모크 체크리스트 · bd: qn-9h4
+- [ ] T-008 macos QuickHeadline 전환 P6~P7 — 구 데이터·설정 이관 검증 완료, 문서 갱신 완료. 남은 일: 실제 UI 스모크(언어 전환·영어 3줄·Edge 캐시/폴백·자동 스크롤)와 릴리스 빌드 · bd: qn-1rt
 
 ## 완료
+- [x] T-008-a macos QuickHeadline P0 — 저장 포맷 v2 호환, `ContentLanguage`, 아이콘 2종 적용
+- [x] T-008-b macos QuickHeadline P1~P2 — 영어 RSS 6개, Atom/RSS·JSON-LD·본문 추출, 언어별 번역·glossary·캐시 키
+- [x] T-008-c macos QuickHeadline P3 — 언어 전환 UI, 영어 3줄, 글자 도감·후리가나 분기, 설정 언어 페이지
+- [x] T-008-d macos QuickHeadline P4 — Edge TTS 합성·MP3 캐시·프리페치·prune·Apple 폴백·설정 UI
+- [x] T-008-e macos QuickHeadline P5 — 라운드로빈 번역, 문맥 glossary, Apple 폴백, 언어별 재번역·프로바이더 테스트
+- [x] T-008-f macos QuickHeadline P6 — 구 `QuickNihongo` 데이터·설정·API 키 이관 확인(원본 보존), README/CHANGELOG/TODO 갱신
 - [x] T-000 초기 세팅 (공통 규칙 부트스트랩, bd 초기화, docs 구조)
 - [x] T-002 macos PLAN v0.3 + 노출 목업 8종 — `docs/plans/PLAN_v0.3_macos.md`, `docs/mockups/feed-reader/` · bd: qn-8bj
 - [x] T-001 macos 초기 앱 골격 (XcodeGen/SPM, 아이콘, DebugLogger, i18n en/ko, 빌드) — `PLAN_v0.3` P0 · bd: qn-uq0

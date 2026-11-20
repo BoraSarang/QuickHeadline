@@ -4,10 +4,18 @@
 
 ## [Unreleased]
 ### Added
+- macos QuickHeadline 전환 — 앱·모듈·번들 ID를 `QuickHeadline` / `QuickHeadlineCore` / `com.borasarang.QuickHeadline`으로 변경. 첫 실행에서 `Application Support/QuickNihongo`와 `qn.*` 설정을 새 이름으로 1회 복사·이관하고 원본은 보존
+- macos 영어 콘텐츠 — 사이드바 `日本語`/`English` 전환, 영어 3줄(영어 / 핵심 단어 뜻 / 한국어 뜻), 문장당 최대 3개 glossary, 영어에서 글자 도감·후리가나 숨김, 언어별 카테고리·소스·설정
+- macos 영어 소스 — Guardian Travel / Life and Style / Culture, BBC News / Entertainment & Arts, NPR Culture의 검증된 RSS 6개 시드. BBC Travel/Worklife 404 피드 제외
+- macos Edge TTS — `edge-tts` CLI(일본어 Nanami, 영어 Aria), 0.8× / 1.0× / 1.2×, 문장 단위 MP3 캐시, 다음 문장 프리페치, 200MB prune, 설정에서 캐시 크기·비우기·미리 듣기, 실패 시 Apple 음성 자동 폴백
+- macos 읽기 따라가기 — 본문 읽어 주기 중 현재 문장으로 자동 스크롤, 리더 속도 메뉴가 Edge/Apple 엔진에 맞는 배속·목소리를 표시
+- macos 번역 진단 — 프로바이더 연결 테스트에서 일본어/영어 샘플 선택, 언어별 다시 번역 메뉴, 원격 실패 시 Apple Translation 1회 폴백과 `translationNotice`
+- macos 저장 호환 — `ContentLanguage`와 신규 필드를 `decodeIfPresent`로 읽고 `AppDataSet.currentVersion = 2`로 올림. 손상 JSON은 백업 후 오류 반환
+- macos 테스트 — 영어 파이프라인·glossary 문맥·프롬프트·캐시 분리·Edge TTS·언어별 저장 호환 테스트 추가 (`swift test` 75개)
 - macos 번역 프로바이더 — 설정 → 읽기 → 번역에서 Apple 온디바이스·Ollama(로컬)·OpenAI 호환(원격)을 추가·편집·선택. 모델 목록 불러오기, 연결 테스트, 짧은 문장 확인 지원. API 키는 `secrets.json`(0600)에만 저장
 - macos 설정 별도 창 — SwiftUI `Settings` scene(⌘,)으로 분리. 메인 창의 설정 섹션을 없애고 사이드바·메뉴바·리더·피드에서 설정 창을 연다. 페이지 선택은 `AppModel.settingsPage`로 공유
-- macos `build_and_run.sh` — debug/release 빌드 → `~/Applications/QuickNihongo.app` 설치 → 실행, `build`/`test` 서브커맨드
-- macos T-001~T-005 앱 구현 — `QuickNihongoCore` SPM(모델·가나→한글·후리가나·문장 분리·RSS·본문 추출·번역·저장소) + SwiftUI 앱(메뉴바·피드·리더·글자 도감·설정 6페이지·온보딩)
+- macos `build_and_run.sh` — debug/release 빌드 → `~/Applications/QuickHeadline.app` 설치 → 실행, `build`/`test` 서브커맨드
+- macos T-001~T-005 앱 구현 — `QuickHeadlineCore` SPM(모델·가나→한글·후리가나·문장 분리·RSS·본문 추출·번역·저장소) + SwiftUI 앱(메뉴바·피드·리더·글자 도감·설정 6페이지·온보딩)
 - macos 플로팅 노출 — 비활성 NSPanel, 30분/12초 기본, 520ms 인·320ms 아웃, 코너 4곳, 호버 시 유지 시간 정지, 자동 읽기 1회(0.7×)
 - macos 조용한 기본값 — 조용한 시간, 집중 모드(선택), 전체 화면(선택), 저전력(선택), 잠금, 일시정지(30분 스누즈) 지원
 - macos 글자 기록 — 재생·단어 탭 시 자동 기록, 고유 글자 커버리지 5% 미터, 히라가나 46자·한자·단어장·최근 7일
@@ -21,6 +29,10 @@
 - macos T-002 목업 v0.3 — `05-menubar`, `06-floating`, `07-settings` 추가, `02-feed` 3줄 뉴스 목록·`03-reader` 문장 3줄·`index` 재작성
 
 ### Changed
+- macos 번역 큐 — 선택 언어 우선 + 사용 언어 라운드로빈으로 일본어 대기 글이 영어를 굶기지 않게 함. 배치가 끝나면 남은 글을 짧게 이어서 처리
+- macos 영어 glossary — 단어를 문맥과 함께 번역하고 `gl|en|` 캐시로 분리. 고유명사·문장 중간 대문자 단어 제외, 예전 `en|term` 단어 캐시는 1회 비우고 다시 생성
+- macos 본문 추출 — BBC 메타데이터 스트립(`Published … ago`), `Media caption`, `Getty Images` 등 본문이 아닌 줄을 걸러 냄
+- macos 번역 배치 — 원격 프로바이더는 12개·4,000자, glossary는 20개·6,000자로 나누고 개수 불일치 시 절반으로 재시도
 - macos T-005 뜻 — 기본은 온디바이스 Translation(ja→ko). 설정에서 Ollama·OpenAI 호환을 고르면 같은 파이프라인이 해당 엔진으로 라우팅되고, `data.translations`를 캐시로 쓴다. 엔진을 바꾼 뒤에는 `전체 다시 번역`으로 캐시를 비우고 다시 만든다
 - macos T-003 수집 — 해시태그도 공식 RSS(`/hashtag/{tag}/rss`)를 사용하고, `/api/*`·`/search`·HTML 검색 스크래핑은 호출하지 않음
 - macos T-005 뜻 — 온디바이스 Translation(ja→ko) 사용, 언어팩 없으면 `뜻 준비 중` 유지 후 준비되면 자동 채움
@@ -29,6 +41,8 @@
 - macos T-002 목업 리뷰 반영 — 피드 오늘의 문장 1줄, 리더 소스 배지 인라인, 도감 2열(좌: 가나+한자 / 우: 글자 상세+5% 미터), 다크 모드 목바 렌더 수정
 
 ### Fixed
+- macos 영어 단어 뜻 오역 — `stars`를 '별', `lying`을 '거짓말하는'으로 번역하던 문제를 문장 맥락 번역으로 수정
+- macos 리더 속도 표시 — Edge 재생 중에도 Apple 배속·목소리가 표시되던 문제 수정
 - macos 사이드바·설정 행 클릭 영역 — 텍스트가 아니라 행 전체를 클릭해도 선택되도록 `contentShape` 적용(섹션·카테고리·설정, 설정 페이지 목록)
 - macos T-001 Core Text 루비 주석 크래시 수정 — `passRetained` 후 생성 직후 release
 - macos T-004 플로팅 표시 전 `hasOnboarded` 가드 추가, 설정 저장 시 수집 타이머가 매번 리셋되지 않도록 간격 변경 감지
@@ -36,6 +50,8 @@
 - macos T-001 빌드 경고 정리 — `onChange` 2-param, `let parts`, Combine import, 미사용 변수
 
 ### Perf / Cache
-- PERF: 앱 cold start 목표 ≤1.5s · 메모리 ≤300MB (rules/budgets.json), 빌드/테스트만 검증
-- CACHE: 본문 캐시 `Application Support/QuickNihongo/articles/`, 번역 메모리 캐시, RSS ETag 조건부 요청
-- TEST: `swift test` 41개 통과, `xcodebuild` Debug BUILD SUCCEEDED (경고 0)
+- PERF: 앱 cold start 목표 ≤1.5s · 메모리 ≤300MB (rules/budgets.json), 빌드/테스트로 검증
+- CACHE: 본문 `articles/`, 번역 `data.translations`(`ja|`, `en|`, `gl|en|`), Edge TTS `tts/` MP3, RSS ETag
+- TEST: `swift test` 75개 통과, `xcodebuild` Debug BUILD SUCCEEDED
+- CACHE: 본문 캐시 `Application Support/QuickHeadline/articles/`, 번역 메모리 캐시, RSS ETag 조건부 요청
+- TEST: 이전 `swift test` 41개 통과, `xcodebuild` Debug BUILD SUCCEEDED (경고 0)
