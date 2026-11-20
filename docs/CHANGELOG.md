@@ -26,6 +26,7 @@
 - macos T-002 목업 리뷰 반영 — 피드 오늘의 문장 1줄, 리더 소스 배지 인라인, 도감 2열(좌: 가나+한자 / 우: 글자 상세+5% 미터), 다크 모드 목바 렌더 수정
 
 ### Fixed
+- macos 사이드바 행 클릭 영역 — 텍스트가 아니라 행 전체를 클릭해도 선택되도록 `contentShape` 적용(섹션·카테고리·설정)
 - macos T-001 Core Text 루비 주석 크래시 수정 — `passRetained` 후 생성 직후 release
 - macos T-004 플로팅 표시 전 `hasOnboarded` 가드 추가, 설정 저장 시 수집 타이머가 매번 리셋되지 않도록 간격 변경 감지
 - macos T-005 단어 탭 글자 기록 중복 호출 제거, 전체 화면 판정 좌표계(NSScreen ↔ CGWindow) 변환

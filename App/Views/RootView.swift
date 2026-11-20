@@ -214,6 +214,7 @@ struct SidebarView: View {
                         RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
                             .fill(model.section == .settings ? QNColor.accent.opacity(0.10) : Color.clear)
                     )
+                    .contentShape(RoundedRectangle(cornerRadius: QN.rMD, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 10)
@@ -295,6 +296,7 @@ struct SidebarView: View {
                 RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
                     .fill(model.section == section ? QNColor.surface2 : Color.clear)
             )
+            .contentShape(RoundedRectangle(cornerRadius: QN.rMD, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -329,6 +331,7 @@ struct SidebarView: View {
                 RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
                     .fill(selected ? QNColor.accent.opacity(0.08) : Color.clear)
             )
+            .contentShape(RoundedRectangle(cornerRadius: QN.rSM, style: .continuous))
         }
         .buttonStyle(.plain)
     }
