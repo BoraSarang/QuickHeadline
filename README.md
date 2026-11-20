@@ -17,9 +17,11 @@ No notifications, badges, streaks, scores, or study plans. Reading is the point.
    English sources are Guardian Travel / Life and Style / Culture, BBC News /
    Entertainment & Arts, and NPR Culture.
 2. When something new is available, a non-activating card appears in the corner
-   of the screen. The title is shown in three lines and spoken once. The default
-   online voice is Edge TTS (Nanami for Japanese, Aria for English) with an MP3
-   cache; if `edge-tts` is unavailable, the system voice takes over.
+   of the screen. The card alternates between English and Japanese sources
+   regardless of the selected tab (or picks randomly, if you prefer). The title
+   is shown in three lines and spoken once. The default online voice is Edge TTS
+   (Nanami for Japanese, Aria for English) with an MP3 cache; if `edge-tts` is
+   unavailable, the system voice takes over.
 3. Hovering pauses the hold timer. After 12 seconds (configurable) the card
    slides away. Nothing is sent to Notification Center.
 4. Clicking the card opens the story in the main window. Japanese text gets
@@ -46,9 +48,10 @@ stories are never deleted just because you have not read them.
   words and proper nouns, and translate them in sentence context so `lying snow`
   becomes `쌓인 눈`, not `거짓말하는 눈`.
 - Meanings are translated on-device with Apple's Translation framework by
-  default. Settings → Reading → Translation can also use a local Ollama server
-  or any OpenAI-compatible endpoint for higher-quality contextual translation.
-  Remote failures fall back to Apple Translation once and show a quiet notice.
+  default. Settings → Language → Translation by language can assign a provider
+  and model per language, so Japanese can use Apple's on-device model while
+  English uses a local Ollama server or any OpenAI-compatible endpoint. Remote
+  failures fall back to Apple Translation once and show a quiet notice.
 - Edge TTS with a local MP3 cache, prefetching, 0.8× / 1.0× / 1.2× rates, and
   automatic Apple voice fallback. Cache size can be checked and cleared in
   Settings → Reading → Voice.
@@ -63,8 +66,9 @@ stories are never deleted just because you have not read them.
 
 ## Translation providers
 
-Settings (⌘,) → Reading → Translation lists the engines. Apple's on-device
-model is the default. Two optional engines can be added:
+Settings (⌘,) → Language → Translation by language assigns an engine to each
+content language. Apple's on-device model is the default. Two optional engines
+can be added under Providers on the same page:
 
 - **Ollama (local)** — run `ollama serve`, pull a model (`ollama pull qwen2.5`),
   then add a provider with `http://localhost:11434` and the model name. No API key.
@@ -72,10 +76,17 @@ model is the default. Two optional engines can be added:
   and `GET /models` (OpenAI, OpenRouter, LM Studio, vLLM, …). Enter the base URL
   including `/v1` and an API key.
 
-Click a provider row to make it active, use the sliders button to edit it, and
-"Test connection" to verify. The test can run a Japanese or English sample.
-"Retranslate all" clears stored meanings and rebuilds them with the active
-engine; remote APIs may charge for the requests.
+Each language row picks its provider and, for remote providers, a model from the
+server's model list (refresh with the arrow). "Test connection" verifies a
+Japanese or English sample. "Retranslate" clears stored meanings and rebuilds
+them with the engine chosen for each language; remote APIs may charge for the
+requests. Turning a provider off moves its languages to the next available
+provider. If a remote connection fails, Apple Translation is tried once.
+
+Floating cards use their own language order: Settings → Exposure → Floating card
+offers **Rotation** (English → Japanese → English, following the last card shown)
+or **Random** (never the same language twice in a row). The order is independent
+of the tab you are reading.
 
 ## Requirements
 
@@ -206,7 +217,8 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 1. 메뉴바에 상주하며 켜 둔 소스를 주기적으로 확인합니다(기본 30분). 일본어는
    note.com 공개 피드, 영어는 Guardian Travel / Life and Style / Culture,
    BBC News / Entertainment & Arts, NPR Culture의 검증된 RSS 6개를 씁니다.
-2. 새 글이 있으면 포커스를 빼앗지 않는 카드가 화면 구석에 나타납니다. 제목이
+2. 새 글이 있으면 포커스를 빼앗지 않는 카드가 화면 구석에 나타납니다. 카드는
+   선택한 탭과 상관없이 영어·일본어를 번갈아(또는 무작위로) 보여 줍니다. 제목이
    3줄로 표시되고 한 번 읽어줍니다. 기본 온라인 음성은 Edge TTS(일본어 Nanami,
    영어 Aria)이며 MP3로 캐시합니다. `edge-tts`가 없으면 시스템 음성으로 넘어갑니다.
 3. 마우스를 올리면 유지 시간이 멈춥니다. 12초(설정 가능) 뒤 카드가 슬라이드로
@@ -233,9 +245,10 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 - 영어 단어 뜻은 불용어·고유명사를 걸러 내고 문장 맥락과 함께 번역합니다.
   `lying snow`를 `거짓말하는 눈`이 아니라 `쌓인 눈`으로 처리합니다.
 - 뜻은 기본적으로 Apple Translation 프레임워크의 온디바이스 번역을 사용합니다.
-  설정 → 읽기 → 번역에서 로컬 Ollama나 OpenAI 호환 엔드포인트를 골라 문맥 번역을
-  쓸 수도 있습니다. 원격 프로바이더가 실패하면 Apple 번역으로 한 번 대체하고
-  조용한 안내를 보여줍니다.
+  설정 → 언어 → 언어별 번역에서 언어마다 프로바이더와 모델을 따로 고를 수 있어,
+  일본어는 Apple 온디바이스, 영어는 로컬 Ollama나 OpenAI 호환 엔드포인트로 나눌 수
+  있습니다. 원격 프로바이더가 실패하면 Apple 번역으로 한 번 대체하고 조용한 안내를
+  보여줍니다.
 - Edge TTS MP3 캐시, 다음 문장 미리 합성, 0.8× / 1.0× / 1.2× 배속, Apple 음성
   자동 폴백을 지원합니다. 설정 → 읽기 → 음성에서 캐시 크기를 확인하고 비울 수
   있습니다.
@@ -248,8 +261,9 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 
 ### 번역 프로바이더
 
-설정(⌘,) → 읽기 → 번역에서 엔진을 고릅니다. 기본값은 Apple 온디바이스 모델입니다.
-두 가지를 더 추가할 수 있습니다.
+설정(⌘,) → 언어 → 언어별 번역에서 콘텐츠 언어마다 엔진을 배정합니다. 기본값은
+Apple 온디바이스 모델입니다. 같은 페이지의 프로바이더 목록에서 두 가지를 더
+추가할 수 있습니다.
 
 - **Ollama(로컬)** — `ollama serve`를 실행하고 모델을 받은 뒤
   (`ollama pull qwen2.5`), `http://localhost:11434`와 모델 이름으로 프로바이더를
@@ -258,9 +272,16 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
   서버(OpenAI, OpenRouter, LM Studio, vLLM 등). `/v1`을 포함한 주소와 API 키를
   넣습니다.
 
-행을 클릭하면 활성 프로바이더가 되고, 슬라이더 버튼으로 편집합니다. `연결 테스트`는
-일본어 또는 영어 샘플로 응답을 확인합니다. `전체 다시 번역`은 저장된 뜻을 지우고
-선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있습니다.
+언어 행에서 프로바이더를 고르고, 원격 프로바이더는 서버의 모델 목록에서 모델을
+선택합니다(화살표로 새로고침). `연결 테스트`는 일본어 또는 영어 샘플로 응답을
+확인합니다. `다시 번역`은 저장된 뜻을 지우고 언어별로 선택한 엔진으로 다시
+만듭니다. 원격 API는 사용량이 청구될 수 있습니다. 프로바이더를 끄면 그 언어는 다음
+사용 가능한 프로바이더로 넘어가고, 원격 연결이 실패하면 Apple Translation으로 한 번
+더 시도합니다.
+
+플로팅 카드는 탭과 별개로 언어 순서를 가집니다. 설정 → 노출 → 플로팅 카드에서
+**로테이션**(마지막 카드의 언어를 기준으로 영어 → 일본어 → 영어) 또는
+**무작위**(같은 언어가 연속되지 않게)를 고릅니다.
 
 ### 요구 사항
 

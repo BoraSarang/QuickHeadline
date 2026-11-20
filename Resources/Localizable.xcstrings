@@ -609,38 +609,6 @@
         }
       }
     },
-    "3줄 구성": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Three-line layout"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3줄 구성"
-          }
-        }
-      }
-    },
-    "3줄 읽기와 발음·뜻 표시를 정해요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose three-line reading and how readings and meanings appear."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3줄 읽기와 발음·뜻 표시를 정해요."
-          }
-        }
-      }
-    },
     "3줄 표시": {
       "localizations": {
         "en": {
@@ -653,6 +621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "3줄 표시"
+          }
+        }
+      }
+    },
+    "3줄 표시와 읽어주기를 정해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the three-line display and the reading voice."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3줄 표시와 읽어주기를 정해요."
           }
         }
       }
@@ -781,6 +765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Translation으로 번역했어요"
+          }
+        }
+      }
+    },
+    "Apple Translation이 꺼져 있어 폴백 없이 멈출 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Translation is off, so there is no fallback."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Translation이 꺼져 있어 폴백 없이 멈출 수 있어요."
           }
         }
       }
@@ -1345,22 +1345,6 @@
         }
       }
     },
-    "가운데 줄 표시": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Middle line"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "가운데 줄 표시"
-          }
-        }
-      }
-    },
     "가장 중요한 설정": {
       "localizations": {
         "en": {
@@ -1645,6 +1629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "기록"
+          }
+        }
+      }
+    },
+    "기본값 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값 · %@"
           }
         }
       }
@@ -2289,22 +2289,6 @@
         }
       }
     },
-    "뜻을 만드는 엔진을 고릅니다. Apple Translation은 이 Mac에서, Ollama는 로컬 서버에서, OpenAI 호환은 원격 API에서 번역해요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose the engine that writes meanings. Apple Translation runs on this Mac, Ollama on a local server, and OpenAI-compatible providers over a remote API."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "뜻을 만드는 엔진을 고릅니다. Apple Translation은 이 Mac에서, Ollama는 로컬 서버에서, OpenAI 호환은 원격 API에서 번역해요."
-          }
-        }
-      }
-    },
     "뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요.": {
       "localizations": {
         "en": {
@@ -2317,6 +2301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요."
+          }
+        }
+      }
+    },
+    "로테이션": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotation"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로테이션"
           }
         }
       }
@@ -2381,6 +2381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "마지막 수집 %@ · %d분마다 확인해요"
+          }
+        }
+      }
+    },
+    "마지막으로 띄운 글의 언어를 기준으로 다음 언어를 골라요. 카드의 '다시 읽기'로 제목을 다시 들을 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next card follows the language of the last one shown. Use “Read again” on the card to replay the title."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막으로 띄운 글의 언어를 기준으로 다음 언어를 골라요. 카드의 '다시 읽기'로 제목을 다시 들을 수 있어요."
           }
         }
       }
@@ -2509,6 +2525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "모델"
+          }
+        }
+      }
+    },
+    "모델 목록 새로고침": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh model list"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 목록 새로고침"
           }
         }
       }
@@ -2705,6 +2737,22 @@
         }
       }
     },
+    "무작위": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무작위"
+          }
+        }
+      }
+    },
     "문장당 최대 3개 단어의 뜻을 함께 보여줘요": {
       "localizations": {
         "en": {
@@ -2881,22 +2929,6 @@
         }
       }
     },
-    "번역": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translation"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "번역"
-          }
-        }
-      }
-    },
     "번역 서버에 연결하지 못해 Apple Translation으로 대신 번역했어요.": {
       "localizations": {
         "en": {
@@ -2973,22 +3005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "번역 캐시"
-          }
-        }
-      }
-    },
-    "번역된 뜻을 아래 줄에 보여줘요": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the translated meaning on the line below"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "번역된 뜻을 아래 줄에 보여줘요"
           }
         }
       }
@@ -3533,6 +3549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "선택됨"
+          }
+        }
+      }
+    },
+    "선택한 탭과 상관없이 영어·일본어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English and Japanese, regardless of the selected tab"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 탭과 상관없이 영어·일본어"
           }
         }
       }
@@ -4257,6 +4289,54 @@
         }
       }
     },
+    "언어 방식": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language order"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어 방식"
+          }
+        }
+      }
+    },
+    "언어마다 다른 프로바이더와 모델을 쓸 수 있어요. 예를 들어 일본어는 Apple Translation, 영어는 원격 모델로 나눌 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each language can use its own provider and model. For example, Japanese can use Apple Translation while English uses a remote model."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어마다 다른 프로바이더와 모델을 쓸 수 있어요. 예를 들어 일본어는 Apple Translation, 영어는 원격 모델로 나눌 수 있어요."
+          }
+        }
+      }
+    },
+    "언어별 번역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation by language"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어별 번역"
+          }
+        }
+      }
+    },
     "얼마나 자주 보여드릴까요?": {
       "localizations": {
         "en": {
@@ -4273,18 +4353,18 @@
         }
       }
     },
-    "얼마나 자주, 얼마나 조용히 보여줄지 정해요.": {
+    "얼마나 자주, 어떤 언어로 보여줄지 정해요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose how often and how quietly it appears."
+            "value": "Set how often cards appear and which language they use."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "얼마나 자주, 얼마나 조용히 보여줄지 정해요."
+            "value": "얼마나 자주, 어떤 언어로 보여줄지 정해요."
           }
         }
       }
@@ -4385,6 +4465,22 @@
         }
       }
     },
+    "연결과 모델 설정": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections and models"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결과 모델 설정"
+          }
+        }
+      }
+    },
     "연결됨 · %.1f초": {
       "localizations": {
         "en": {
@@ -4397,6 +4493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "연결됨 · %.1f초"
+          }
+        }
+      }
+    },
+    "연결에 실패하면 Apple Translation으로 대신 번역해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the connection fails, Apple Translation fills in instead."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결에 실패하면 Apple Translation으로 대신 번역해요."
           }
         }
       }
@@ -4429,6 +4541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "영어"
+          }
+        }
+      }
+    },
+    "영어 → 일본어 → 영어 순서로": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English → Japanese → English"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어 → 일본어 → 영어 순서로"
           }
         }
       }
@@ -4493,6 +4621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "영어 핵심 단어"
+          }
+        }
+      }
+    },
+    "영어·일본어 중 무작위로, 같은 언어가 연속되지 않게": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random English or Japanese, never the same language twice in a row"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어·일본어 중 무작위로, 같은 언어가 연속되지 않게"
           }
         }
       }
@@ -4621,6 +4765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "오프라인 시스템 음성"
+          }
+        }
+      }
+    },
+    "온디바이스": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On-device"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온디바이스"
           }
         }
       }
@@ -5185,22 +5345,6 @@
         }
       }
     },
-    "일본어 · 발음 · 뜻": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Japanese · reading · meaning"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "일본어 · 발음 · 뜻"
-          }
-        }
-      }
-    },
     "일본어 다시 번역": {
       "localizations": {
         "en": {
@@ -5249,22 +5393,6 @@
         }
       }
     },
-    "일본어는 발음, 영어는 핵심 단어 뜻": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Readings for Japanese, key word meanings for English"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "일본어는 발음, 영어는 핵심 단어 뜻"
-          }
-        }
-      }
-    },
     "일본어를 다시 번역할까요?": {
       "localizations": {
         "en": {
@@ -5277,22 +5405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "일본어를 다시 번역할까요?"
-          }
-        }
-      }
-    },
-    "일본어와 영어 중 무엇을, 어떻게 읽을지 정해요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose what to read, in which language, and how."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "일본어와 영어 중 무엇을, 어떻게 읽을지 정해요."
           }
         }
       }
@@ -5377,18 +5489,18 @@
         }
       }
     },
-    "읽는 언어마다 다른 가운데 줄": {
+    "읽는 언어에 맞춰": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A different middle line for each language"
+            "value": "Adapted to the language you read"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "읽는 언어마다 다른 가운데 줄"
+            "value": "읽는 언어에 맞춰"
           }
         }
       }
@@ -5405,6 +5517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "읽어주기"
+          }
+        }
+      }
+    },
+    "읽을 언어와 언어별 번역 엔진을 정해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the languages you read and a translation engine for each."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽을 언어와 언어별 번역 엔진을 정해요."
           }
         }
       }
@@ -5633,18 +5761,18 @@
         }
       }
     },
-    "저장된 뜻을 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요.": {
+    "저장된 뜻을 지우고 언어별로 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clears saved meanings and rebuilds them with the selected engine. Remote APIs may charge for usage."
+            "value": "Saved meanings are cleared and rebuilt with the engine chosen for each language. Remote APIs may charge for usage."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 뜻을 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."
+            "value": "저장된 뜻을 지우고 언어별로 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."
           }
         }
       }
@@ -6641,6 +6769,38 @@
         }
       }
     },
+    "프로바이더": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Providers"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로바이더"
+          }
+        }
+      }
+    },
+    "프로바이더 기본값": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider default"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로바이더 기본값"
+          }
+        }
+      }
+    },
     "프로바이더 추가": {
       "localizations": {
         "en": {
@@ -6673,6 +6833,22 @@
         }
       }
     },
+    "프로바이더를 끄면 그 언어는 다음 사용 가능한 프로바이더로 넘어가요. 원격 연결이 실패하면 Apple Translation으로 한 번 더 시도해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning a provider off moves that language to the next available provider. If a remote connection fails, Apple Translation is tried once more."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로바이더를 끄면 그 언어는 다음 사용 가능한 프로바이더로 넘어가요. 원격 연결이 실패하면 Apple Translation으로 한 번 더 시도해요."
+          }
+        }
+      }
+    },
     "프로바이더를 삭제할까요?": {
       "localizations": {
         "en": {
@@ -6685,6 +6861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "프로바이더를 삭제할까요?"
+          }
+        }
+      }
+    },
+    "플로팅 카드": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floating card"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플로팅 카드"
           }
         }
       }
@@ -6733,22 +6925,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "한 번에 하나의 큐로, 1.5초 간격"
-          }
-        }
-      }
-    },
-    "한국어 뜻": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Korean meaning"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "한국어 뜻"
           }
         }
       }

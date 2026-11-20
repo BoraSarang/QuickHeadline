@@ -270,9 +270,12 @@ final class AppModel: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             await translator.seedCache(data.translations)
-            if translationProviders.active?.type == .appleFM {
+            let appleLanguages = settings.enabledLanguages.filter {
+                self.translationProviders.effectiveProvider(for: $0)?.type == .appleFM
+            }
+            if !appleLanguages.isEmpty {
                 var available = true
-                for language in settings.enabledLanguages {
+                for language in appleLanguages {
                     if await translator.isAvailable(for: language) == false {
                         available = false
                         DebugLogger.warn("MODEL", "\(language.rawValue)→ko 번역 언어팩을 사용할 수 없어요", code: "E-MACOS-MODEL-0501")
@@ -1059,17 +1062,23 @@ final class AppModel: ObservableObject {
 
     // MARK: - Translation
 
-    /// The provider currently used for 뜻 만들기. Falls back to the first
-    /// enabled provider when the selected one was disabled or removed.
+    /// 선택한 언어(탭)에 배정된 번역 프로바이더.
     var activeTranslationProvider: TranslationProvider? {
-        translationProviders.active
+        translationProviders.effectiveProvider(for: settings.selectedLanguage)
     }
 
-    func setActiveProvider(_ id: String) {
-        guard let index = translationProviders.providers.firstIndex(where: { $0.id == id }) else { return }
-        translationProviders.providers[index].enabled = true
-        translationProviders.activeID = id
+    /// 언어별로 배정된 번역 경로. UI에서 언어마다 프로바이더·모델을 고른다.
+    func translationProvider(for language: ContentLanguage) -> TranslationProvider? {
+        translationProviders.effectiveProvider(for: language)
+    }
+
+    func setTranslationProvider(_ id: String, for language: ContentLanguage) {
+        translationProviders.setProvider(id, for: language)
         Task { await translatePending(limit: 4) }
+    }
+
+    func setTranslationModel(_ model: String, for language: ContentLanguage) {
+        translationProviders.setModel(model, for: language)
     }
 
     func addProvider(_ provider: TranslationProvider) {
@@ -1086,6 +1095,7 @@ final class AppModel: ObservableObject {
         guard id != TranslationProvider.appleID else { return }
         let removed = translationProviders.providers.first(where: { $0.id == id })
         translationProviders.providers.removeAll { $0.id == id }
+        translationProviders.routes = translationProviders.routes.filter { $0.value.providerID != id }
         if translationProviders.activeID == id {
             translationProviders.activeID = translationProviders.providers.first(where: \.enabled)?.id
                 ?? TranslationProvider.appleID
@@ -1141,10 +1151,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Routes one batch through the active provider. Apple Translation keeps
-    /// its own cache; online providers rely on `data.translations` as cache.
+    /// Routes one batch through the provider assigned to this language.
+    /// Apple Translation keeps its own cache; online providers rely on
+    /// `data.translations` as cache.
     private func translateTexts(_ texts: [String], language: ContentLanguage) async -> [String: String] {
-        guard let provider = translationProviders.active else { return [:] }
+        guard let provider = translationProviders.effectiveProvider(for: language) else { return [:] }
         switch provider.type {
         case .appleFM:
             guard await translator.isAvailable(for: language) else {
@@ -1180,12 +1191,13 @@ final class AppModel: ObservableObject {
             } catch {
                 DebugLogger.error(
                     "MODEL",
-                    "번역 프로바이더 실패 · \(provider.name) · \(error.localizedDescription)",
+                    "번역 프로바이더 실패 · \(provider.name) · \(language.rawValue) · \(error.localizedDescription)",
                     code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
                 )
-                // 원격 서버가 꺼져 있어도 읽기는 막히지 않도록 온디바이스 번역으로
+                // 원격 서버가 꺼져 있어도 읽기는 막히지 않도록 언어별 Apple 폴백으로
                 // 한 번만 넘어간다. 사용자는 설정에서 안내를 본다.
-                if await translator.isAvailable(for: language) {
+                if translationProviders.appleFallback(for: language) != nil,
+                   await translator.isAvailable(for: language) {
                     let fallback = await translator.translateBatch(
                         pending,
                         language: language,
@@ -1245,7 +1257,8 @@ final class AppModel: ObservableObject {
         }
         guard !missing.isEmpty else { return output }
 
-        if let provider = translationProviders.active, provider.type != .appleFM {
+        if let provider = translationProviders.effectiveProvider(for: .english),
+           provider.type != .appleFM {
             do {
                 let values = try await providerClient.translateGlossary(
                     missing,
@@ -1265,7 +1278,9 @@ final class AppModel: ObservableObject {
             }
         }
 
-        if await translator.isAvailable(for: .english) {
+        if translationProviders.appleFallback(for: .english) != nil
+            || translationProviders.effectiveProvider(for: .english)?.type == .appleFM,
+           await translator.isAvailable(for: .english) {
             let terms = missing.map(\.term)
             let values = await translator.translateBatch(terms, language: .english, limit: terms.count)
             for term in terms {
@@ -1540,17 +1555,26 @@ final class AppModel: ObservableObject {
 
     // MARK: - Exposure bookkeeping
 
-    /// 플로팅 카드의 언어는 선택한 탭과 무관하게 영어↔일본어를 번갈아 쓴다.
-    /// 마지막 플로팅 글의 언어를 기준으로 다음 언어를 정한다.
+    /// 플로팅 카드의 언어는 선택한 탭과 무관하게 영어↔일본어를 번갈아 쓰거나
+    /// 무작위로 고른다. 마지막 플로팅 글의 언어를 기준으로 다음 언어를 정한다.
     func nextFloatingLanguage() -> ContentLanguage {
         let languagesWithArticles = Set(data.articles.map(\.language))
         let rotationPool = availableLanguages.filter { languagesWithArticles.contains($0) }
-        let last = data.exposures
-            .last(where: { $0.surface == .floating })
-            .flatMap { article(with: $0.articleID)?.language }
         let pool = rotationPool.isEmpty ? availableLanguages : rotationPool
-        return FloatingLanguageRotation.next(after: last, among: pool)
-            ?? settings.selectedLanguage
+        return FloatingLanguageRotation.choose(
+            mode: settings.floatingLanguageMode,
+            after: lastFloatingLanguage(),
+            among: pool
+        ) ?? settings.selectedLanguage
+    }
+
+    /// 최근 플로팅의 언어. 노출 기록에 언어가 없던 예전 데이터는 글에서 찾는다.
+    private func lastFloatingLanguage() -> ContentLanguage? {
+        for event in data.exposures.reversed() where event.surface == .floating {
+            if let language = event.language { return language }
+            if let language = article(with: event.articleID)?.language { return language }
+        }
+        return nil
     }
 
     func nextArticleForExposure() -> Article? {
@@ -1577,7 +1601,12 @@ final class AppModel: ObservableObject {
 
     @discardableResult
     func recordFloatingShown(article: Article) -> UUID {
-        let event = ExposureEvent(articleID: article.id, shownAt: Date(), surface: .floating)
+        let event = ExposureEvent(
+            articleID: article.id,
+            language: article.language,
+            shownAt: Date(),
+            surface: .floating
+        )
         var dataset = data
         dataset.exposures.append(event)
         let key = QNDate.dayKey()

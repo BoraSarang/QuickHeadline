@@ -284,14 +284,17 @@ public struct ExposureEvent: Codable, Identifiable, Hashable, Sendable {
 
     public var id: UUID
     public var articleID: UUID
+    /// 노출 당시 글의 언어. 글이 정리돼도 플로팅 언어 로테이션을 이어 간다.
+    public var language: ContentLanguage?
     public var shownAt: Date
     public var dismissedAt: Date?
     public var clicked: Bool
     public var surface: Surface
 
-    public init(id: UUID = UUID(), articleID: UUID, shownAt: Date = Date(), dismissedAt: Date? = nil, clicked: Bool = false, surface: Surface = .floating) {
+    public init(id: UUID = UUID(), articleID: UUID, language: ContentLanguage? = nil, shownAt: Date = Date(), dismissedAt: Date? = nil, clicked: Bool = false, surface: Surface = .floating) {
         self.id = id
         self.articleID = articleID
+        self.language = language
         self.shownAt = shownAt
         self.dismissedAt = dismissedAt
         self.clicked = clicked
@@ -375,6 +378,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var paused: Bool
     public var pausedUntil: Date?
     public var floatingCorner: String
+    /// 플로팅 카드의 언어 선택 방식(로테이션/무작위).
+    public var floatingLanguageMode: FloatingLanguageMode
     public var skipFullscreen: Bool
     public var skipLowPower: Bool
     public var focusAware: Bool
@@ -413,6 +418,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         paused: Bool = false,
         pausedUntil: Date? = nil,
         floatingCorner: String = "topRight",
+        floatingLanguageMode: FloatingLanguageMode = .rotation,
         skipFullscreen: Bool = true,
         skipLowPower: Bool = true,
         focusAware: Bool = false,
@@ -445,6 +451,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.paused = paused
         self.pausedUntil = pausedUntil
         self.floatingCorner = floatingCorner
+        self.floatingLanguageMode = floatingLanguageMode
         self.skipFullscreen = skipFullscreen
         self.skipLowPower = skipLowPower
         self.focusAware = focusAware
@@ -480,6 +487,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? false
         pausedUntil = try c.decodeIfPresent(Date.self, forKey: .pausedUntil)
         floatingCorner = try c.decodeIfPresent(String.self, forKey: .floatingCorner) ?? "topRight"
+        floatingLanguageMode = try c.decodeIfPresent(FloatingLanguageMode.self, forKey: .floatingLanguageMode) ?? .rotation
         skipFullscreen = try c.decodeIfPresent(Bool.self, forKey: .skipFullscreen) ?? true
         skipLowPower = try c.decodeIfPresent(Bool.self, forKey: .skipLowPower) ?? true
         focusAware = try c.decodeIfPresent(Bool.self, forKey: .focusAware) ?? false

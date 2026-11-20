@@ -22,4 +22,36 @@ final class FloatingLanguageRotationTests: XCTestCase {
     func testNoLanguagesReturnsNil() {
         XCTAssertNil(FloatingLanguageRotation.next(after: .english, among: []))
     }
+
+    func testRotationModeMatchesNext() {
+        let both: [ContentLanguage] = [.japanese, .english]
+        XCTAssertEqual(
+            FloatingLanguageRotation.choose(mode: .rotation, after: .english, among: both),
+            .japanese
+        )
+        XCTAssertEqual(
+            FloatingLanguageRotation.choose(mode: .rotation, after: .japanese, among: both),
+            .english
+        )
+    }
+
+    func testRandomModeNeverRepeatsWhenBothAreEnabled() {
+        let both: [ContentLanguage] = [.japanese, .english]
+        for _ in 0..<20 {
+            let picked = FloatingLanguageRotation.choose(mode: .random, after: .english, among: both)
+            XCTAssertEqual(picked, .japanese)
+        }
+        for _ in 0..<20 {
+            let picked = FloatingLanguageRotation.choose(mode: .random, after: .japanese, among: both)
+            XCTAssertEqual(picked, .english)
+        }
+    }
+
+    func testRandomModeKeepsSingleLanguage() {
+        XCTAssertEqual(
+            FloatingLanguageRotation.choose(mode: .random, after: .english, among: [.japanese]),
+            .japanese
+        )
+        XCTAssertNil(FloatingLanguageRotation.choose(mode: .random, after: .english, among: []))
+    }
 }

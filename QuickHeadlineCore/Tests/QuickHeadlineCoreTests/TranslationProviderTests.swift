@@ -163,6 +163,57 @@ final class TranslationProviderTests: XCTestCase {
         XCTAssertEqual(settings.active?.type, .ollama)
     }
 
+    func testLanguageRoutesChooseProviderAndModel() throws {
+        let apple = try XCTUnwrap(TranslationProvider.defaults().first(where: { $0.type == .appleFM }))
+        var ollama = try XCTUnwrap(TranslationProvider.defaults().first(where: { $0.type == .ollama }))
+        ollama.enabled = true
+        ollama.model = "qwen2.5"
+        var settings = TranslationProviderSettings(providers: [apple, ollama], activeID: apple.id)
+
+        // 경로가 없으면 기존 단일 선택(Apple)을 쓴다.
+        XCTAssertEqual(settings.provider(for: .japanese)?.id, apple.id)
+        XCTAssertEqual(settings.provider(for: .english)?.id, apple.id)
+
+        settings.setProvider(ollama.id, for: .english)
+        settings.setModel("llama3:latest", for: .english)
+        XCTAssertEqual(settings.provider(for: .english)?.id, ollama.id)
+        XCTAssertEqual(settings.effectiveProvider(for: .english)?.model, "llama3:latest")
+        XCTAssertEqual(settings.effectiveModel(for: .english), "llama3:latest")
+
+        // 일본어는 그대로 Apple, 영어만 원격.
+        XCTAssertEqual(settings.provider(for: .japanese)?.id, apple.id)
+        XCTAssertEqual(settings.appleFallback(for: .english)?.id, apple.id)
+        XCTAssertNil(settings.appleFallback(for: .japanese))
+
+        // 프로바이더를 바꾸면 모델 재정의는 지운다.
+        settings.setProvider(apple.id, for: .english)
+        XCTAssertEqual(settings.effectiveModel(for: .english), "")
+    }
+
+    func testLanguageRouteFallsBackWhenProviderIsDisabled() throws {
+        let apple = try XCTUnwrap(TranslationProvider.defaults().first(where: { $0.type == .appleFM }))
+        var ollama = try XCTUnwrap(TranslationProvider.defaults().first(where: { $0.type == .ollama }))
+        ollama.enabled = true
+        var settings = TranslationProviderSettings(providers: [apple, ollama], activeID: apple.id)
+        settings.setProvider(ollama.id, for: .english)
+
+        if let index = settings.providers.firstIndex(where: { $0.id == ollama.id }) {
+            settings.providers[index].enabled = false
+        }
+        XCTAssertEqual(settings.provider(for: .english)?.id, apple.id)
+    }
+
+    func testLegacyProviderSettingsWithoutRoutesDecode() throws {
+        let settings = TranslationProviderSettings.default
+        let encoded = try JSONEncoder().encode(settings)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "routes")
+        let legacy = try JSONSerialization.data(withJSONObject: object)
+        let decoded = try JSONDecoder().decode(TranslationProviderSettings.self, from: legacy)
+        XCTAssertTrue(decoded.routes.isEmpty)
+        XCTAssertEqual(decoded.provider(for: .japanese)?.id, TranslationProvider.appleID)
+    }
+
     func testProviderSettingsRoundTrip() throws {
         let suite = "qn.tests.providers.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

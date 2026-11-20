@@ -111,12 +111,43 @@ public struct TranslationProvider: Codable, Identifiable, Equatable, Sendable {
 }
 
 public struct TranslationProviderSettings: Codable, Equatable, Sendable {
+    /// 언어별 번역 경로. 키는 `ContentLanguage.rawValue`(ja/en).
+    public struct Route: Codable, Equatable, Sendable {
+        public var providerID: String
+        /// 비어 있으면 프로바이더에 저장된 모델을 쓴다.
+        public var model: String
+
+        public init(providerID: String, model: String = "") {
+            self.providerID = providerID
+            self.model = model
+        }
+    }
+
     public var providers: [TranslationProvider]
     public var activeID: String
+    public var routes: [String: Route]
 
-    public init(providers: [TranslationProvider], activeID: String) {
+    public init(
+        providers: [TranslationProvider],
+        activeID: String,
+        routes: [String: Route] = [:]
+    ) {
         self.providers = providers
         self.activeID = activeID
+        self.routes = routes
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case providers, activeID, routes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        providers = try c.decodeIfPresent([TranslationProvider].self, forKey: .providers)
+            ?? TranslationProvider.defaults()
+        activeID = try c.decodeIfPresent(String.self, forKey: .activeID)
+            ?? TranslationProvider.appleID
+        routes = try c.decodeIfPresent([String: Route].self, forKey: .routes) ?? [:]
     }
 
     public static let `default` = TranslationProviderSettings(
@@ -128,12 +159,68 @@ public struct TranslationProviderSettings: Codable, Equatable, Sendable {
         providers.filter(\.enabled)
     }
 
-    /// The chosen provider if enabled, otherwise the first enabled provider.
+    /// 기존 단일 선택. 마이그레이션 전 데이터와 테스트 호환용이다.
     public var active: TranslationProvider? {
         if let selected = providers.first(where: { $0.id == activeID }), selected.enabled {
             return selected
         }
         return providers.first(where: \.enabled)
+    }
+
+    /// 언어에 배정된 경로. 없으면 기존 단일 선택을 그대로 쓴다.
+    public func route(for language: ContentLanguage) -> Route {
+        routes[language.rawValue] ?? Route(providerID: activeID)
+    }
+
+    /// 언어에 실제로 쓸 프로바이더. 배정된 프로바이더가 꺼졌거나 없으면
+    /// 기존 단일 선택 → 첫 사용 프로바이더 순으로 물러난다.
+    public func provider(for language: ContentLanguage) -> TranslationProvider? {
+        let route = route(for: language)
+        if let selected = providers.first(where: { $0.id == route.providerID }), selected.enabled {
+            return selected
+        }
+        if let fallback = providers.first(where: { $0.id == activeID }), fallback.enabled {
+            return fallback
+        }
+        return providers.first(where: \.enabled)
+    }
+
+    /// 모델 재정의를 적용한 프로바이더. 원격 호출은 이 값을 쓴다.
+    public func effectiveProvider(for language: ContentLanguage) -> TranslationProvider? {
+        guard var provider = provider(for: language) else { return nil }
+        let override = route(for: language).model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !override.isEmpty {
+            provider.model = override
+        }
+        return provider
+    }
+
+    public func effectiveModel(for language: ContentLanguage) -> String {
+        let override = route(for: language).model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !override.isEmpty { return override }
+        return provider(for: language)?.model ?? ""
+    }
+
+    /// 원격 번역이 실패했을 때 쓸 Apple 폴백. 이미 Apple이면 nil.
+    public func appleFallback(for language: ContentLanguage) -> TranslationProvider? {
+        guard effectiveProvider(for: language)?.type != .appleFM,
+              let apple = providers.first(where: {
+                  $0.id == TranslationProvider.appleID && $0.enabled
+              }) else { return nil }
+        return apple
+    }
+
+    public mutating func setProvider(_ id: String, for language: ContentLanguage) {
+        var route = route(for: language)
+        route.providerID = id
+        route.model = ""
+        routes[language.rawValue] = route
+    }
+
+    public mutating func setModel(_ model: String, for language: ContentLanguage) {
+        var route = route(for: language)
+        route.model = model
+        routes[language.rawValue] = route
     }
 }
 

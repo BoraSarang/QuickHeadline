@@ -3,6 +3,7 @@
 > 작업을 시작하면 T-번호 옆에 bd ID를 적는다.
 
 ## 진행 중
+- [ ] T-009 macos 언어별 번역 라우팅·플로팅 언어 방식 — 콘텐츠 언어마다 프로바이더·모델 배정, 플로팅 로테이션/무작위. 코드·테스트(88개)·Debug 빌드·README/CHANGELOG 완료. 남은 일: 설정 화면에서 언어별 선택, 플로팅 로테이션/무작위 실제 확인 · bd: qn-5ft
 - [ ] T-006 macos 릴리스 준비 — Release 빌드·ZIP·체크섬·`docs/RELEASE.md` 완료. 남은 일: Git 원격, Developer ID 서명·공증, GitHub Releases 게시 · bd: qn-9h4
 - [ ] T-008 macos QuickHeadline 전환 P6~P7 — 자동 검증 완료(Release 빌드, `swift test` 77, Edge 캐시 재사용·비우기, 영어 3줄 데이터, 번역 펌프 재시도, NPR 본문 재추출). 남은 일: 화면 스모크(언어 전환·영어 3줄·Edge 폴백 토스트)와 영어 pending 백필(앱이 백그라운드에서 계속 처리) · bd: qn-1rt
 

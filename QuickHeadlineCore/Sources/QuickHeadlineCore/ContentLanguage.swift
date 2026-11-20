@@ -40,3 +40,13 @@ public enum TTSEngine: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 }
+
+/// 플로팅 카드가 다음에 띄울 언어를 고르는 방식.
+public enum FloatingLanguageMode: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// 영어 → 일본어 → 영어.
+    case rotation
+    /// 영어·일본어 중 무작위. 같은 언어가 연속으로 나오지 않게 고른다.
+    case random
+
+    public var id: String { rawValue }
+}

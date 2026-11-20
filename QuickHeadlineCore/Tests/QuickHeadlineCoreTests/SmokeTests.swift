@@ -258,7 +258,8 @@ final class QuickHeadlineCompatibilityTests: XCTestCase {
         let encoded = try JSONEncoder().encode(settings)
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         for key in ["englishCategories", "selectedLanguage", "enabledLanguages", "showGlossary",
-                    "ttsEngine", "edgeJapaneseVoice", "edgeEnglishVoice", "edgeRate", "englishVoiceIdentifier"] {
+                    "ttsEngine", "edgeJapaneseVoice", "edgeEnglishVoice", "edgeRate", "englishVoiceIdentifier",
+                    "floatingLanguageMode"] {
             object.removeValue(forKey: key)
         }
         let legacy = try JSONSerialization.data(withJSONObject: object)
@@ -267,6 +268,16 @@ final class QuickHeadlineCompatibilityTests: XCTestCase {
         XCTAssertEqual(decoded.englishCategories, ["Travel", "Life", "Culture", "News"])
         XCTAssertEqual(decoded.selectedLanguage, .japanese)
         XCTAssertEqual(decoded.ttsEngine, .automatic)
+        XCTAssertEqual(decoded.floatingLanguageMode, .rotation)
+    }
+
+    func testLegacyExposureWithoutLanguageDecodes() throws {
+        let legacy = Data(#"""
+        {"id":"A7B3C8D1-2E4F-4A6B-8C0D-1E2F3A4B5C6D","articleID":"B7B3C8D1-2E4F-4A6B-8C0D-1E2F3A4B5C6D","shownAt":0,"clicked":false,"surface":"floating"}
+        """#.utf8)
+        let event = try JSONDecoder().decode(ExposureEvent.self, from: legacy)
+        XCTAssertNil(event.language)
+        XCTAssertEqual(event.surface, .floating)
     }
 
     func testArticleCoverageIsJapaneseOnly() {
