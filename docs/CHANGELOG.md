@@ -9,9 +9,10 @@
 - macos 영어 소스 — Guardian Travel / Life and Style / Culture, BBC News / Entertainment & Arts, NPR Culture의 검증된 RSS 6개 시드. BBC Travel/Worklife 404 피드 제외
 - macos Edge TTS — `edge-tts` CLI(일본어 Nanami, 영어 Aria), 0.8× / 1.0× / 1.2×, 문장 단위 MP3 캐시, 다음 문장 프리페치, 200MB prune, 설정에서 캐시 크기·비우기·미리 듣기, 실패 시 Apple 음성 자동 폴백
 - macos 읽기 따라가기 — 본문 읽어 주기 중 현재 문장으로 자동 스크롤, 리더 속도 메뉴가 Edge/Apple 엔진에 맞는 배속·목소리를 표시
+- macos 릴리스 준비 — `docs/RELEASE.md`에 Release ZIP·체크섬, Developer ID 서명, 공증, GitHub Releases, 스모크 체크리스트를 정리. `dist/`는 로컬 산출물로 Git에서 제외
 - macos 번역 진단 — 프로바이더 연결 테스트에서 일본어/영어 샘플 선택, 언어별 다시 번역 메뉴, 원격 실패 시 Apple Translation 1회 폴백과 `translationNotice`
 - macos 저장 호환 — `ContentLanguage`와 신규 필드를 `decodeIfPresent`로 읽고 `AppDataSet.currentVersion = 2`로 올림. 손상 JSON은 백업 후 오류 반환
-- macos 테스트 — 영어 파이프라인·glossary 문맥·프롬프트·캐시 분리·Edge TTS·언어별 저장 호환 테스트 추가 (`swift test` 75개)
+- macos 테스트 — 영어 파이프라인·glossary 문맥·프롬프트·캐시 분리·Edge TTS·언어별 저장 호환 테스트 추가 (`swift test` 77개)
 - macos 번역 프로바이더 — 설정 → 읽기 → 번역에서 Apple 온디바이스·Ollama(로컬)·OpenAI 호환(원격)을 추가·편집·선택. 모델 목록 불러오기, 연결 테스트, 짧은 문장 확인 지원. API 키는 `secrets.json`(0600)에만 저장
 - macos 설정 별도 창 — SwiftUI `Settings` scene(⌘,)으로 분리. 메인 창의 설정 섹션을 없애고 사이드바·메뉴바·리더·피드에서 설정 창을 연다. 페이지 선택은 `AppModel.settingsPage`로 공유
 - macos `build_and_run.sh` — debug/release 빌드 → `~/Applications/QuickHeadline.app` 설치 → 실행, `build`/`test` 서브커맨드
@@ -41,6 +42,10 @@
 - macos T-002 목업 리뷰 반영 — 피드 오늘의 문장 1줄, 리더 소스 배지 인라인, 도감 2열(좌: 가나+한자 / 우: 글자 상세+5% 미터), 다크 모드 목바 렌더 수정
 
 ### Fixed
+- macos NPR 본문 — 첫 `<article>`(오디오 모듈)만 집어 iframe 한 줄이 본문이 되던 문제를 `#storytext` 우선, 요약만 있으면 `transcript storytext` 사용으로 수정. 기존 짧은 NPR 글 7편은 캐시 HTML에서 1회 재추출(24문장)
+- macos Edge 폴백 알림 — Edge 합성에 실패해 Apple 음성으로 넘어갈 때 토스트로 알려 주도록 연결
+- macos 번역 펌프 — 일시적인 프로바이더 오류로 배치가 진전 없이 끝나면 20초 뒤 최대 3회 재시도하고, 그 뒤에는 다음 수집·실행까지 기다림
+- macos 앱 아이콘 경고 — 사용되지 않던 dark 슬롯을 `docs/assets/app-icon/`으로 옮겨 `actool`의 `unassigned children` 경고 제거. 앱 번들 아이콘은 light 10슬롯, 메뉴바는 template
 - macos 영어 단어 뜻 오역 — `stars`를 '별', `lying`을 '거짓말하는'으로 번역하던 문제를 문장 맥락 번역으로 수정
 - macos 리더 속도 표시 — Edge 재생 중에도 Apple 배속·목소리가 표시되던 문제 수정
 - macos 사이드바·설정 행 클릭 영역 — 텍스트가 아니라 행 전체를 클릭해도 선택되도록 `contentShape` 적용(섹션·카테고리·설정, 설정 페이지 목록)
@@ -52,6 +57,7 @@
 ### Perf / Cache
 - PERF: 앱 cold start 목표 ≤1.5s · 메모리 ≤300MB (rules/budgets.json), 빌드/테스트로 검증
 - CACHE: 본문 `articles/`, 번역 `data.translations`(`ja|`, `en|`, `gl|en|`), Edge TTS `tts/` MP3, RSS ETag
-- TEST: `swift test` 75개 통과, `xcodebuild` Debug BUILD SUCCEEDED
+- CACHE: Edge 캐시 재사용 실측 — 같은 문장·목소리·배속은 같은 MP3를 돌려주고 수정 시각이 바뀌지 않음. 배속을 바꾸면 새 파일, 캐시 비우기는 0개·0MB 확인
+- TEST: `swift test` 77개 통과, Debug·Release `BUILD SUCCEEDED`, Release 앱 번들 `0.1.0` arm64 adhoc 확인
 - CACHE: 본문 캐시 `Application Support/QuickHeadline/articles/`, 번역 메모리 캐시, RSS ETag 조건부 요청
 - TEST: 이전 `swift test` 41개 통과, `xcodebuild` Debug BUILD SUCCEEDED (경고 0)

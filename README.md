@@ -100,6 +100,10 @@ Scripts/build.sh Release
 
 The app is installed at `~/Applications/QuickHeadline.app`.
 
+Release packaging, Developer ID signing, notarization, and the GitHub Releases
+checklist live in [docs/RELEASE.md](docs/RELEASE.md). App Store distribution is
+not used.
+
 Or manually:
 
 ```sh
@@ -279,6 +283,10 @@ Scripts/build.sh Release
 ```
 
 앱 설치 위치: `~/Applications/QuickHeadline.app`
+
+릴리스 패키징·Developer ID 서명·공증·GitHub Releases 체크리스트는
+[docs/RELEASE.md](docs/RELEASE.md)에 있습니다. 앱 스토어 배포는 사용하지
+않습니다.
 
 코어 테스트:
 

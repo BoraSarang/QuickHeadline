@@ -3,8 +3,8 @@
 > 작업을 시작하면 T-번호 옆에 bd ID를 적는다.
 
 ## 진행 중
-- [ ] T-006 macos 릴리스 준비 — GitHub Releases(원격 없음), Developer ID 서명·공증, 스모크 체크리스트 · bd: qn-9h4
-- [ ] T-008 macos QuickHeadline 전환 P6~P7 — 구 데이터·설정 이관 검증 완료, 문서 갱신 완료. 남은 일: 실제 UI 스모크(언어 전환·영어 3줄·Edge 캐시/폴백·자동 스크롤)와 릴리스 빌드 · bd: qn-1rt
+- [ ] T-006 macos 릴리스 준비 — Release 빌드·ZIP·체크섬·`docs/RELEASE.md` 완료. 남은 일: Git 원격, Developer ID 서명·공증, GitHub Releases 게시 · bd: qn-9h4
+- [ ] T-008 macos QuickHeadline 전환 P6~P7 — 자동 검증 완료(Release 빌드, `swift test` 77, Edge 캐시 재사용·비우기, 영어 3줄 데이터, 번역 펌프 재시도, NPR 본문 재추출). 남은 일: 화면 스모크(언어 전환·영어 3줄·Edge 폴백 토스트)와 영어 pending 백필(앱이 백그라운드에서 계속 처리) · bd: qn-1rt
 
 ## 완료
 - [x] T-008-a macos QuickHeadline P0 — 저장 포맷 v2 호환, `ContentLanguage`, 아이콘 2종 적용

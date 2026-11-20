@@ -1,0 +1,145 @@
+# 릴리스 준비 — macOS
+
+> 대상: QuickHeadline `0.1.0` (Apple Silicon, macOS 26+)
+> 배포 채널: **GitHub Releases 또는 직접 설치만** — 앱 스토어 배포 금지 [HARD]
+> 현재 상태: Release 빌드·테스트 통과, **adhoc 서명**. Developer ID 인증서와
+> Git 원격 저장소가 없어 서명·공증·게시는 보류.
+
+## 1. 현재 가능한 산출물
+
+```sh
+cd /Users/lee/Documents/Apps/QuickHeadline
+./build_and_run.sh release macos --no-run
+
+mkdir -p dist
+ditto -c -k --keepParent \
+  build/Build/Products/Release/QuickHeadline.app \
+  dist/QuickHeadline-0.1.0-macos-arm64.zip
+shasum -a 256 dist/QuickHeadline-0.1.0-macos-arm64.zip \
+  > dist/QuickHeadline-0.1.0-macos-arm64.zip.sha256
+```
+
+`dist/`는 로컬 산출물이며 Git에 커밋하지 않는다.
+
+확인:
+
+```sh
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
+  build/Build/Products/Release/QuickHeadline.app/Contents/Info.plist
+file build/Build/Products/Release/QuickHeadline.app/Contents/MacOS/QuickHeadline
+codesign -dv build/Build/Products/Release/QuickHeadline.app 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier'
+```
+
+기대값: `0.1.0`, `Mach-O 64-bit executable arm64`, `Signature=adhoc`,
+`TeamIdentifier=not set`.
+
+## 2. Developer ID 서명 (인증서 필요)
+
+선행 조건:
+
+- `Developer ID Application: … (TEAMID)` 인증서가 키체인에 있어야 한다.
+- Apple Developer Program 팀 ID.
+- 공증용 Apple ID + 앱 암호(또는 `notarytool` 키체인 프로필).
+
+```sh
+xcodegen generate
+xcodebuild \
+  -project QuickHeadline.xcodeproj \
+  -scheme QuickHeadline \
+  -configuration Release \
+  -destination 'platform=macOS' \
+  -derivedDataPath build \
+  CODE_SIGN_STYLE=Manual \
+  CODE_SIGN_IDENTITY='Developer ID Application: NAME (TEAMID)' \
+  DEVELOPMENT_TEAM=TEAMID \
+  ENABLE_HARDENED_RUNTIME=YES \
+  OTHER_CODE_SIGN_FLAGS='--timestamp --options runtime' \
+  build
+```
+
+`project.yml`의 기본값은 로컬 개발용 `CODE_SIGN_IDENTITY: "-"`,
+`ENABLE_HARDENED_RUNTIME: NO`다. 배포 빌드에서만 위처럼 덮어쓴다.
+
+검증:
+
+```sh
+codesign --verify --deep --strict --verbose=2 \
+  build/Build/Products/Release/QuickHeadline.app
+codesign -dv --verbose=4 \
+  build/Build/Products/Release/QuickHeadline.app 2>&1 | grep -E 'Authority|TeamIdentifier|Runtime'
+```
+
+## 3. 공증·스테이플
+
+```sh
+xcrun notarytool store-credentials QuickHeadlineNotary \
+  --apple-id 'APPLE_ID' \
+  --team-id 'TEAMID' \
+  --password 'APP_SPECIFIC_PASSWORD'
+
+ditto -c -k --keepParent \
+  build/Build/Products/Release/QuickHeadline.app \
+  dist/QuickHeadline-0.1.0-macos-arm64.zip
+
+xcrun notarytool submit dist/QuickHeadline-0.1.0-macos-arm64.zip \
+  --keychain-profile QuickHeadlineNotary --wait
+
+xcrun stapler staple build/Build/Products/Release/QuickHeadline.app
+xcrun stapler validate build/Build/Products/Release/QuickHeadline.app
+spctl -a -vvv -t install build/Build/Products/Release/QuickHeadline.app
+```
+
+공증 통과 후 ZIP을 다시 만든다(스테이플된 앱 포함).
+
+## 4. GitHub Releases
+
+선행 조건: 공개 저장소와 `origin` 원격.
+
+```sh
+git remote add origin git@github.com:USER/QuickHeadline.git
+git push -u origin main
+
+gh release create v0.1.0 \
+  dist/QuickHeadline-0.1.0-macos-arm64.zip \
+  dist/QuickHeadline-0.1.0-macos-arm64.zip.sha256 \
+  --title 'QuickHeadline 0.1.0' \
+  --notes-file docs/CHANGELOG.md
+```
+
+릴리스 노트에는 최소 다음을 적는다.
+
+- macOS 26+ / Apple Silicon
+- Edge TTS는 선택 사항(`pipx install edge-tts`), 없으면 Apple 음성
+- 데이터 위치 `~/Library/Application Support/QuickHeadline`
+- 구 `QuickNihongo` 데이터는 첫 실행에서 복사되며 원본은 보존
+
+## 5. 스모크 체크리스트
+
+자동 검증:
+
+- [x] `cd QuickHeadlineCore && swift test` — 77개 통과
+- [x] `Scripts/build.sh Debug` — BUILD SUCCEEDED
+- [x] `./build_and_run.sh release macos --no-run` — BUILD SUCCEEDED
+- [x] Release 번들 버전·아키텍처·번들 ID 확인
+- [x] Edge 캐시 재사용: 같은 문장·목소리·배속 → 같은 MP3, 수정 시각 불변
+- [x] 배속 변경 → 새 MP3
+- [x] Edge 캐시 비우기 → 0개·0MB, 이후 재합성 성공
+- [x] 영어 글 제목·문장 뜻·`gl|en|` glossary 생성
+- [x] NPR `#storytext`/transcript 본문 추출, 기존 짧은 글 7편 24문장 재추출
+- [x] 영어 pending 번역 펌프 동작(재시작 후 이어서 처리)
+
+화면 확인(사용자 확인 필요):
+
+- [ ] 사이드바 日本語/English 전환, 영어 3줄(영어 / 핵심 단어 뜻 / 한국어 뜻)
+- [ ] 일본어 후리가나·글자 도감, 영어에서 숨김
+- [ ] Edge 재생 중 속도 라벨 `1.00× · Aria` 등 언어별 목소리 표시
+- [ ] `edge-tts` 비활성 시 Apple 폴백과 토스트
+- [ ] 설정 → 음성 캐시 비우기, 프로바이더 테스트 영어 샘플
+- [x] 자동 스크롤(사용자 확인 완료)
+
+## 6. 롤백
+
+- 이전 앱: `~/Applications/QuickNihongo.app` 보존(삭제하지 않음).
+- 데이터: `~/Library/Application Support/QuickNihongo` 원본 보존.
+- 새 데이터: `~/Library/Application Support/QuickHeadline`.
+- 릴리스 태그를 되돌릴 때도 데이터 폴더는 지우지 않는다.

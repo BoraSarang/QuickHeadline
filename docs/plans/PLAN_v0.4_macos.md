@@ -27,7 +27,7 @@
 | 표시 이름 | `QuickNihongo` | `QuickHeadline` |
 | 앱 진입점 | `App/QuickNihongoApp.swift` | `App/QuickHeadlineApp.swift` |
 | Application Support | `.../QuickNihongo/` | `.../QuickHeadline/` |
-| 캐시 | (없음) | `.../Caches/QuickHeadline/TTS/` |
+| 캐시 | (없음) | `.../Application Support/QuickHeadline/tts/` (MP3, 200MB prune) |
 | UserDefaults 키 | `qn.settings.v2`, `qn.translation.providers.v1`, `qn.nextExposureAt` | `qh.settings.v3`, `qh.translation.providers.v1`, `qh.nextExposureAt` |
 | User-Agent | `QuickNihongo/{version}` | `QuickHeadline/{version}` |
 | 로그·UI 문자열 | `QuickNihongo ...` | `QuickHeadline ...` |

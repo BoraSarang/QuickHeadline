@@ -29,3 +29,6 @@ docs/mockups/*.png
 
 # 로그
 *.log
+
+# 릴리스 산출물(로컬 전용)
+dist/
