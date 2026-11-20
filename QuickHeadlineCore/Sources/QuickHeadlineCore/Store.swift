@@ -241,20 +241,25 @@ public enum ArticleFactory {
         return copy
     }
 
-    /// 영어 문장의 glossary를 번역 캐시에서 채운다. 캐시에 없는 단어는 비워 둔다.
+    /// 영어 문장의 glossary와 제목 핵심 단어를 번역 캐시에서 채운다.
+    /// 캐시에 없는 단어는 비워 두고, 다음 번역 주기에 다시 시도한다.
     public static func applyingGlossary(_ article: Article, translations: [String: String]) -> Article {
         guard article.language == .english else { return article }
         var copy = article
+        let titleTerms = GlossaryBuilder.candidates(in: copy.title).compactMap { term -> String? in
+            guard let meaning = TranslationCache.glossaryLookup(translations, term: term),
+                  !meaning.isEmpty else { return nil }
+            return "\(term) \(meaning)"
+        }
+        copy.titleReading = titleTerms.joined(separator: " · ")
         for index in copy.sentences.indices {
             let text = copy.sentences[index].text
             let entries = GlossaryBuilder.candidates(in: text).compactMap { term -> GlossaryEntry? in
-                guard let meaning = TranslationCache.lookup(translations, text: term, language: .english),
+                guard let meaning = TranslationCache.glossaryLookup(translations, term: term),
                       !meaning.isEmpty else { return nil }
                 return GlossaryEntry(term: term, meaning: meaning)
             }
-            if !entries.isEmpty {
-                copy.sentences[index].glossary = entries
-            }
+            copy.sentences[index].glossary = entries
         }
         return copy
     }

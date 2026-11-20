@@ -58,28 +58,36 @@ struct ReaderView: View {
         VStack(spacing: 0) {
             topBar
             Divider().overlay(QNColor.line)
-            ScrollView {
-                HStack(alignment: .top, spacing: 36) {
-                    VStack(alignment: .leading, spacing: 22) {
-                        titleBlock
-                        if live.needsTranslation && !model.translationAvailable
-                            && model.activeTranslationProvider?.type == .appleFM {
-                            translationNotice
+            ScrollViewReader { proxy in
+                ScrollView {
+                    HStack(alignment: .top, spacing: 36) {
+                        VStack(alignment: .leading, spacing: 22) {
+                            titleBlock
+                            if live.needsTranslation && !model.translationAvailable
+                                && model.activeTranslationProvider?.type == .appleFM {
+                                translationNotice
+                            }
+                            listenHeader
+                            sentenceList
+                            readingSummary
+                            sourceFooter
                         }
-                        listenHeader
-                        sentenceList
-                        readingSummary
-                        sourceFooter
-                    }
-                    .frame(maxWidth: QN.readerWidth, alignment: .leading)
+                        .frame(maxWidth: QN.readerWidth, alignment: .leading)
 
-                    rightRail
-                        .frame(width: QN.railWidth)
+                        rightRail
+                            .frame(width: QN.railWidth)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, 34)
+                    .padding(.top, 26)
+                    .padding(.bottom, 40)
                 }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.horizontal, 34)
-                .padding(.top, 26)
-                .padding(.bottom, 40)
+                .onChange(of: speech.currentSentenceID) { _, sentenceID in
+                    guard isPlayingArticle, let sentenceID else { return }
+                    withAnimation(.easeInOut(duration: 0.35)) {
+                        proxy.scrollTo(sentenceID, anchor: .center)
+                    }
+                }
             }
         }
         .background(QNColor.bg)
@@ -91,10 +99,10 @@ struct ReaderView: View {
                     meaning: wordMeaning,
                     loading: loadingMeaning,
                     onSpeak: {
+                        let spoken = live.language == .japanese ? model.tokenReading(token) : token.surface
                         speech.speakText(
-                            model.tokenReading(token),
-                            rateFactor: model.settings.speechRate,
-                            voiceIdentifier: model.settings.voiceIdentifier
+                            spoken,
+                            configuration: model.speechConfiguration(for: live.language)
                         )
                     },
                     onSave: {
@@ -238,15 +246,16 @@ struct ReaderView: View {
 
             ThreeLineTitle(
                 japanese: live.title,
-                pronunciation: QNPronunciation.title(live),
+                pronunciation: live.middleLineText,
                 meaning: live.titleMeaning,
                 jpSize: 30,
                 pronSize: 14,
                 meaningSize: 14.5,
                 spacing: 5,
-                showFurigana: model.settings.showFurigana,
+                showFurigana: live.language == .japanese && model.settings.showFurigana,
                 meaningPending: live.titleMeaning.isEmpty,
-                showPronunciation: model.settings.showPronunciation,
+                showPronunciation: model.settings.showPronunciation
+                    && (live.language == .japanese || model.settings.showGlossary),
                 showMeaning: model.settings.showMeaning
             )
         }
@@ -257,7 +266,9 @@ struct ReaderView: View {
             Image(systemName: "character.book.closed")
                 .font(.system(size: 11))
                 .foregroundStyle(QNColor.gold)
-            Text(L("뜻 번역을 사용할 수 없어요. 시스템 설정에서 일본어↔한국어 번역을 설치해 주세요."))
+            Text(live.language == .japanese
+                 ? L("뜻 번역을 사용할 수 없어요. 시스템 설정에서 일본어↔한국어 번역을 설치해 주세요.")
+                 : L("뜻 번역을 사용할 수 없어요. 시스템 설정에서 영어↔한국어 번역을 설치해 주세요."))
                 .font(QNFont.caption(11.5))
                 .foregroundStyle(QNColor.textSoft)
             Spacer()
@@ -297,11 +308,17 @@ struct ReaderView: View {
             .buttonStyle(QNPrimaryButtonStyle())
 
             Menu {
-                ForEach([0.7, 0.85, 1.0], id: \.self) { rate in
+                ForEach(rateOptions, id: \.self) { rate in
                     Button {
-                        model.updateSettings { $0.speechRate = rate }
+                        model.updateSettings {
+                            if usesEdge {
+                                $0.edgeRate = rate
+                            } else {
+                                $0.speechRate = rate
+                            }
+                        }
                     } label: {
-                        if abs(model.settings.speechRate - rate) < 0.01 {
+                        if abs(displayRate - rate) < 0.01 {
                             Label(L("%.2f×", rate), systemImage: "checkmark")
                         } else {
                             Text(L("%.2f×", rate))
@@ -310,7 +327,7 @@ struct ReaderView: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(L("%.2f×", model.settings.speechRate))
+                    Text(L("%.2f×", displayRate))
                     Text("·")
                     Text(voiceName)
                 }
@@ -333,20 +350,41 @@ struct ReaderView: View {
     }
 
     private var voiceName: String {
-        if let id = model.settings.voiceIdentifier, let voice = AVSpeechSynthesisVoice(identifier: id) {
+        if usesEdge {
+            let id = live.language == .japanese
+                ? model.settings.edgeJapaneseVoice
+                : model.settings.edgeEnglishVoice
+            return EdgeTTS.voices.first(where: { $0.id == id })?.name ?? L("Edge 음성")
+        }
+        if let id = model.settings.voiceIdentifier(for: live.language),
+           let voice = AVSpeechSynthesisVoice(identifier: id) {
             return voice.name.replacingOccurrences(of: " (Enhanced)", with: "")
         }
+        let needle = live.language == .japanese ? "kyoko" : "samantha"
         return AVSpeechSynthesisVoice.speechVoices().first(where: {
-            $0.name.localizedCaseInsensitiveContains("kyoko")
+            $0.name.localizedCaseInsensitiveContains(needle)
         })?.name ?? L("시스템 음성")
+    }
+
+    private var usesEdge: Bool {
+        model.settings.ttsEngine != .apple && EdgeTTS.isInstalled
+    }
+
+    private var displayRate: Double {
+        usesEdge ? model.settings.edgeRate : model.settings.speechRate
+    }
+
+    private var rateOptions: [Double] {
+        usesEdge ? [0.8, 1.0, 1.2] : [0.7, 0.85, 1.0]
     }
 
     // MARK: - Sentences
 
     private var sentenceList: some View {
-        LazyVStack(spacing: 12) {
+        VStack(spacing: 12) {
             ForEach(sentences) { sentence in
                 sentenceCard(sentence)
+                    .id(sentence.id)
             }
         }
     }
@@ -360,8 +398,8 @@ struct ReaderView: View {
                     TokenChip(
                         token: token,
                         size: 20,
-                        showFurigana: model.settings.showFurigana,
-                        highlightNew: token.surface.unicodeScalars.contains { scalar in
+                        showFurigana: live.language == .japanese && model.settings.showFurigana,
+                        highlightNew: live.language == .japanese && token.surface.unicodeScalars.contains { scalar in
                             model.recentlyNewCharacters.contains(String(Character(scalar)))
                         },
                         onTap: {
@@ -371,12 +409,16 @@ struct ReaderView: View {
                 }
             }
 
-            if model.settings.showPronunciation {
-                Text(QNPronunciation.sentence(sentence))
-                    .font(QNFont.pron(12.5))
-                    .foregroundStyle(QNColor.jade)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+            if model.settings.showPronunciation,
+               live.language == .japanese || model.settings.showGlossary {
+                let middle = live.middleLineText(for: sentence)
+                if !middle.isEmpty {
+                    Text(middle)
+                        .font(QNFont.pron(12.5))
+                        .foregroundStyle(QNColor.jade)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
             }
 
             if model.settings.showMeaning {
@@ -617,7 +659,7 @@ struct ReaderView: View {
 
     private func select(_ token: Token) {
         selectedToken = token
-        wordMeaning = MiniDictionary.meaning(for: token)
+        wordMeaning = live.language == .japanese ? MiniDictionary.meaning(for: token) : nil
         loadingMeaning = false
         model.recordCharacters(from: token.surface, articleID: live.id, reason: .wordTap)
         guard wordMeaning == nil else { return }

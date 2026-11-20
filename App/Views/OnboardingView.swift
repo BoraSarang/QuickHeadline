@@ -5,7 +5,12 @@ struct OnboardingView: View {
     @EnvironmentObject private var model: AppModel
 
     @State private var step = 0
-    @State private var selected: Set<String> = Set(AppSettings.default.categories)
+    @State private var editingLanguage: ContentLanguage = .japanese
+    @State private var enabledLanguages: Set<ContentLanguage> = [.japanese, .english]
+    @State private var selections: [ContentLanguage: Set<String>] = [
+        .japanese: Set(AppSettings.default.categories),
+        .english: Set(AppSettings.default.englishCategories)
+    ]
     @State private var customURLs: [String] = []
     @State private var draftURL = ""
     @State private var urlError: String?
@@ -14,8 +19,13 @@ struct OnboardingView: View {
     @State private var autoSpeak = true
     @State private var quietHours = true
 
-    private var orderedSelection: [String] {
-        CategoryCatalog.all.map(\.japanese).filter { selected.contains($0) }
+    private var selected: Set<String> {
+        selections[editingLanguage] ?? []
+    }
+
+    private func orderedSelection(for language: ContentLanguage) -> [String] {
+        let values = selections[language] ?? []
+        return CategoryCatalog.items(for: language).map(\.japanese).filter { values.contains($0) }
     }
 
     var body: some View {
@@ -42,11 +52,11 @@ struct OnboardingView: View {
             Spacer(minLength: 24)
 
             VStack(alignment: .leading, spacing: 9) {
-                Text(L("앱을 열지 않아도, 일본어가 조금씩."))
+                Text(L("앱을 열지 않아도, 일본어와 영어가 조금씩."))
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(QNColor.text)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(L("30분마다 note.com의 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요."))
+                Text(L("30분마다 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요."))
                     .font(QNFont.body(13))
                     .foregroundStyle(QNColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -162,14 +172,16 @@ struct OnboardingView: View {
                 Text(L("무엇을 읽고 싶나요?"))
                     .font(QNFont.display(25))
                     .foregroundStyle(QNColor.text)
-                Text(L("2~3개를 골라 주세요. 그 주제의 공개 note.com 글을 모아 둬요. 언제든 바꿀 수 있어요."))
+                Text(L("2~3개를 골라 주세요. 일본어는 note.com에서, 영어는 검증된 RSS에서 모아 둬요. 언제든 바꿀 수 있어요."))
                     .font(QNFont.body(12.5))
                     .foregroundStyle(QNColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            languageToggleRow
+
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 130, maximum: 170), spacing: 8)], spacing: 8) {
-                ForEach(CategoryCatalog.all) { item in
+                ForEach(CategoryCatalog.items(for: editingLanguage)) { item in
                     categoryCard(item)
                 }
             }
@@ -190,22 +202,76 @@ struct OnboardingView: View {
             HStack(spacing: 6) {
                 Image(systemName: "lock")
                     .font(.system(size: 9))
-                Text(L("note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요."))
+                Text(L("공개 RSS와 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요."))
                     .font(QNFont.caption(10.5))
             }
             .foregroundStyle(QNColor.faint)
         }
     }
 
+    private var languageToggleRow: some View {
+        HStack(spacing: 6) {
+            ForEach(ContentLanguage.allCases, id: \.self) { language in
+                let isEnabled = enabledLanguages.contains(language)
+                let isEditing = editingLanguage == language
+                Button {
+                    selectLanguage(language)
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(language == .japanese ? "日本語" : "English")
+                            .font(QNFont.caption(12).weight(isEditing ? .semibold : .regular))
+                        Image(systemName: isEnabled ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 9))
+                            .opacity(isEnabled ? 1 : 0.5)
+                    }
+                    .foregroundStyle(isEditing ? QNColor.accentInk : QNColor.textSoft)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(isEditing ? QNColor.accent : QNColor.surface2)
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(language == .japanese ? L("일본어") : L("영어"))
+                .accessibilityValue(isEnabled ? L("사용함") : L("사용 안 함"))
+            }
+            Spacer()
+            Toggle(L("이 언어 사용"), isOn: Binding(
+                get: { enabledLanguages.contains(editingLanguage) },
+                set: { setEditingLanguageEnabled($0) }
+            ))
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .font(QNFont.caption(10.5))
+            .disabled(enabledLanguages.count <= 1 && enabledLanguages.contains(editingLanguage))
+        }
+    }
+
+    private func selectLanguage(_ language: ContentLanguage) {
+        editingLanguage = language
+        enabledLanguages.insert(language)
+    }
+
+    private func setEditingLanguageEnabled(_ enabled: Bool) {
+        if enabled {
+            enabledLanguages.insert(editingLanguage)
+        } else if enabledLanguages.count > 1 {
+            enabledLanguages.remove(editingLanguage)
+        }
+    }
+
     private func categoryCard(_ item: CategoryCatalog.Item) -> some View {
         let isOn = selected.contains(item.japanese)
         return Button {
+            var values = selections[editingLanguage] ?? []
             if isOn {
-                guard selected.count > 1 else { return }
-                selected.remove(item.japanese)
+                guard values.count > 1 else { return }
+                values.remove(item.japanese)
             } else {
-                selected.insert(item.japanese)
+                values.insert(item.japanese)
             }
+            selections[editingLanguage] = values
         } label: {
             HStack(spacing: 9) {
                 Text(item.symbol)
@@ -217,7 +283,7 @@ struct OnboardingView: View {
                             .fill(isOn ? QNColor.accent : QNColor.surface2)
                     )
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(item.japanese)
+                    Text(editingLanguage == .japanese ? item.japanese : item.english)
                         .font(QNFont.jp(13, weight: .medium))
                         .foregroundStyle(QNColor.text)
                     Text(L(item.korean))
@@ -244,7 +310,7 @@ struct OnboardingView: View {
             .contentShape(RoundedRectangle(cornerRadius: QN.rMD, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(item.japanese) \(L(item.korean))")
+        .accessibilityLabel("\(editingLanguage == .japanese ? item.japanese : item.english) \(L(item.korean))")
         .accessibilityValue(isOn ? L("선택됨") : L("선택 안 됨"))
     }
 
@@ -253,7 +319,7 @@ struct OnboardingView: View {
             Text(L("직접 추가"))
                 .font(QNFont.caption(11).weight(.semibold))
                 .foregroundStyle(QNColor.textSoft)
-            Text(L("크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요."))
+            Text(L("note.com 주소나 영어권 RSS·기사 주소를 넣을 수 있어요."))
                 .font(QNFont.caption(10.5))
                 .foregroundStyle(QNColor.faint)
 
@@ -319,8 +385,8 @@ struct OnboardingView: View {
     private func addCustomURL() {
         let raw = draftURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else { return }
-        guard let parsed = NoteURLParser.parse(raw) else {
-            urlError = L("note.com 주소를 확인해 주세요.")
+        guard let parsed = SourceURLParser.parse(raw) else {
+            urlError = L("주소를 확인해 주세요.")
             return
         }
         let canonical = parsed.canonicalURL.absoluteString
@@ -525,7 +591,9 @@ struct OnboardingView: View {
 
     private func finish() {
         model.completeOnboarding(
-            categories: orderedSelection.isEmpty ? ["旅行"] : orderedSelection,
+            categories: orderedSelection(for: .japanese).isEmpty ? ["旅行"] : orderedSelection(for: .japanese),
+            englishCategories: orderedSelection(for: .english).isEmpty ? ["Travel", "Life", "Culture"] : orderedSelection(for: .english),
+            enabledLanguages: ContentLanguage.allCases.filter { enabledLanguages.contains($0) },
             customURLs: customURLs,
             intervalMinutes: intervalMinutes,
             holdSeconds: holdSeconds,

@@ -30,8 +30,11 @@ struct FloatingCardView: View {
     private var hold: Double { Double(max(4, settings.holdSeconds)) }
     private var progress: Double { max(0, min(1, remaining / hold)) }
     private var secondsLeft: Int { max(0, Int(ceil(remaining))) }
-    private var pronunciation: String { QNPronunciation.title(article) }
+    private var pronunciation: String { article.middleLineText }
     private var meaningPending: Bool { article.titleMeaning.isEmpty }
+    private var showsMiddleLine: Bool {
+        settings.showPronunciation && (article.language == .japanese || settings.showGlossary)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -46,9 +49,9 @@ struct FloatingCardView: View {
                 pronSize: 13,
                 meaningSize: 13.5,
                 spacing: 4,
-                showFurigana: settings.showFurigana,
+                showFurigana: article.language == .japanese && settings.showFurigana,
                 meaningPending: meaningPending,
-                showPronunciation: settings.showPronunciation,
+                showPronunciation: showsMiddleLine,
                 showMeaning: settings.showMeaning,
                 maxTitleLines: 3
             )
@@ -126,7 +129,7 @@ struct FloatingCardView: View {
             Text("·")
                 .font(QNFont.caption(11))
                 .foregroundStyle(QNColor.faint)
-            Text(CategoryCatalog.label(article.category))
+            Text(CategoryCatalog.label(article.category, language: article.language))
                 .font(QNFont.caption(11).weight(.medium))
                 .foregroundStyle(QNColor.muted)
             Spacer()
@@ -159,7 +162,7 @@ struct FloatingCardView: View {
             Text(L("%d분", article.readingMinutes))
                 .font(QNFont.caption(12))
                 .foregroundStyle(QNColor.muted)
-            QNPill(text: CategoryCatalog.label(article.category))
+            QNPill(text: CategoryCatalog.label(article.category, language: article.language))
             Spacer()
             Button(action: onOpen) {
                 HStack(spacing: 4) {
@@ -187,7 +190,7 @@ struct FloatingCardView: View {
                 .foregroundStyle(settings.autoSpeak ? QNColor.accent : QNColor.faint)
             Text(
                 settings.autoSpeak
-                    ? L("자동 읽기 · %.1f× · %@", settings.speechRate, voiceName)
+                    ? L("자동 읽기 · %.1f× · %@", displayRate, voiceName)
                     : L("자동 읽기 꺼짐")
             )
             .font(QNFont.caption(11))
@@ -201,12 +204,26 @@ struct FloatingCardView: View {
         }
     }
 
+    private var usesEdge: Bool {
+        settings.ttsEngine != .apple && EdgeTTS.isInstalled
+    }
+
+    private var displayRate: Double {
+        usesEdge ? settings.edgeRate : settings.speechRate
+    }
+
     private var voiceName: String {
-        if let id = settings.voiceIdentifier, let voice = AVSpeechSynthesisVoice(identifier: id) {
+        if usesEdge {
+            let id = article.language == .japanese ? settings.edgeJapaneseVoice : settings.edgeEnglishVoice
+            return EdgeTTS.voices.first(where: { $0.id == id })?.name ?? L("Edge 음성")
+        }
+        if let id = settings.voiceIdentifier(for: article.language),
+           let voice = AVSpeechSynthesisVoice(identifier: id) {
             return voice.name.replacingOccurrences(of: " (Enhanced)", with: "")
         }
+        let needle = article.language == .japanese ? "kyoko" : "samantha"
         return AVSpeechSynthesisVoice.speechVoices().first(where: {
-            $0.name.localizedCaseInsensitiveContains("kyoko")
+            $0.name.localizedCaseInsensitiveContains(needle)
         })?.name ?? L("시스템 음성")
     }
 }

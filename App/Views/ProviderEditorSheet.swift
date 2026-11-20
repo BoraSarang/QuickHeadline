@@ -18,6 +18,7 @@ struct ProviderEditorSheet: View {
     @State private var statusMessage: String?
     @State private var statusOK = false
     @State private var testing = false
+    @State private var testLanguage: ContentLanguage = .japanese
     @State private var confirmingDelete = false
 
     init(provider: TranslationProvider, isNew: Bool) {
@@ -187,6 +188,13 @@ struct ProviderEditorSheet: View {
                     Button(L("연결 테스트")) { testConnection() }
                         .buttonStyle(QNSecondaryButtonStyle())
                         .disabled(testing || !isValid)
+                    Picker("", selection: $testLanguage) {
+                        Text("日本語").tag(ContentLanguage.japanese)
+                        Text("English").tag(ContentLanguage.english)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 150)
                     if testing {
                         ProgressView().controlSize(.small)
                     }
@@ -199,7 +207,7 @@ struct ProviderEditorSheet: View {
                     }
                     Spacer()
                 }
-                Text(L("짧은 일본어 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요."))
+                Text(L("짧은 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요."))
                     .font(QNFont.caption(10.5))
                     .foregroundStyle(QNColor.faint)
 
@@ -290,7 +298,7 @@ struct ProviderEditorSheet: View {
         testing = true
         statusMessage = nil
         Task {
-            let result = await model.testProvider(draft)
+            let result = await model.testProvider(draft, language: testLanguage)
             testing = false
             switch result {
             case .success(let seconds):

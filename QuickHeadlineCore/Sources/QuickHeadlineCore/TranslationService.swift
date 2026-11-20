@@ -105,4 +105,14 @@ public enum TranslationCache {
         if language == .japanese { return translations[text] }
         return nil
     }
+
+    /// 영어 단어 뜻은 문장 맥락으로 번역하므로 문장 번역과 섞이지 않게
+    /// 별도 접두사를 쓴다. `en|term` 형식의 예전 단어 캐시는 읽지 않는다.
+    public static func glossaryKey(_ term: String) -> String {
+        "gl|en|\(term.lowercased())"
+    }
+
+    public static func glossaryLookup(_ translations: [String: String], term: String) -> String? {
+        translations[Self.glossaryKey(term)]
+    }
 }

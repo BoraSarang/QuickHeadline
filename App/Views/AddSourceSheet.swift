@@ -9,8 +9,12 @@ struct AddSourceSheet: View {
     @State private var category: String = "旅行"
     @State private var error: String?
 
-    private var parsed: ParsedNoteURL? {
-        NoteURLParser.parse(rawURL)
+    private var parsed: ParsedSourceURL? {
+        SourceURLParser.parse(rawURL)
+    }
+
+    private var activeLanguage: ContentLanguage {
+        parsed?.language ?? model.settings.selectedLanguage
     }
 
     private var kindLabel: String? {
@@ -20,6 +24,8 @@ struct AddSourceSheet: View {
         case .magazine: return L("매거진 RSS")
         case .hashtag: return L("해시태그 RSS")
         case .article: return L("개별 글")
+        case .feed: return L("RSS 피드")
+        case .bundled: return L("번들")
         }
     }
 
@@ -30,7 +36,7 @@ struct AddSourceSheet: View {
                     Text(L("소스 추가"))
                         .font(QNFont.display(20))
                         .foregroundStyle(QNColor.text)
-                    Text(L("note.com의 공개 RSS 또는 공개 글 주소를 넣어 주세요."))
+                    Text(L("note.com 주소나 영어권 RSS·기사 주소를 넣어 주세요."))
                         .font(QNFont.caption(11))
                         .foregroundStyle(QNColor.muted)
                 }
@@ -88,7 +94,7 @@ struct AddSourceSheet: View {
                         Spacer()
                     }
                 } else if !rawURL.isEmpty {
-                    Text(L("note.com 주소를 확인해 주세요."))
+                    Text(L("주소를 확인해 주세요."))
                         .font(QNFont.caption(10.5))
                         .foregroundStyle(QNColor.danger)
                 }
@@ -99,8 +105,9 @@ struct AddSourceSheet: View {
                     .font(QNFont.caption(10.5).weight(.semibold))
                     .foregroundStyle(QNColor.textSoft)
                 Picker("", selection: $category) {
-                    ForEach(CategoryCatalog.all) { item in
-                        Text("\(item.japanese) · \(L(item.korean))").tag(item.japanese)
+                    ForEach(CategoryCatalog.items(for: activeLanguage)) { item in
+                        Text("\(activeLanguage == .japanese ? item.japanese : item.english) · \(L(item.korean))")
+                            .tag(item.japanese)
                     }
                 }
                 .labelsHidden()
@@ -119,6 +126,7 @@ struct AddSourceSheet: View {
                             Button {
                                 rawURL = value
                                 error = nil
+                                syncCategory()
                             } label: {
                                 Text(value)
                                     .font(QNFont.caption(10))
@@ -160,17 +168,28 @@ struct AddSourceSheet: View {
             }
         }
         .padding(22)
-        .frame(width: 470)
+        .frame(width: 500)
         .background(QNColor.bg)
+        .onChange(of: rawURL) { _, _ in syncCategory() }
+        .onAppear { syncCategory() }
     }
 
     private var suggestions: [String] {
-        ["note.com/hashtag/旅行", "note.com/hashtag/暮らし", "note.com/info"]
+        ["note.com/hashtag/旅行", "note.com/hashtag/暮らし",
+         "theguardian.com/travel/rss", "feeds.bbci.co.uk/news/rss.xml"]
+    }
+
+    private func syncCategory() {
+        guard let parsed else { return }
+        let allowed = Set(CategoryCatalog.items(for: parsed.language).map(\.japanese))
+        if !allowed.contains(category) {
+            category = parsed.suggestedCategory
+        }
     }
 
     private func add() {
         guard let parsed else {
-            error = L("note.com 주소를 확인해 주세요.")
+            error = L("주소를 확인해 주세요.")
             return
         }
         if let message = model.addSource(urlString: parsed.canonicalURL.absoluteString, category: category) {

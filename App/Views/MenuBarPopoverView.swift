@@ -8,7 +8,7 @@ struct MenuBarPopoverView: View {
     @Environment(\.openSettings) private var openSettings
 
     private var latest: Article? {
-        model.data.sortedArticles.first
+        model.articles.first
     }
 
     var body: some View {
@@ -99,7 +99,7 @@ struct MenuBarPopoverView: View {
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
-                    QNPill(text: CategoryCatalog.label(article.category), color: QNColor.accent)
+                    QNPill(text: CategoryCatalog.label(article.category, language: article.language), color: QNColor.accent)
                     Text(article.author)
                         .font(QNFont.caption(9.5))
                         .foregroundStyle(QNColor.muted)
@@ -121,10 +121,16 @@ struct MenuBarPopoverView: View {
                     .foregroundStyle(QNColor.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(QNPronunciation.title(article))
-                    .font(QNFont.pron(10.5))
-                    .foregroundStyle(QNColor.jade)
-                    .lineLimit(1)
+                if model.settings.showPronunciation,
+                   article.language == .japanese || model.settings.showGlossary {
+                    let middle = article.middleLineText
+                    if !middle.isEmpty {
+                        Text(middle)
+                            .font(QNFont.pron(10.5))
+                            .foregroundStyle(QNColor.jade)
+                            .lineLimit(1)
+                    }
+                }
                 Text(article.titleMeaning.isEmpty ? L("뜻 준비 중") : article.titleMeaning)
                     .font(QNFont.meaning(11))
                     .foregroundStyle(QNColor.textSoft)

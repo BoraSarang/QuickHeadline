@@ -62,11 +62,43 @@ public struct TranslationProviderClient {
         guard provider.isConfigured else { throw TranslationProviderError.notConfigured }
 
         var output: [String] = []
-        let limits = provider.type == .ollama ? (maxItems: 10, maxChars: 3_000) : (maxItems: 20, maxChars: 6_000)
+        // 로컬·소형 모델은 20개보다 10~12개에서 개수 오류가 적다.
+        let limits = provider.type == .ollama
+            ? (maxItems: 10, maxChars: 3_000)
+            : (maxItems: 12, maxChars: 4_000)
         for chunk in Self.chunks(cleaned, maxItems: limits.maxItems, maxChars: limits.maxChars) {
-            output.append(contentsOf: try await translateChunk(chunk, language: language, provider: provider, apiKey: apiKey))
+            output.append(contentsOf: try await translateChunkWithRetry(
+                chunk,
+                language: language,
+                provider: provider,
+                apiKey: apiKey
+            ))
         }
         return output
+    }
+
+    private func translateChunkWithRetry(
+        _ texts: [String],
+        language: ContentLanguage,
+        provider: TranslationProvider,
+        apiKey: String
+    ) async throws -> [String] {
+        do {
+            return try await translateChunk(texts, language: language, provider: provider, apiKey: apiKey)
+        } catch TranslationProviderError.countMismatch where texts.count > 1 {
+            // 모델이 문장을 빠뜨렸다. 절반으로 나눠 다시 시도하면 대부분 복구된다.
+            let mid = texts.count / 2
+            let head = try await translateChunkWithRetry(
+                Array(texts[..<mid]), language: language, provider: provider, apiKey: apiKey
+            )
+            let tail = try await translateChunkWithRetry(
+                Array(texts[mid...]), language: language, provider: provider, apiKey: apiKey
+            )
+            return head + tail
+        } catch TranslationProviderError.http(let status) where Self.isRetryable(status) {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            return try await translateChunk(texts, language: language, provider: provider, apiKey: apiKey)
+        }
     }
 
     private func translateChunk(
@@ -76,7 +108,7 @@ public struct TranslationProviderClient {
         apiKey: String
     ) async throws -> [String] {
         var request = try Self.makeChatRequest(texts: texts, language: language, provider: provider, apiKey: apiKey)
-        request.timeoutInterval = 180
+        request.timeoutInterval = 90
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw TranslationProviderError.http(status) }
@@ -84,6 +116,138 @@ public struct TranslationProviderClient {
             throw TranslationProviderError.emptyResponse
         }
         return try Self.parseTranslations(content, expected: texts.count)
+    }
+
+    private static func isRetryable(_ status: Int) -> Bool {
+        [429, 500, 502, 503, 504].contains(status)
+    }
+
+    // MARK: - Glossary
+
+    /// 문장 맥락과 함께 단어 뜻을 묻는다. `stars`처럼 명사·동사가 같은
+    /// 표기인 단어를 문장에 맞는 뜻으로 고르기 위해서다.
+    public func translateGlossary(
+        _ items: [GlossaryRequest],
+        provider: TranslationProvider,
+        apiKey: String
+    ) async throws -> [String] {
+        guard provider.type != .appleFM else { throw TranslationProviderError.notConfigured }
+        guard !items.isEmpty else { return [] }
+        guard provider.isConfigured else { throw TranslationProviderError.notConfigured }
+
+        var output: [String] = []
+        var batch: [GlossaryRequest] = []
+        var chars = 0
+        for item in items {
+            let size = item.term.count + item.sentence.count
+            if !batch.isEmpty, batch.count >= 20 || chars + size > 6_000 {
+                output.append(contentsOf: try await Self.translateGlossaryChunkWithRetry(
+                    batch,
+                    provider: provider,
+                    apiKey: apiKey,
+                    session: session
+                ))
+                batch = []
+                chars = 0
+            }
+            batch.append(item)
+            chars += size
+        }
+        if !batch.isEmpty {
+            output.append(contentsOf: try await Self.translateGlossaryChunkWithRetry(
+                batch,
+                provider: provider,
+                apiKey: apiKey,
+                session: session
+            ))
+        }
+        return output
+    }
+
+    private static func translateGlossaryChunkWithRetry(
+        _ items: [GlossaryRequest],
+        provider: TranslationProvider,
+        apiKey: String,
+        session: URLSession
+    ) async throws -> [String] {
+        do {
+            var request = try makeGlossaryRequest(items: items, provider: provider, apiKey: apiKey)
+            request.timeoutInterval = 90
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 else { throw TranslationProviderError.http(status) }
+            guard let content = responseText(data) else {
+                throw TranslationProviderError.emptyResponse
+            }
+            return try parseTranslations(content, expected: items.count)
+        } catch TranslationProviderError.countMismatch where items.count > 1 {
+            let mid = items.count / 2
+            let head = try await translateGlossaryChunkWithRetry(
+                Array(items[..<mid]), provider: provider, apiKey: apiKey, session: session
+            )
+            let tail = try await translateGlossaryChunkWithRetry(
+                Array(items[mid...]), provider: provider, apiKey: apiKey, session: session
+            )
+            return head + tail
+        } catch TranslationProviderError.http(let status) where isRetryable(status) {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            var request = try makeGlossaryRequest(items: items, provider: provider, apiKey: apiKey)
+            request.timeoutInterval = 90
+            let (data, response) = try await session.data(for: request)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard code == 200 else { throw TranslationProviderError.http(code) }
+            guard let content = responseText(data) else {
+                throw TranslationProviderError.emptyResponse
+            }
+            return try parseTranslations(content, expected: items.count)
+        }
+    }
+
+    static func makeGlossaryRequest(
+        items: [GlossaryRequest],
+        provider: TranslationProvider,
+        apiKey: String
+    ) throws -> URLRequest {
+        guard let url = TranslationEndpoint.chat(for: provider) else {
+            throw TranslationProviderError.notConfigured
+        }
+        let model = provider.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !model.isEmpty else { throw TranslationProviderError.notConfigured }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if provider.type == .openAICompatible, !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        Self.applyUserAgent(to: &request)
+
+        let payloadItems = items.map { ["term": $0.term, "sentence": $0.sentence] }
+        let userContent = (try? JSONSerialization.data(withJSONObject: payloadItems))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let payload: [String: Any] = [
+            "model": model,
+            "messages": [
+                ["role": "system", "content": glossaryPrompt(count: items.count)],
+                ["role": "user", "content": userContent]
+            ],
+            "temperature": 0.1,
+            "stream": false
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        return request
+    }
+
+    static func glossaryPrompt(count: Int) -> String {
+        """
+        You are a Korean vocabulary glossarist for English learners.
+        Each user item has "term" and "sentence".
+        - Give the meaning of the term AS USED IN THAT SENTENCE, in Korean.
+        - Use 1-3 Korean words. Do not include the English term or explanations.
+        - If the term is a proper noun, give its usual Korean transliteration.
+        - Return only a JSON object: {"translations": ["...", "..."]}.
+        - The array must contain exactly \(count) strings in the same order as the input.
+        """
     }
 
     // MARK: - Models

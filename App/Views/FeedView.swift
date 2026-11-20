@@ -77,10 +77,10 @@ struct FeedView: View {
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                filterChip(title: L("전체"), count: model.data.articles.count, category: nil)
-                ForEach(model.settings.categories, id: \.self) { category in
+                filterChip(title: L("전체"), count: model.articles.count, category: nil)
+                ForEach(model.sourceCategories, id: \.self) { category in
                     filterChip(
-                        title: CategoryCatalog.label(category),
+                        title: CategoryCatalog.label(category, language: model.settings.selectedLanguage),
                         count: model.categoryCount(category),
                         category: category
                     )
@@ -256,7 +256,7 @@ private struct FeedRow: View {
                                 .fill(QNColor.accent)
                                 .frame(width: 6, height: 6)
                         }
-                        QNPill(text: CategoryCatalog.label(article.category))
+                        QNPill(text: CategoryCatalog.label(article.category, language: article.language))
                         Text(article.author)
                             .font(QNFont.caption(11))
                             .foregroundStyle(QNColor.muted)
@@ -277,15 +277,16 @@ private struct FeedRow: View {
 
                     ThreeLineTitle(
                         japanese: article.title,
-                        pronunciation: QNPronunciation.title(article),
+                        pronunciation: article.middleLineText,
                         meaning: article.titleMeaning,
                         jpSize: 19,
                         pronSize: 11.5,
                         meaningSize: 12.5,
                         spacing: 3,
-                        showFurigana: model.settings.showFurigana,
+                        showFurigana: article.language == .japanese && model.settings.showFurigana,
                         meaningPending: article.titleMeaning.isEmpty,
-                        showPronunciation: model.settings.showPronunciation,
+                        showPronunciation: model.settings.showPronunciation
+                            && (article.language == .japanese || model.settings.showGlossary),
                         showMeaning: model.settings.showMeaning
                     )
                 }
@@ -293,7 +294,9 @@ private struct FeedRow: View {
                 Spacer(minLength: 4)
 
                 VStack(alignment: .trailing, spacing: 7) {
-                    QNRing(value: percent, size: 42)
+                    if article.language.usesCharacterCoverage {
+                        QNRing(value: percent, size: 42)
+                    }
                     Text(QNFormat.age(article.publishedAt))
                         .font(QNFont.caption(10.5))
                         .foregroundStyle(QNColor.faint)

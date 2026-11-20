@@ -29,13 +29,14 @@ enum SidebarSection: String, CaseIterable, Identifiable {
 
 /// Pages shown in the separate Settings window (⌘,).
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, exposure, categories, reading, collection, sources
+    case general, language, exposure, categories, reading, collection, sources
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: return L("일반")
+        case .language: return L("언어")
         case .exposure: return L("노출")
         case .categories: return L("카테고리")
         case .reading: return L("읽기")
@@ -47,6 +48,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .general: return "gearshape"
+        case .language: return "globe"
         case .exposure: return "rectangle.on.rectangle"
         case .categories: return "square.grid.2x2"
         case .reading: return "textformat"
@@ -91,6 +93,8 @@ final class AppModel: ObservableObject {
     @Published var lastError: String?
     @Published var lastErrorCode: String?
     @Published var translationAvailable = true
+    /// 원격 프로바이더가 실패해 Apple Translation으로 대신했을 때의 안내.
+    @Published var translationNotice: String?
     @Published var translationProviders: TranslationProviderSettings {
         didSet { TranslationProviderStore.save(translationProviders) }
     }
@@ -115,6 +119,9 @@ final class AppModel: ObservableObject {
     private var collectTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
     private var translatingCount = 0
+    private var translationBatchRunning = false
+    private var translationPumpScheduled = false
+    private var didFallbackToApple = false
     private var lastRefreshAttempt: Date?
     private var lastCategories: String = ""
     private var lastCollectInterval: Int = 30
@@ -155,6 +162,9 @@ final class AppModel: ObservableObject {
             }
         }
 
+        loadedData = Self.cleaningEnglishMetadata(in: loadedData)
+        loadedData = Self.refreshingEnglishGlossaries(in: loadedData)
+
         self.settings = loadedSettings
         self.data = loadedData
         self.translationProviders = loadedProviders
@@ -167,6 +177,68 @@ final class AppModel: ObservableObject {
 
         configureSpeechCallbacks()
         bootstrap()
+    }
+
+    /// BBC·Guardian 메타데이터가 문장으로 섞여 들어온 초기 영어 글을 한 번 정리한다.
+    /// 새 수집분은 `ArticleExtractor`가 걸러내므로 이 정리는 v1에서만 필요하다.
+    private static func cleaningEnglishMetadata(in dataset: AppDataSet) -> AppDataSet {
+        let key = "qh.cleanup.englishMetadata.v1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return dataset }
+        var copy = dataset
+        for index in copy.articles.indices where copy.articles[index].language == .english {
+            let before = copy.articles[index].sentences.count
+            copy.articles[index].sentences.removeAll { sentence in
+                let text = sentence.text
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .lowercased()
+                return (text.hasPrefix("published") && text.contains("ago"))
+                    || text.hasPrefix("updated")
+                    || text.hasPrefix("media caption")
+                    || text.hasPrefix("image source")
+                    || text.hasPrefix("getty images")
+            }
+            guard copy.articles[index].sentences.count != before else { continue }
+            for offset in copy.articles[index].sentences.indices {
+                copy.articles[index].sentences[offset].index = offset
+            }
+            copy.articles[index].needsTranslation = true
+        }
+        UserDefaults.standard.set(true, forKey: key)
+        return copy
+    }
+
+    /// 영어 glossary를 문맥 번역 캐시(`gl|en|`)로 다시 채운다.
+    /// 예전 단어 캐시(`en|term`)는 `stars`를 '별'로 번역하는 식의 오류가 있어
+    /// 한 번 비우고 새 파이프라인으로 다시 받는다.
+    private static func refreshingEnglishGlossaries(in dataset: AppDataSet) -> AppDataSet {
+        let key = "qh.glossary.context.v2"
+        guard !UserDefaults.standard.bool(forKey: key) else { return dataset }
+        var copy = dataset
+        for index in copy.articles.indices where copy.articles[index].language == .english {
+            let article = copy.articles[index]
+            var terms = Set(GlossaryBuilder.candidates(in: article.title))
+            for sentence in article.sentences {
+                terms.formUnion(GlossaryBuilder.candidates(in: sentence.text))
+            }
+            let missing = terms.contains {
+                TranslationCache.glossaryLookup(copy.translations, term: $0) == nil
+            }
+            for offset in copy.articles[index].sentences.indices {
+                copy.articles[index].sentences[offset].glossary = []
+            }
+            copy.articles[index].titleReading = ""
+            // 이미 받아 둔 문맥 번역은 바로 다시 붙이고, 빠진 단어가 있을 때만
+            // 번역 대기열에 넣는다.
+            copy.articles[index] = ArticleFactory.applyingGlossary(
+                copy.articles[index],
+                translations: copy.translations
+            )
+            if missing {
+                copy.articles[index].needsTranslation = true
+            }
+        }
+        UserDefaults.standard.set(true, forKey: key)
+        return copy
     }
 
     private func bootstrap() {
@@ -206,6 +278,7 @@ final class AppModel: ObservableObject {
             if translationAvailable && settings.hasOnboarded {
                 await translatePending(limit: 4)
             }
+            prefetchSpeech(for: data.sortedArticles)
         }
 
         if settings.hasOnboarded {
@@ -217,6 +290,39 @@ final class AppModel: ObservableObject {
         speech.onSentenceStarted = { [weak self] sentence, articleID in
             self?.handleSentenceStarted(sentence, articleID: articleID)
         }
+        speech.onEdgeFallback = { message in
+            DebugLogger.warn(
+                "AUDIO",
+                "Edge TTS 실패 — Apple 음성으로 전환 · \(message)",
+                code: "E-MACOS-AUDIO-0103"
+            )
+        }
+    }
+
+    func speechConfiguration(for language: ContentLanguage) -> SpeechConfiguration {
+        SpeechConfiguration(
+            language: language,
+            engine: settings.ttsEngine,
+            appleRate: settings.speechRate,
+            appleVoice: settings.voiceIdentifier(for: language),
+            edgeVoice: language == .japanese ? settings.edgeJapaneseVoice : settings.edgeEnglishVoice,
+            edgeRate: settings.edgeRate
+        )
+    }
+
+    /// 지금 읽는 언어의 앞쪽 글 제목을 미리 합성해 첫 재생 지연을 줄인다.
+    func prefetchSpeech(for articles: [Article], limit: Int = 5) {
+        let language = settings.selectedLanguage
+        let titles = articles
+            .filter { $0.language == language }
+            .prefix(max(0, limit))
+            .map(\.title)
+        guard !titles.isEmpty else { return }
+        speech.prefetch(
+            texts: Array(titles),
+            configuration: speechConfiguration(for: language),
+            limit: titles.count
+        )
     }
 
     // MARK: - Derived content
@@ -276,7 +382,36 @@ final class AppModel: ObservableObject {
         updateSettings { $0.selectedLanguage = language }
         selectedCategory = nil
         readingArticleID = nil
+        if section == .collection, !language.usesCharacterCoverage {
+            section = .feed
+        }
+        speech.stop()
+        prefetchSpeech(for: data.sortedArticles)
         Task { await refresh(force: false) }
+    }
+
+    func setLanguageEnabled(_ language: ContentLanguage, enabled: Bool) {
+        var languages = settings.enabledLanguages
+        if enabled {
+            if !languages.contains(language) { languages.append(language) }
+        } else {
+            guard languages.count > 1 else { return }
+            languages.removeAll { $0 == language }
+        }
+        updateSettings { value in
+            value.enabledLanguages = ContentLanguage.allCases.filter { languages.contains($0) }
+            if !value.enabledLanguages.contains(value.selectedLanguage) {
+                value.selectedLanguage = value.enabledLanguages[0]
+            }
+        }
+        if !settings.enabledLanguages.contains(settings.selectedLanguage) {
+            selectedCategory = nil
+            readingArticleID = nil
+        }
+        if section == .collection, !settings.selectedLanguage.usesCharacterCoverage {
+            section = .feed
+        }
+        syncSources()
     }
 
     var lastCollectedAt: Date? {
@@ -324,7 +459,7 @@ final class AppModel: ObservableObject {
 
     var categoryCounts: [String: Int] {
         var counts: [String: Int] = [:]
-        for article in data.articles {
+        for article in articles {
             counts[article.category, default: 0] += 1
         }
         return counts
@@ -362,7 +497,7 @@ final class AppModel: ObservableObject {
     }
 
     func localizedCategory(_ japanese: String) -> String {
-        CategoryCatalog.label(japanese)
+        CategoryCatalog.label(japanese, language: settings.selectedLanguage)
     }
 
     func article(with id: UUID) -> Article? {
@@ -398,7 +533,7 @@ final class AppModel: ObservableObject {
     }
 
     func nextArticle(after article: Article) -> Article? {
-        let sorted = data.sortedArticles
+        let sorted = articles
         guard let index = sorted.firstIndex(where: { $0.id == article.id }) else { return sorted.first }
         if index + 1 < sorted.count { return sorted[index + 1] }
         return nil
@@ -550,6 +685,8 @@ final class AppModel: ObservableObject {
 
     func completeOnboarding(
         categories: [String],
+        englishCategories: [String],
+        enabledLanguages: [ContentLanguage],
         customURLs: [String],
         intervalMinutes: Int,
         holdSeconds: Int,
@@ -558,13 +695,17 @@ final class AppModel: ObservableObject {
     ) {
         var added: [Source] = []
         for raw in customURLs {
-            if let source = makeSource(from: raw, category: categories.first ?? "旅行"), !data.sources.contains(where: { $0.url == source.url }) {
+            if let source = makeSource(from: raw), !data.sources.contains(where: { $0.url == source.url }) {
                 added.append(source)
             }
         }
 
+        let languages = enabledLanguages.isEmpty ? [ContentLanguage.japanese] : enabledLanguages
         updateSettings {
-            $0.categories = categories
+            $0.categories = categories.isEmpty ? ["旅行"] : categories
+            $0.englishCategories = englishCategories.isEmpty ? ["Travel", "Life", "Culture"] : englishCategories
+            $0.enabledLanguages = languages
+            $0.selectedLanguage = languages.contains($0.selectedLanguage) ? $0.selectedLanguage : languages[0]
             $0.intervalMinutes = intervalMinutes
             $0.holdSeconds = holdSeconds
             $0.autoSpeak = autoSpeak
@@ -585,7 +726,7 @@ final class AppModel: ObservableObject {
         scheduler.resetAfterOnboarding()
         saveNow()
         showToast(L("소스를 준비했어요"), detail: L("새 글은 조용히, 3줄로 도착해요."))
-        DebugLogger.info("ONBOARD", "온보딩 완료 · \(categories.joined(separator: ","))")
+        DebugLogger.info("ONBOARD", "온보딩 완료 · \(languages.map(\.rawValue).joined(separator: ",")) · ja \(categories.joined(separator: ",")) · en \(englishCategories.joined(separator: ","))")
         Task { await refresh(force: true) }
     }
 
@@ -823,6 +964,7 @@ final class AppModel: ObservableObject {
             await translateTitles(for: newArticles)
             Task { await self.translatePending(limit: 3) }
         }
+        prefetchSpeech(for: data.sortedArticles)
 
         DebugLogger.info("SYNC", "수집 완료 · 새 글 \(newArticles.count)편")
     }
@@ -965,6 +1107,7 @@ final class AppModel: ObservableObject {
                 for (index, key) in pending.enumerated() where index < values.count {
                     out[key] = values[index]
                 }
+                translationNotice = nil
                 return out
             } catch {
                 DebugLogger.error(
@@ -972,7 +1115,33 @@ final class AppModel: ObservableObject {
                     "번역 프로바이더 실패 · \(provider.name) · \(error.localizedDescription)",
                     code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
                 )
-                lastError = error.localizedDescription
+                // 원격 서버가 꺼져 있어도 읽기는 막히지 않도록 온디바이스 번역으로
+                // 한 번만 넘어간다. 사용자는 설정에서 안내를 본다.
+                if await translator.isAvailable(for: language) {
+                    let fallback = await translator.translateBatch(
+                        pending,
+                        language: language,
+                        limit: pending.count
+                    )
+                    for (source, value) in fallback {
+                        out[source] = value
+                    }
+                    if !fallback.isEmpty {
+                        translationAvailable = true
+                        let message = L("번역 서버에 연결하지 못해 Apple Translation으로 대신 번역했어요.")
+                        translationNotice = message
+                        if !didFallbackToApple {
+                            didFallbackToApple = true
+                            showToast(
+                                L("Apple Translation으로 번역했어요"),
+                                detail: L("%@ · 설정에서 프로바이더를 확인해 주세요.", provider.name)
+                            )
+                        }
+                        return out
+                    }
+                }
+                translationAvailable = false
+                translationNotice = L("번역 서버에 연결하지 못했어요. 설정에서 프로바이더를 확인해 주세요.")
                 return out
             }
         }
@@ -982,6 +1151,62 @@ final class AppModel: ObservableObject {
         for (source, value) in result where !source.isEmpty && !value.isEmpty {
             data.translations[TranslationCache.key(source, language: language)] = value
         }
+    }
+
+    private func storeGlossary(_ result: [String: String]) {
+        for (term, value) in result where !term.isEmpty && !value.isEmpty {
+            data.translations[TranslationCache.glossaryKey(term)] = value
+        }
+    }
+
+    /// 문맥을 포함해 단어 뜻을 번역한다. 원격 프로바이더가 실패하면
+    /// 온디바이스 번역으로 단어만이라도 채운다.
+    private func translateGlossaryItems(_ requests: [GlossaryRequest]) async -> [String: String] {
+        var output: [String: String] = [:]
+        var missing: [GlossaryRequest] = []
+        var seen = Set<String>()
+        for request in requests {
+            let key = request.term.lowercased()
+            guard seen.insert(key).inserted else { continue }
+            if let value = TranslationCache.glossaryLookup(data.translations, term: request.term),
+               !value.isEmpty {
+                output[request.term] = value
+            } else {
+                missing.append(request)
+            }
+        }
+        guard !missing.isEmpty else { return output }
+
+        if let provider = translationProviders.active, provider.type != .appleFM {
+            do {
+                let values = try await providerClient.translateGlossary(
+                    missing,
+                    provider: provider,
+                    apiKey: apiKey(for: provider)
+                )
+                for (index, request) in missing.enumerated() where index < values.count {
+                    output[request.term] = values[index]
+                }
+                return output
+            } catch {
+                DebugLogger.error(
+                    "MODEL",
+                    "단어 뜻 번역 실패 · \(provider.name) · \(error.localizedDescription)",
+                    code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0505"
+                )
+            }
+        }
+
+        if await translator.isAvailable(for: .english) {
+            let terms = missing.map(\.term)
+            let values = await translator.translateBatch(terms, language: .english, limit: terms.count)
+            for term in terms {
+                if let value = values[term], !value.isEmpty {
+                    output[term] = value
+                }
+            }
+        }
+        return output
     }
 
     private func translateTitles(for articles: [Article]) async {
@@ -1003,21 +1228,21 @@ final class AppModel: ObservableObject {
     }
 
     func translatePending(limit: Int = 6) async {
+        guard !translationBatchRunning else { return }
+        translationBatchRunning = true
+        let translationCountBefore = data.translations.count
         beginTranslating()
-        defer { endTranslating() }
-        if translationProviders.active?.type == .appleFM {
-            let languages = Set(data.articles.prefix(limit).map(\.language))
-            for language in languages {
-                guard await translator.isAvailable(for: language) else {
-                    translationAvailable = false
-                    return
-                }
-            }
+        defer {
+            translationBatchRunning = false
+            endTranslating()
+            scheduleTranslationPumpIfNeeded(progressed: data.translations.count > translationCountBefore)
         }
         translationAvailable = true
-        let pending = data.articles
-            .filter { $0.needsTranslation || $0.titleMeaning.isEmpty }
-            .prefix(limit)
+        let pending = pendingArticles(limit: limit)
+        DebugLogger.info(
+            "MODEL",
+            "번역 대기 \(pending.count)편 · \(pending.map(\.language.rawValue).joined(separator: ","))"
+        )
         guard !pending.isEmpty else { return }
 
         for article in pending {
@@ -1032,16 +1257,15 @@ final class AppModel: ObservableObject {
                     storeTranslations(result, language: language)
                 }
             }
-            // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 캐시 우선.
+            // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 문맥과 함께 번역하고 캐시를 우선한다.
             if language == .english {
-                let terms = Set(article.sentences.flatMap { GlossaryBuilder.candidates(in: $0.text) })
-                let missing = terms.filter {
-                    TranslationCache.lookup(data.translations, text: $0, language: .english) == nil
+                var requests: [GlossaryRequest] = []
+                for sentence in article.sentences {
+                    requests.append(contentsOf: GlossaryBuilder.requests(in: sentence.text))
                 }
-                if !missing.isEmpty {
-                    let glossary = await translateTexts(Array(missing), language: .english)
-                    storeTranslations(glossary, language: .english)
-                }
+                requests.append(contentsOf: GlossaryBuilder.requests(in: article.title))
+                let glossary = await translateGlossaryItems(requests)
+                storeGlossary(glossary)
             }
             if let index = data.articles.firstIndex(where: { $0.id == article.id }) {
                 var updated = ArticleFactory.applyingTranslations(
@@ -1055,6 +1279,55 @@ final class AppModel: ObservableObject {
         DebugLogger.info("MODEL", "번역 캐시 \(data.translations.count)개")
     }
 
+    /// 선택한 언어를 먼저, 나머지 사용 언어를 번갈아 처리한다.
+    /// 한 언어의 대기 글이 많아도 다른 언어가 굶지 않는다.
+    private func pendingArticles(limit: Int) -> [Article] {
+        let order = translationLanguageOrder()
+        let buckets = order.map { language in
+            data.articles.filter {
+                $0.language == language && ($0.needsTranslation || $0.titleMeaning.isEmpty)
+            }
+        }
+        var result: [Article] = []
+        var index = 0
+        while result.count < limit {
+            var added = false
+            for bucket in buckets where index < bucket.count {
+                result.append(bucket[index])
+                added = true
+                if result.count >= limit { break }
+            }
+            guard added else { break }
+            index += 1
+        }
+        return result
+    }
+
+    private func translationLanguageOrder() -> [ContentLanguage] {
+        let enabled = availableLanguages
+        let selected = settings.selectedLanguage
+        return [selected] + enabled.filter { $0 != selected }
+    }
+
+    var pendingTranslationCount: Int {
+        data.articles.filter { $0.needsTranslation || $0.titleMeaning.isEmpty }.count
+    }
+
+    /// 한 배치가 끝난 뒤 남은 글이 있으면 짧게 이어서 처리한다.
+    /// 수집 주기(30분)를 기다리지 않아도 영어 글이 금방 읽을 수 있는 상태가 된다.
+    private func scheduleTranslationPumpIfNeeded(progressed: Bool) {
+        guard progressed else { return }
+        guard !translationPumpScheduled else { return }
+        guard !pendingArticles(limit: 1).isEmpty else { return }
+        translationPumpScheduled = true
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard let self else { return }
+            self.translationPumpScheduled = false
+            await self.translatePending(limit: 3)
+        }
+    }
+
     /// Discards cached meanings and rebuilds the library with the active
     /// provider. Pass a language to retranslate only that tab.
     func retranslateAll(language: ContentLanguage? = nil) async {
@@ -1063,6 +1336,9 @@ final class AppModel: ObservableObject {
         if let language {
             let prefix = "\(language.rawValue)|"
             data.translations = data.translations.filter { !$0.key.hasPrefix(prefix) }
+            if language == .english {
+                data.translations = data.translations.filter { !$0.key.hasPrefix("gl|en|") }
+            }
             if language == .japanese {
                 // v1의 접두사 없는 키는 모두 일본어 캐시였다.
                 data.translations = data.translations.filter { $0.key.contains("|") }
@@ -1074,6 +1350,9 @@ final class AppModel: ObservableObject {
         for index in data.articles.indices {
             guard language == nil || data.articles[index].language == language else { continue }
             data.articles[index].titleMeaning = ""
+            if data.articles[index].language == .english {
+                data.articles[index].titleReading = ""
+            }
             data.articles[index].needsTranslation = true
             for sentence in data.articles[index].sentences.indices {
                 data.articles[index].sentences[sentence].meaning = ""
@@ -1166,8 +1445,7 @@ final class AppModel: ObservableObject {
         recordCharacters(from: article.title, articleID: article.id, reason: .playback)
         speech.speakText(
             article.title,
-            rateFactor: settings.speechRate,
-            voiceIdentifier: settings.voiceIdentifier(for: article.language)
+            configuration: speechConfiguration(for: article.language)
         )
     }
 
@@ -1250,8 +1528,7 @@ final class AppModel: ObservableObject {
         recordCharacters(from: article.title, articleID: article.id, reason: .playback)
         speech.speakText(
             article.title,
-            rateFactor: settings.speechRate,
-            voiceIdentifier: settings.voiceIdentifier(for: article.language)
+            configuration: speechConfiguration(for: article.language)
         )
     }
 
@@ -1265,8 +1542,11 @@ final class AppModel: ObservableObject {
         speech.play(
             sentences: sentences,
             articleID: article.id,
-            rateFactor: settings.speechRate,
-            voiceIdentifier: settings.voiceIdentifier(for: article.language)
+            configuration: speechConfiguration(for: article.language)
+        )
+        speech.prefetch(
+            sentences: article.sentences,
+            configuration: speechConfiguration(for: article.language)
         )
     }
 
@@ -1292,6 +1572,12 @@ final class AppModel: ObservableObject {
         }
         if let cached = TranslationCache.lookup(data.translations, text: token.surface, language: language) {
             return cached
+        }
+        let result = await translateTexts([token.surface], language: language)
+        if let translated = result[token.surface], !translated.isEmpty {
+            storeTranslations([token.surface: translated], language: language)
+            scheduleSave()
+            return translated
         }
         if let translated = await translator.translate(token.surface, language: language) {
             data.translations[TranslationCache.key(token.surface, language: language)] = translated

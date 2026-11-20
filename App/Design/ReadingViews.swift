@@ -226,6 +226,22 @@ enum QNPronunciation {
 
 // MARK: - Three-line title
 
+extension Article {
+    /// 3줄의 가운데 줄. 일본어는 한국어 발음, 영어는 핵심 단어 뜻.
+    var middleLineText: String {
+        language == .japanese ? QNPronunciation.title(self) : titleReading
+    }
+
+    func middleLineText(for sentence: Sentence) -> String {
+        switch language {
+        case .japanese:
+            return QNPronunciation.sentence(sentence)
+        case .english:
+            return sentence.glossary.map { "\($0.term) \($0.meaning)" }.joined(separator: " · ")
+        }
+    }
+}
+
 struct ThreeLineTitle: View {
     var japanese: String
     var pronunciation: String

@@ -8,6 +8,8 @@ struct SettingsScreen: View {
     @State private var confirmingReset = false
     @State private var editingProvider: TranslationProvider?
     @State private var confirmingRetranslate = false
+    @State private var retranslateLanguage: ContentLanguage?
+    @State private var edgeCache = EdgeTTSCache.info()
 
     private var page: SettingsPage { model.settingsPage }
 
@@ -21,6 +23,7 @@ struct SettingsScreen: View {
                     pageHeader
                     switch page {
                     case .general: generalPage
+                    case .language: languagePage
                     case .exposure: exposurePage
                     case .categories: categoriesPage
                     case .reading: readingPage
@@ -37,6 +40,7 @@ struct SettingsScreen: View {
         }
         .background(QNColor.bg)
         .frame(minWidth: 940, minHeight: 620)
+        .onAppear { edgeCache = EdgeTTSCache.info() }
         .alert(L("온보딩을 다시 볼까요?"), isPresented: $confirmingReset) {
             Button(L("취소"), role: .cancel) {}
             Button(L("다시 보기"), role: .destructive) {
@@ -126,11 +130,12 @@ struct SettingsScreen: View {
     private var headerDetail: String {
         switch page {
         case .general: return L("앱 정보와 조용한 기본값을 확인해요.")
+        case .language: return L("일본어와 영어 중 무엇을, 어떻게 읽을지 정해요.")
         case .exposure: return L("얼마나 자주, 얼마나 조용히 보여줄지 정해요.")
         case .categories: return L("이 주제의 글만 모아요.")
-        case .reading: return L("일본어 · 발음 · 뜻, 항상 3줄.")
+        case .reading: return L("3줄 읽기와 발음·뜻 표시를 정해요.")
         case .collection: return L("새 글 확인과 보관 방식을 정해요.")
-        case .sources: return L("note.com 공개 글만, 하나의 큐로 천천히 확인해요.")
+        case .sources: return L("공개 RSS와 기사만, 하나의 큐로 천천히 확인해요.")
         }
     }
 
@@ -349,14 +354,142 @@ struct SettingsScreen: View {
         )
     }
 
+    // MARK: - Language
+
+    private var languagePage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("콘텐츠 언어"), detail: L("%d개 사용", model.availableLanguages.count)) {
+                VStack(spacing: 6) {
+                    ForEach(ContentLanguage.allCases, id: \.self) { language in
+                        languageRow(language)
+                    }
+                }
+                Text(L("두 언어를 함께 켜면 각자의 소스에서 따로 모아요. 사이드바에서 읽을 언어를 바꿀 수 있어요."))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.faint)
+                    .padding(.top, 9)
+            }
+
+            card(title: L("3줄 구성"), detail: L("읽는 언어마다 다른 가운데 줄")) {
+                VStack(alignment: .leading, spacing: 8) {
+                    lineExample(
+                        title: L("일본어"),
+                        lines: ["京都の朝は静かでした。", "쿄-토노 아사와 시즈카데시타.", "교토의 아침은 조용했습니다."]
+                    )
+                    lineExample(
+                        title: L("영어"),
+                        lines: ["The coastal walk is quiet in autumn.", "coastal 해안의 · autumn 가을", "해안 산책로는 가을에 조용하다."]
+                    )
+                }
+                toggleRow(L("가운데 줄 표시"), detail: L("일본어는 발음, 영어는 핵심 단어 뜻"), isOn: binding(\.showPronunciation))
+                toggleRow(L("영어 핵심 단어"), detail: L("문장당 최대 3개 단어의 뜻을 함께 보여줘요"), isOn: binding(\.showGlossary))
+                toggleRow(L("한국어 뜻"), detail: L("번역된 뜻을 아래 줄에 보여줘요"), isOn: binding(\.showMeaning))
+            }
+        }
+    }
+
+    private func languageRow(_ language: ContentLanguage) -> some View {
+        let enabled = model.settings.enabledLanguages.contains(language)
+        let selected = model.settings.selectedLanguage == language
+        return HStack(spacing: 10) {
+            Text(language == .japanese ? "あ" : "A")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(selected ? QNColor.accentInk : QNColor.muted)
+                .frame(width: 24, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(selected ? QNColor.accent : QNColor.surface2)
+                )
+            VStack(alignment: .leading, spacing: 1) {
+                Text(language == .japanese ? L("일본어") : L("영어"))
+                    .font(QNFont.body(12.5).weight(.medium))
+                    .foregroundStyle(QNColor.text)
+                Text(language == .japanese ? L("note.com · 발음과 뜻") : L("Guardian · BBC · NPR · 핵심 단어와 뜻"))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+            }
+            Spacer()
+            if enabled, !selected {
+                Button(L("이 언어로 보기")) {
+                    model.setSelectedLanguage(language)
+                }
+                .buttonStyle(QNSecondaryButtonStyle())
+            } else if selected {
+                QNPill(text: L("지금 보는 중"), color: QNColor.accent)
+            }
+            Toggle("", isOn: Binding(
+                get: { enabled },
+                set: { model.setLanguageEnabled(language, enabled: $0) }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .disabled(enabled && model.availableLanguages.count <= 1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.45))
+        )
+    }
+
+    private func lineExample(title: String, lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(QNFont.caption(9.5).weight(.semibold))
+                .foregroundStyle(QNColor.faint)
+            Text(lines[0])
+                .font(QNFont.jp(13, weight: .medium))
+                .foregroundStyle(QNColor.text)
+            Text(lines[1])
+                .font(QNFont.pron(10.5))
+                .foregroundStyle(QNColor.jade)
+            Text(lines[2])
+                .font(QNFont.meaning(11))
+                .foregroundStyle(QNColor.textSoft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(9)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.4))
+        )
+    }
+
     // MARK: - Categories
 
     private var categoriesPage: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            card(title: L("관심사"), detail: L("%d개 선택", model.settings.categories.count)) {
+        let language = model.settings.selectedLanguage
+        let selected = model.settings.categories(for: language)
+        return VStack(alignment: .leading, spacing: 14) {
+            card(title: L("관심사"), detail: L("%d개 선택", selected.count)) {
+                if model.availableLanguages.count > 1 {
+                    HStack(spacing: 6) {
+                        ForEach(model.availableLanguages, id: \.self) { item in
+                            let isOn = item == language
+                            Button {
+                                model.setSelectedLanguage(item)
+                            } label: {
+                                Text(item == .japanese ? "日本語" : "English")
+                                    .font(QNFont.caption(11.5).weight(isOn ? .semibold : .regular))
+                                    .foregroundStyle(isOn ? QNColor.text : QNColor.muted)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                                            .fill(isOn ? QNColor.surface3 : QNColor.surface2.opacity(0.5))
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Spacer()
+                    }
+                    .padding(.bottom, 8)
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 8)], spacing: 8) {
-                    ForEach(CategoryCatalog.all) { item in
-                        categoryToggle(item)
+                    ForEach(CategoryCatalog.items(for: language)) { item in
+                        categoryToggle(item, language: language)
                     }
                 }
                 Text(L("카테고리를 바꾸면 그 주제의 새 글만 확인해요. 이미 모은 글은 그대로 남아요."))
@@ -386,10 +519,10 @@ struct SettingsScreen: View {
         }
     }
 
-    private func categoryToggle(_ item: CategoryCatalog.Item) -> some View {
-        let isOn = model.settings.categories.contains(item.japanese)
+    private func categoryToggle(_ item: CategoryCatalog.Item, language: ContentLanguage) -> some View {
+        let isOn = model.settings.categories(for: language).contains(item.japanese)
         return Button {
-            model.toggleCategory(item.japanese)
+            model.toggleCategory(item.japanese, language: language)
         } label: {
             HStack(spacing: 9) {
                 Text(item.symbol)
@@ -401,7 +534,7 @@ struct SettingsScreen: View {
                             .fill(isOn ? QNColor.accent : QNColor.surface2)
                     )
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(item.japanese)
+                    Text(language == .japanese ? item.japanese : item.english)
                         .font(QNFont.jp(12.5, weight: .medium))
                         .foregroundStyle(QNColor.text)
                     Text(L(item.korean))
@@ -464,49 +597,140 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 10) {
                     toggleRow(L("자동 읽기"), detail: L("조용한 시간·집중 모드에서는 자동으로 꺼요"), isOn: binding(\.autoSpeak))
 
-                    labeledRow(L("목소리"), detail: voiceSubtitle) {
-                        Picker("", selection: voiceBinding) {
-                            ForEach(model.speech.availableVoices) { voice in
-                                Text(voice.name).tag(voice.id)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .frame(width: 190)
-                    }
-
-                    labeledRow(L("속도"), detail: L("처음에는 조금 느리게")) {
-                        Picker("", selection: binding(\.speechRate)) {
-                            Text("0.7×").tag(0.7)
-                            Text("0.85×").tag(0.85)
-                            Text("1.0×").tag(1.0)
+                    labeledRow(L("엔진"), detail: engineDetail) {
+                        Picker("", selection: binding(\.ttsEngine)) {
+                            Text(L("자동")).tag(TTSEngine.automatic)
+                            Text("Edge").tag(TTSEngine.edge)
+                            Text("Apple").tag(TTSEngine.apple)
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: 190)
+                        .frame(width: 210)
+                    }
+
+                    if model.settings.ttsEngine != .apple {
+                        edgeStatusRow
+                        labeledRow(L("일본어 목소리"), detail: L("Edge 온라인 음성")) {
+                            Picker("", selection: binding(\.edgeJapaneseVoice)) {
+                                ForEach(EdgeTTS.voices(for: .japanese)) { voice in
+                                    Text(voice.displayName).tag(voice.id)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(width: 210)
+                        }
+                        labeledRow(L("영어 목소리"), detail: L("Edge 온라인 음성")) {
+                            Picker("", selection: binding(\.edgeEnglishVoice)) {
+                                ForEach(EdgeTTS.voices(for: .english)) { voice in
+                                    Text(voice.displayName).tag(voice.id)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(width: 210)
+                        }
+                        labeledRow(L("Edge 속도"), detail: L("MP3로 캐시해 다시 쓰지 않아요")) {
+                            Picker("", selection: binding(\.edgeRate)) {
+                                Text("0.8×").tag(0.8)
+                                Text("1.0×").tag(1.0)
+                                Text("1.2×").tag(1.2)
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .frame(width: 190)
+                        }
+                    }
+
+                    if model.settings.ttsEngine != .edge {
+                        labeledRow(L("Apple 목소리"), detail: appleVoiceSubtitle) {
+                            Picker("", selection: appleVoiceBinding) {
+                                ForEach(model.speech.availableVoices(for: model.settings.selectedLanguage)) { voice in
+                                    Text(voice.name).tag(voice.id)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(width: 190)
+                        }
+
+                        labeledRow(L("Apple 속도"), detail: L("처음에는 조금 느리게")) {
+                            Picker("", selection: binding(\.speechRate)) {
+                                Text("0.7×").tag(0.7)
+                                Text("0.85×").tag(0.85)
+                                Text("1.0×").tag(1.0)
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .frame(width: 190)
+                        }
                     }
 
                     HStack(spacing: 8) {
                         Button {
                             model.speech.speakText(
                                 "京都の朝は、少し静かでした。",
-                                rateFactor: model.settings.speechRate,
-                                voiceIdentifier: model.settings.voiceIdentifier
+                                configuration: model.speechConfiguration(for: .japanese)
                             )
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "speaker.wave.2.fill")
                                     .font(.system(size: 9))
-                                Text(L("미리 듣기"))
+                                Text(L("일본어 미리 듣기"))
                             }
                         }
                         .buttonStyle(QNSecondaryButtonStyle())
+
+                        Button {
+                            model.speech.speakText(
+                                "The coastal walk is quiet in autumn.",
+                                configuration: model.speechConfiguration(for: .english)
+                            )
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 9))
+                                Text(L("영어 미리 듣기"))
+                            }
+                        }
+                        .buttonStyle(QNSecondaryButtonStyle())
+
                         if !model.translationAvailable {
                             Text(L("번역 언어팩이 없어 뜻 준비 중으로 표시돼요."))
                                 .font(QNFont.caption(10))
                                 .foregroundStyle(QNColor.gold)
                         }
                         Spacer()
+                    }
+
+                    if model.settings.ttsEngine != .apple {
+                        Divider().overlay(QNColor.line)
+                        HStack(spacing: 7) {
+                            Image(systemName: "internaldrive")
+                                .font(.system(size: 10))
+                                .foregroundStyle(QNColor.muted)
+                            Text(L("음성 캐시"))
+                                .font(QNFont.caption(11))
+                                .foregroundStyle(QNColor.textSoft)
+                            Text(L("%d개 · %.1fMB", edgeCache.fileCount, edgeCache.megabytes))
+                                .font(QNFont.caption(10.5))
+                                .foregroundStyle(QNColor.faint)
+                            Spacer()
+                            Button(L("캐시 비우기")) {
+                                let ok = EdgeTTSCache.clear()
+                                edgeCache = EdgeTTSCache.info()
+                                model.showToast(
+                                    ok ? L("음성 캐시를 비웠어요") : L("캐시를 비우지 못했어요"),
+                                    detail: L("다음 재생 때 다시 합성해요.")
+                                )
+                            }
+                            .buttonStyle(QNSecondaryButtonStyle())
+                            .disabled(edgeCache.isEmpty)
+                        }
+                        Text(L("Edge TTS는 문장을 Microsoft 서버로 보내 합성하고, 한 번 받은 음성은 이 Mac에 캐시해요."))
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.faint)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -566,9 +790,34 @@ struct SettingsScreen: View {
                             }
                             .buttonStyle(QNSecondaryButtonStyle())
                         }
-                        Button(L("전체 다시 번역")) { confirmingRetranslate = true }
-                            .buttonStyle(QNSecondaryButtonStyle())
-                            .disabled(model.isTranslating)
+                        Menu {
+                            Button(L("일본어 다시 번역")) {
+                                retranslateLanguage = .japanese
+                                confirmingRetranslate = true
+                            }
+                            Button(L("영어 다시 번역")) {
+                                retranslateLanguage = .english
+                                confirmingRetranslate = true
+                            }
+                            Divider()
+                            Button(L("전체 다시 번역"), role: .destructive) {
+                                retranslateLanguage = nil
+                                confirmingRetranslate = true
+                            }
+                        } label: {
+                            Label(L("다시 번역"), systemImage: "arrow.triangle.2.circlepath")
+                                .font(QNFont.caption(11.5).weight(.medium))
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .disabled(model.isTranslating)
+                    }
+
+                    if let notice = model.translationNotice {
+                        Label(notice, systemImage: "exclamationmark.triangle.fill")
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.gold)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     if !model.translationAvailable, model.activeTranslationProvider?.type == .appleFM {
@@ -586,14 +835,19 @@ struct SettingsScreen: View {
             )
             .environmentObject(model)
         }
-        .confirmationDialog(L("전체 다시 번역할까요?"), isPresented: $confirmingRetranslate) {
+        .confirmationDialog(retranslateTitle, isPresented: $confirmingRetranslate) {
             Button(L("다시 번역"), role: .destructive) {
-                Task { await model.retranslateAll() }
+                Task { await model.retranslateAll(language: retranslateLanguage) }
             }
             Button(L("취소"), role: .cancel) {}
         } message: {
-            Text(L("저장된 뜻을 모두 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."))
+            Text(L("저장된 뜻을 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."))
         }
+    }
+
+    private var retranslateTitle: String {
+        guard let language = retranslateLanguage else { return L("전체 다시 번역할까요?") }
+        return language == .japanese ? L("일본어를 다시 번역할까요?") : L("영어를 다시 번역할까요?")
     }
 
     private var translationSubtitle: String {
@@ -681,18 +935,57 @@ struct SettingsScreen: View {
         }
     }
 
-    private var voiceSubtitle: String {
-        if model.settings.voiceIdentifier == nil {
-            return L("시스템의 일본어 음성 · 기본")
+    private var engineDetail: String {
+        switch model.settings.ttsEngine {
+        case .automatic:
+            return EdgeTTS.isInstalled ? L("Edge가 있으면 Edge, 없으면 Apple") : L("edge-tts가 없어 Apple 음성")
+        case .edge:
+            return EdgeTTS.isInstalled ? L("온라인 신경망 음성") : L("edge-tts 설치가 필요해요")
+        case .apple:
+            return L("오프라인 시스템 음성")
         }
-        return L("시스템의 일본어 음성")
     }
 
-    private var voiceBinding: Binding<String> {
-        Binding(
-            get: { model.settings.voiceIdentifier ?? model.speech.availableVoices.first?.id ?? "" },
+    @ViewBuilder
+    private var edgeStatusRow: some View {
+        HStack(spacing: 6) {
+            Image(systemName: EdgeTTS.isInstalled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .font(.system(size: 10))
+                .foregroundStyle(EdgeTTS.isInstalled ? QNColor.jade : QNColor.gold)
+            if let binary = EdgeTTS.binaryPath() {
+                Text(L("edge-tts 준비됨 · %@", binary.path))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+                    .lineLimit(1)
+            } else {
+                Text(L("edge-tts가 없어 Apple 음성으로 넘어가요. `pipx install edge-tts`로 설치할 수 있어요."))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private var appleVoiceSubtitle: String {
+        let language = model.settings.selectedLanguage
+        if model.settings.voiceIdentifier(for: language) == nil {
+            return language == .japanese ? L("시스템의 일본어 음성 · 기본") : L("시스템의 영어 음성 · 기본")
+        }
+        return language == .japanese ? L("시스템의 일본어 음성") : L("시스템의 영어 음성")
+    }
+
+    private var appleVoiceBinding: Binding<String> {
+        let language = model.settings.selectedLanguage
+        return Binding(
+            get: {
+                model.settings.voiceIdentifier(for: language)
+                    ?? model.speech.availableVoices(for: language).first?.id
+                    ?? ""
+            },
             set: { value in
-                model.updateSettings { $0.voiceIdentifier = value.isEmpty ? nil : value }
+                model.updateSettings { $0.setVoiceIdentifier(value.isEmpty ? nil : value, for: language) }
             }
         )
     }
@@ -781,8 +1074,22 @@ struct SettingsScreen: View {
                 .padding(.bottom, 4)
 
                 VStack(spacing: 6) {
-                    ForEach(model.data.sources) { source in
-                        sourceRow(source)
+                    ForEach(ContentLanguage.allCases, id: \.self) { language in
+                        let group = model.data.sources.filter { $0.language == language }
+                        if !group.isEmpty {
+                            HStack {
+                                Text(language == .japanese ? "日本語" : "English")
+                                    .font(QNFont.caption(10).weight(.semibold))
+                                    .foregroundStyle(QNColor.faint)
+                                    .textCase(.uppercase)
+                                    .tracking(0.5)
+                                Spacer()
+                            }
+                            .padding(.top, 6)
+                            ForEach(group) { source in
+                                sourceRow(source)
+                            }
+                        }
                     }
                 }
             }
@@ -805,7 +1112,7 @@ struct SettingsScreen: View {
                         .font(QNFont.body(12).weight(.medium))
                         .foregroundStyle(QNColor.text)
                         .lineLimit(1)
-                    QNPill(text: CategoryCatalog.label(source.category), color: QNColor.muted)
+                    QNPill(text: CategoryCatalog.label(source.category, language: source.language), color: QNColor.muted)
                 }
                 Text(model.sourceSubtitle(source))
                     .font(QNFont.caption(9.5))

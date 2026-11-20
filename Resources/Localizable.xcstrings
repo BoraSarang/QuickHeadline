@@ -33,18 +33,18 @@
         }
       }
     },
-    "%@ 매거진": {
+    "%@ · 설정에서 프로바이더를 확인해 주세요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ magazine"
+            "value": "%@ · Check the provider in Settings."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 매거진"
+            "value": "%@ · 설정에서 프로바이더를 확인해 주세요."
           }
         }
       }
@@ -161,6 +161,22 @@
         }
       }
     },
+    "%d개 · %.1fMB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d files · %.1f MB"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 · %.1fMB"
+          }
+        }
+      }
+    },
     "%d개 · 민감 정보는 ***로 가려져요": {
       "localizations": {
         "en": {
@@ -205,6 +221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d개 모델을 찾았어요."
+          }
+        }
+      }
+    },
+    "%d개 사용": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d enabled"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 사용"
           }
         }
       }
@@ -513,18 +545,18 @@
         }
       }
     },
-    "2~3개를 골라 주세요. 그 주제의 공개 note.com 글을 모아 둬요. 언제든 바꿀 수 있어요.": {
+    "2~3개를 골라 주세요. 일본어는 note.com에서, 영어는 검증된 RSS에서 모아 둬요. 언제든 바꿀 수 있어요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick 2–3. We'll gather public note.com stories on those topics. You can change this anytime."
+            "value": "Pick 2–3. Japanese comes from note.com and English from verified RSS feeds. You can change this anytime."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "2~3개를 골라 주세요. 그 주제의 공개 note.com 글을 모아 둬요. 언제든 바꿀 수 있어요."
+            "value": "2~3개를 골라 주세요. 일본어는 note.com에서, 영어는 검증된 RSS에서 모아 둬요. 언제든 바꿀 수 있어요."
           }
         }
       }
@@ -561,18 +593,50 @@
         }
       }
     },
-    "30분마다 note.com의 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요.": {
+    "30분마다 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every 30 minutes, one new story from note.com appears quietly in three lines. Open it if you're curious, or let it pass."
+            "value": "Every 30 minutes, one new story appears quietly in three lines. Open it if you're curious, or let it pass."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "30분마다 note.com의 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요."
+            "value": "30분마다 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요."
+          }
+        }
+      }
+    },
+    "3줄 구성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three-line layout"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3줄 구성"
+          }
+        }
+      }
+    },
+    "3줄 읽기와 발음·뜻 표시를 정해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose three-line reading and how readings and meanings appear."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3줄 읽기와 발음·뜻 표시를 정해요."
           }
         }
       }
@@ -705,6 +769,150 @@
         }
       }
     },
+    "Apple Translation으로 번역했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translated with Apple Translation"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Translation으로 번역했어요"
+          }
+        }
+      }
+    },
+    "Apple 목소리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 목소리"
+          }
+        }
+      }
+    },
+    "Apple 속도": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple speed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 속도"
+          }
+        }
+      }
+    },
+    "Edge TTS는 문장을 Microsoft 서버로 보내 합성하고, 한 번 받은 음성은 이 Mac에 캐시해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge TTS sends each sentence to Microsoft for synthesis and caches the audio on this Mac."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge TTS는 문장을 Microsoft 서버로 보내 합성하고, 한 번 받은 음성은 이 Mac에 캐시해요."
+          }
+        }
+      }
+    },
+    "Edge 속도": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge speed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge 속도"
+          }
+        }
+      }
+    },
+    "Edge 온라인 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge online voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge 온라인 음성"
+          }
+        }
+      }
+    },
+    "Edge 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge 음성"
+          }
+        }
+      }
+    },
+    "Edge가 있으면 Edge, 없으면 Apple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge when available, otherwise Apple"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge가 있으면 Edge, 없으면 Apple"
+          }
+        }
+      }
+    },
+    "Guardian · BBC · NPR · 핵심 단어와 뜻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardian · BBC · NPR · key words and meanings"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardian · BBC · NPR · 핵심 단어와 뜻"
+          }
+        }
+      }
+    },
     "IT·일": {
       "localizations": {
         "en": {
@@ -733,6 +941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kyoko · 0.7배속 · 설정에서 끌 수 있어요"
+          }
+        }
+      }
+    },
+    "MP3로 캐시해 다시 쓰지 않아요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cached as MP3 and reused"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP3로 캐시해 다시 쓰지 않아요"
           }
         }
       }
@@ -817,6 +1041,86 @@
         }
       }
     },
+    "RSS 피드": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RSS feed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RSS 피드"
+          }
+        }
+      }
+    },
+    "edge-tts 설치가 필요해요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts needs to be installed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts 설치가 필요해요"
+          }
+        }
+      }
+    },
+    "edge-tts 준비됨 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts ready · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts 준비됨 · %@"
+          }
+        }
+      }
+    },
+    "edge-tts가 없어 Apple 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No edge-tts, using Apple voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts가 없어 Apple 음성"
+          }
+        }
+      }
+    },
+    "edge-tts가 없어 Apple 음성으로 넘어가요. `pipx install edge-tts`로 설치할 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts isn't available, so the Apple voice takes over. Install it with `pipx install edge-tts`."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edge-tts가 없어 Apple 음성으로 넘어가요. `pipx install edge-tts`로 설치할 수 있어요."
+          }
+        }
+      }
+    },
     "macOS 26 이상 · Apple Silicon · 외부 수집 라이브러리 없음": {
       "localizations": {
         "en": {
@@ -833,18 +1137,18 @@
         }
       }
     },
-    "note.com 공개 글만, 하나의 큐로 천천히 확인해요.": {
+    "note.com · 발음과 뜻": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only public note.com stories, checked slowly in one queue."
+            "value": "note.com · reading and meaning"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "note.com 공개 글만, 하나의 큐로 천천히 확인해요."
+            "value": "note.com · 발음과 뜻"
           }
         }
       }
@@ -865,18 +1169,34 @@
         }
       }
     },
-    "note.com 주소를 확인해 주세요.": {
+    "note.com 주소나 영어권 RSS·기사 주소를 넣어 주세요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check the note.com address."
+            "value": "Paste a note.com address or an English RSS/story address."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "note.com 주소를 확인해 주세요."
+            "value": "note.com 주소나 영어권 RSS·기사 주소를 넣어 주세요."
+          }
+        }
+      }
+    },
+    "note.com 주소나 영어권 RSS·기사 주소를 넣을 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add a note.com address or an English RSS/story address."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "note.com 주소나 영어권 RSS·기사 주소를 넣을 수 있어요."
           }
         }
       }
@@ -929,22 +1249,6 @@
         }
       }
     },
-    "note.com의 공개 RSS 또는 공개 글 주소를 넣어 주세요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste a public note.com RSS feed or story address."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "note.com의 공개 RSS 또는 공개 글 주소를 넣어 주세요."
-          }
-        }
-      }
-    },
     "note.com의 공개 RSS와 공개 기사만 읽어요. /api·/search는 쓰지 않아요.": {
       "localizations": {
         "en": {
@@ -957,22 +1261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "note.com의 공개 RSS와 공개 기사만 읽어요. /api·/search는 쓰지 않아요."
-          }
-        }
-      }
-    },
-    "note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Public note.com stories only. No account, no tracking. Bodies stay on this Mac."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "note.com의 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요."
           }
         }
       }
@@ -1021,6 +1309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "가나 + 한자"
+          }
+        }
+      }
+    },
+    "가운데 줄 표시": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle line"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가운데 줄 표시"
           }
         }
       }
@@ -1105,6 +1409,22 @@
         }
       }
     },
+    "공개 RSS와 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public RSS and stories only. No account or tracking. Bodies stay on this Mac."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공개 RSS와 공개 글만 읽어요. 계정·추적 없음. 본문은 이 Mac에만 저장돼요."
+          }
+        }
+      }
+    },
     "공개 RSS와 공개 기사만 확인해요. 계정·추적 없음.": {
       "localizations": {
         "en": {
@@ -1117,6 +1437,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "공개 RSS와 공개 기사만 확인해요. 계정·추적 없음."
+          }
+        }
+      }
+    },
+    "공개 RSS와 기사만, 하나의 큐로 천천히 확인해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public RSS and stories only, checked slowly in one queue."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공개 RSS와 기사만, 하나의 큐로 천천히 확인해요."
           }
         }
       }
@@ -1585,6 +1921,22 @@
         }
       }
     },
+    "다음 재생 때 다시 합성해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will be synthesized again on the next play."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 재생 때 다시 합성해요."
+          }
+        }
+      }
+    },
     "다음 확인 %@": {
       "localizations": {
         "en": {
@@ -1745,6 +2097,22 @@
         }
       }
     },
+    "두 언어를 함께 켜면 각자의 소스에서 따로 모아요. 사이드바에서 읽을 언어를 바꿀 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With both languages on, each collects from its own sources. Switch reading languages in the sidebar."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 언어를 함께 켜면 각자의 소스에서 따로 모아요. 사이드바에서 읽을 언어를 바꿀 수 있어요."
+          }
+        }
+      }
+    },
     "뒤 사라져요": {
       "localizations": {
         "en": {
@@ -1821,6 +2189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "뜻"
+          }
+        }
+      }
+    },
+    "뜻 번역을 사용할 수 없어요. 시스템 설정에서 영어↔한국어 번역을 설치해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meaning translation isn't available. Install English↔Korean translation in System Settings."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뜻 번역을 사용할 수 없어요. 시스템 설정에서 영어↔한국어 번역을 설치해 주세요."
           }
         }
       }
@@ -2241,22 +2625,6 @@
         }
       }
     },
-    "목소리": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "목소리"
-          }
-        }
-      }
-    },
     "무엇을 읽고 싶나요?": {
       "localizations": {
         "en": {
@@ -2273,18 +2641,18 @@
         }
       }
     },
-    "미리 듣기": {
+    "문장당 최대 3개 단어의 뜻을 함께 보여줘요": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preview"
+            "value": "Shows meanings for up to three words per sentence"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "미리 듣기"
+            "value": "문장당 최대 3개 단어의 뜻을 함께 보여줘요"
           }
         }
       }
@@ -2465,6 +2833,38 @@
         }
       }
     },
+    "번역 서버에 연결하지 못해 Apple Translation으로 대신 번역했어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach the translation server, so Apple Translation filled in."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 서버에 연결하지 못해 Apple Translation으로 대신 번역했어요."
+          }
+        }
+      }
+    },
+    "번역 서버에 연결하지 못했어요. 설정에서 프로바이더를 확인해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach the translation server. Check the provider in Settings."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 서버에 연결하지 못했어요. 설정에서 프로바이더를 확인해 주세요."
+          }
+        }
+      }
+    },
     "번역 언어팩이 없어 뜻 준비 중으로 표시돼요.": {
       "localizations": {
         "en": {
@@ -2509,6 +2909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "번역 캐시"
+          }
+        }
+      }
+    },
+    "번역된 뜻을 아래 줄에 보여줘요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the translated meaning on the line below"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역된 뜻을 아래 줄에 보여줘요"
           }
         }
       }
@@ -2705,6 +3121,22 @@
         }
       }
     },
+    "사용 안 함": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 안 함"
+          }
+        }
+      }
+    },
     "사용할 프로바이더가 없어요": {
       "localizations": {
         "en": {
@@ -2717,6 +3149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "사용할 프로바이더가 없어요"
+          }
+        }
+      }
+    },
+    "사용함": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용함"
           }
         }
       }
@@ -3169,22 +3617,6 @@
         }
       }
     },
-    "속도": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speed"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "속도"
-          }
-        }
-      }
-    },
     "수집": {
       "localizations": {
         "en": {
@@ -3281,6 +3713,22 @@
         }
       }
     },
+    "시스템 영어 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System English voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 영어 음성"
+          }
+        }
+      }
+    },
     "시스템 음성": {
       "localizations": {
         "en": {
@@ -3309,6 +3757,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "시스템 일본어 음성"
+          }
+        }
+      }
+    },
+    "시스템의 영어 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System English voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템의 영어 음성"
+          }
+        }
+      }
+    },
+    "시스템의 영어 음성 · 기본": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System English voice · default"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템의 영어 음성 · 기본"
           }
         }
       }
@@ -3649,18 +4129,18 @@
         }
       }
     },
-    "앱을 열지 않아도, 일본어가 조금씩.": {
+    "앱을 열지 않아도, 일본어와 영어가 조금씩.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A little Japanese, without opening an app."
+            "value": "A little Japanese and English, without opening an app."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱을 열지 않아도, 일본어가 조금씩."
+            "value": "앱을 열지 않아도, 일본어와 영어가 조금씩."
           }
         }
       }
@@ -3677,6 +4157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "어제"
+          }
+        }
+      }
+    },
+    "언어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어"
           }
         }
       }
@@ -3741,6 +4237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "에세이"
+          }
+        }
+      }
+    },
+    "엔진": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "엔진"
           }
         }
       }
@@ -3825,6 +4337,102 @@
         }
       }
     },
+    "영어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어"
+          }
+        }
+      }
+    },
+    "영어 다시 번역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate English"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어 다시 번역"
+          }
+        }
+      }
+    },
+    "영어 목소리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어 목소리"
+          }
+        }
+      }
+    },
+    "영어 미리 듣기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview English"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어 미리 듣기"
+          }
+        }
+      }
+    },
+    "영어 핵심 단어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English key words"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어 핵심 단어"
+          }
+        }
+      }
+    },
+    "영어를 다시 번역할까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate English?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어를 다시 번역할까요?"
+          }
+        }
+      }
+    },
     "예시": {
       "localizations": {
         "en": {
@@ -3889,6 +4497,22 @@
         }
       }
     },
+    "오디오를 읽지 못했습니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the audio"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오를 읽지 못했습니다"
+          }
+        }
+      }
+    },
     "오래된 본문 캐시만 정리하고, 모은 글과 글자 기록은 그대로 둬요.": {
       "localizations": {
         "en": {
@@ -3905,6 +4529,22 @@
         }
       }
     },
+    "오프라인 시스템 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline system voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오프라인 시스템 음성"
+          }
+        }
+      }
+    },
     "온디바이스 · 무료 · 오프라인": {
       "localizations": {
         "en": {
@@ -3917,6 +4557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "온디바이스 · 무료 · 오프라인"
+          }
+        }
+      }
+    },
+    "온라인 신경망 음성": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online neural voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 신경망 음성"
           }
         }
       }
@@ -4045,6 +4701,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "유지 시간"
+          }
+        }
+      }
+    },
+    "음성 캐시": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice cache"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 캐시"
+          }
+        }
+      }
+    },
+    "음성 캐시를 비웠어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice cache cleared"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 캐시를 비웠어요"
           }
         }
       }
@@ -4241,6 +4929,38 @@
         }
       }
     },
+    "이 언어 사용": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this language"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 언어 사용"
+          }
+        }
+      }
+    },
+    "이 언어로 보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View in this language"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 언어로 보기"
+          }
+        }
+      }
+    },
     "이 주제의 글만 모아요.": {
       "localizations": {
         "en": {
@@ -4369,6 +5089,22 @@
         }
       }
     },
+    "일본어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Japanese"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일본어"
+          }
+        }
+      }
+    },
     "일본어 · 발음 · 뜻": {
       "localizations": {
         "en": {
@@ -4385,18 +5121,98 @@
         }
       }
     },
-    "일본어 · 발음 · 뜻, 항상 3줄.": {
+    "일본어 다시 번역": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Japanese, reading, meaning: always three lines."
+            "value": "Retranslate Japanese"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일본어 · 발음 · 뜻, 항상 3줄."
+            "value": "일본어 다시 번역"
+          }
+        }
+      }
+    },
+    "일본어 목소리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Japanese voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일본어 목소리"
+          }
+        }
+      }
+    },
+    "일본어 미리 듣기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview Japanese"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일본어 미리 듣기"
+          }
+        }
+      }
+    },
+    "일본어는 발음, 영어는 핵심 단어 뜻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readings for Japanese, key word meanings for English"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일본어는 발음, 영어는 핵심 단어 뜻"
+          }
+        }
+      }
+    },
+    "일본어를 다시 번역할까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate Japanese?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일본어를 다시 번역할까요?"
+          }
+        }
+      }
+    },
+    "일본어와 영어 중 무엇을, 어떻게 읽을지 정해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to read, in which language, and how."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일본어와 영어 중 무엇을, 어떻게 읽을지 정해요."
           }
         }
       }
@@ -4481,6 +5297,22 @@
         }
       }
     },
+    "읽는 언어마다 다른 가운데 줄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A different middle line for each language"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽는 언어마다 다른 가운데 줄"
+          }
+        }
+      }
+    },
     "읽어주기": {
       "localizations": {
         "en": {
@@ -4541,6 +5373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "읽지 않은 글 %d"
+          }
+        }
+      }
+    },
+    "자동": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동"
           }
         }
       }
@@ -4705,18 +5553,18 @@
         }
       }
     },
-    "저장된 뜻을 모두 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요.": {
+    "저장된 뜻을 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All saved meanings are cleared and rebuilt with the selected engine. Remote APIs may charge for usage."
+            "value": "Clears saved meanings and rebuilds them with the selected engine. Remote APIs may charge for usage."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 뜻을 모두 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."
+            "value": "저장된 뜻을 지우고 지금 선택한 엔진으로 다시 만듭니다. 원격 API는 사용량이 청구될 수 있어요."
           }
         }
       }
@@ -5153,6 +6001,22 @@
         }
       }
     },
+    "주소를 확인해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the address."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소를 확인해 주세요."
+          }
+        }
+      }
+    },
     "준비 중": {
       "localizations": {
         "en": {
@@ -5213,6 +6077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "지금 번역해 보기"
+          }
+        }
+      }
+    },
+    "지금 보는 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viewing now"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 보는 중"
           }
         }
       }
@@ -5329,18 +6209,18 @@
         }
       }
     },
-    "짧은 일본어 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요.": {
+    "짧은 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends one short Japanese sentence to check the reply. Nothing is saved."
+            "value": "Sends a short sentence to check the reply. Nothing is saved."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "짧은 일본어 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요."
+            "value": "짧은 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요."
           }
         }
       }
@@ -5537,6 +6417,54 @@
         }
       }
     },
+    "캐시 비우기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear cache"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 비우기"
+          }
+        }
+      }
+    },
+    "캐시를 비우지 못했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't clear the cache"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시를 비우지 못했어요"
+          }
+        }
+      }
+    },
+    "콘텐츠 언어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content languages"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "콘텐츠 언어"
+          }
+        }
+      }
+    },
     "쿄-토데, 히토리타비처럼 한글로 읽는 법": {
       "localizations": {
         "en": {
@@ -5549,22 +6477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "쿄-토데, 히토리타비처럼 한글로 읽는 법"
-          }
-        }
-      }
-    },
-    "크리에이터": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Creator"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "크리에이터"
           }
         }
       }
@@ -5597,22 +6509,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "크리에이터 · 매거진 · 해시태그 · 개별 글"
-          }
-        }
-      }
-    },
-    "크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a creator, magazine, hashtag, or single-story URL."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "크리에이터·매거진·해시태그·개별 글 URL을 넣을 수 있어요."
           }
         }
       }
@@ -5741,6 +6637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "한 번에 하나의 큐로, 1.5초 간격"
+          }
+        }
+      }
+    },
+    "한국어 뜻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korean meaning"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한국어 뜻"
           }
         }
       }

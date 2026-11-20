@@ -19,6 +19,18 @@ final class GlossaryBuilderTests: XCTestCase {
         let terms = GlossaryBuilder.candidates(in: "Mountain rivers carry cold water through ancient valleys.", limit: 2)
         XCTAssertLessThanOrEqual(terms.count, 2)
     }
+
+    func testSkipsProperNouns() {
+        let terms = GlossaryBuilder.candidates(
+            in: "Owen Cooper from Warrington stars in the new Beatles video."
+        )
+        XCTAssertFalse(terms.contains { ["owen", "cooper", "warrington", "beatles"].contains($0.lowercased()) })
+    }
+
+    func testKeepsCommonNouns() {
+        let terms = GlossaryBuilder.candidates(in: "The coastal walk passes a ruined lighthouse.")
+        XCTAssertTrue(terms.contains { ["coastal", "walk", "lighthouse"].contains($0.lowercased()) })
+    }
 }
 
 final class SourceURLParserTests: XCTestCase {
@@ -116,6 +128,25 @@ final class EnglishPipelineTests: XCTestCase {
         XCTAssertFalse(article.body.contains("Home Travel Culture"))
     }
 
+    func testBBCMetadataIsNotBody() {
+        let html = """
+        <html><body><article>
+        <li role="listitem" class="MetadataStripItem">
+          <div class="visually-hidden">Published</div>
+          <div class="MetadataContent"><time>37 minutes ago</time></div>
+        </li>
+        <p>Owen Cooper stars in the new music video.</p>
+        </article></body></html>
+        """
+        let article = ArticleExtractor.extract(
+            html: html,
+            url: URL(string: "https://www.bbc.co.uk/news/articles/example")!
+        )
+        XCTAssertFalse(article.body.contains("Published"))
+        XCTAssertFalse(article.body.contains("37 minutes ago"))
+        XCTAssertTrue(article.body.contains("Owen Cooper"))
+    }
+
     func testContentKeyIsStableAndDropsQuery() {
         let a = URL(string: "https://www.theguardian.com/travel/2026/nov/20/a-walk?ref=abc")!
         let b = URL(string: "https://www.theguardian.com/travel/2026/nov/20/a-walk?ref=xyz")!
@@ -145,8 +176,8 @@ final class EnglishPipelineTests: XCTestCase {
         article.sentences[0].glossary = []
         let cache = [
             TranslationCache.key("A lighthouse stands above the sea.", language: .english): "등대가 바다 위에 서 있다.",
-            TranslationCache.key("lighthouse", language: .english): "등대",
-            TranslationCache.key("sea", language: .english): "바다"
+            TranslationCache.glossaryKey("lighthouse"): "등대",
+            TranslationCache.glossaryKey("sea"): "바다"
         ]
         let translated = ArticleFactory.applyingTranslations(article, translations: cache)
         XCTAssertEqual(translated.sentences[0].meaning, "등대가 바다 위에 서 있다.")
@@ -159,5 +190,77 @@ final class EnglishPipelineTests: XCTestCase {
         let article = SampleContent.makeArticles()[0]
         let glossed = ArticleFactory.applyingGlossary(article, translations: [:])
         XCTAssertTrue(glossed.sentences.allSatisfy { $0.glossary.isEmpty })
+    }
+}
+
+final class GlossaryRequestTests: XCTestCase {
+    func testPromptAsksForContextMeaning() {
+        let prompt = TranslationProviderClient.glossaryPrompt(count: 2)
+        XCTAssertTrue(prompt.contains("sentence"))
+        XCTAssertTrue(prompt.contains("AS USED IN THAT SENTENCE"))
+        XCTAssertTrue(prompt.contains("2"))
+    }
+
+    func testRequestCarriesTermAndSentence() throws {
+        let provider = TranslationProvider(
+            name: "test",
+            type: .openAICompatible,
+            baseURL: "http://127.0.0.1:8792/v1",
+            model: "test-model"
+        )
+        let request = try TranslationProviderClient.makeGlossaryRequest(
+            items: [
+                GlossaryRequest(term: "lying", sentence: "There is some lying snow."),
+                GlossaryRequest(term: "stars", sentence: "Owen Cooper stars in the video.")
+            ],
+            provider: provider,
+            apiKey: ""
+        )
+        let body = try XCTUnwrap(request.httpBody)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+        XCTAssertEqual(messages.count, 2)
+        let user = try XCTUnwrap(messages.last?["content"] as? String)
+        XCTAssertTrue(user.contains("lying"))
+        XCTAssertTrue(user.contains("There is some lying snow."))
+        XCTAssertTrue(user.contains("stars"))
+    }
+
+    func testGlossaryCacheIsSeparateFromSentences() {
+        let translations = [
+            TranslationCache.key("lying", language: .english): "거짓말하는",
+            TranslationCache.glossaryKey("lying"): "쌓인"
+        ]
+        XCTAssertEqual(TranslationCache.lookup(translations, text: "lying", language: .english), "거짓말하는")
+        XCTAssertEqual(TranslationCache.glossaryLookup(translations, term: "lying"), "쌓인")
+        XCTAssertEqual(TranslationCache.glossaryKey("Lying"), TranslationCache.glossaryKey("lying"))
+    }
+}
+
+final class TranslationPromptTests: XCTestCase {
+    func testJapanesePromptKeepsOriginalRules() {
+        let prompt = TranslationPrompt.system(language: .japanese, count: 3)
+        XCTAssertTrue(prompt.contains("日本語の記事"))
+        XCTAssertTrue(prompt.contains("韓国語"))
+        XCTAssertTrue(prompt.contains("3"))
+        XCTAssertTrue(prompt.contains("translations"))
+    }
+
+    func testEnglishPromptKeepsOriginalRules() {
+        let prompt = TranslationPrompt.system(language: .english, count: 4)
+        XCTAssertTrue(prompt.contains("English articles into Korean"))
+        XCTAssertTrue(prompt.contains("translationese"))
+        XCTAssertTrue(prompt.contains("4"))
+        XCTAssertTrue(prompt.contains("translations"))
+    }
+
+    func testCacheKeysAreLanguageScoped() {
+        let keyJa = TranslationCache.key("同じ", language: .japanese)
+        let keyEn = TranslationCache.key("same", language: .english)
+        XCTAssertEqual(keyJa, "ja|同じ")
+        XCTAssertEqual(keyEn, "en|same")
+        let legacy = ["同じ": "같다"]
+        XCTAssertEqual(TranslationCache.lookup(legacy, text: "同じ", language: .japanese), "같다")
+        XCTAssertNil(TranslationCache.lookup(legacy, text: "同じ", language: .english))
     }
 }

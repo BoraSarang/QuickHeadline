@@ -449,10 +449,10 @@ struct CollectionView: View {
                                 .foregroundStyle(QNColor.faint)
                                 .frame(width: 48, alignment: .trailing)
                             Button {
+                                let spoken = tap.language == .japanese ? tap.reading : tap.word
                                 model.speech.speakText(
-                                    tap.reading,
-                                    rateFactor: model.settings.speechRate,
-                                    voiceIdentifier: model.settings.voiceIdentifier
+                                    spoken,
+                                    configuration: model.speechConfiguration(for: tap.language)
                                 )
                             } label: {
                                 Image(systemName: "speaker.wave.2.fill")
@@ -528,7 +528,7 @@ struct CollectionView: View {
                                         .foregroundStyle(percent >= 5 ? QNColor.jade : QNColor.muted)
                                 }
                                 Spacer()
-                                Text(CategoryCatalog.label(article.category))
+                                Text(CategoryCatalog.label(article.category, language: article.language))
                                     .font(QNFont.caption(10))
                                     .foregroundStyle(QNColor.faint)
                             }

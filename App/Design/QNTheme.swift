@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import QuickHeadlineCore
 
 // MARK: - Localization
 
@@ -326,18 +327,37 @@ enum CategoryCatalog {
         Item(japanese: "IT・仕事", symbol: "仕", korean: "IT·일", english: "IT · Work")
     ]
 
-    static func label(_ japanese: String) -> String {
-        guard let item = all.first(where: { $0.japanese == japanese }) else { return japanese }
-        // The Japanese category is content; show the localized label around it.
+    static let englishAll: [Item] = [
+        Item(japanese: "Travel", symbol: "T", korean: "여행", english: "Travel"),
+        Item(japanese: "Life", symbol: "L", korean: "일상", english: "Life"),
+        Item(japanese: "Culture", symbol: "C", korean: "문화", english: "Culture"),
+        Item(japanese: "News", symbol: "N", korean: "뉴스", english: "News")
+    ]
+
+    static func items(for language: ContentLanguage) -> [Item] {
+        language == .japanese ? all : englishAll
+    }
+
+    static func item(_ category: String, language: ContentLanguage = .japanese) -> Item? {
+        items(for: language).first(where: { $0.japanese == category })
+    }
+
+    static func label(_ japanese: String, language: ContentLanguage = .japanese) -> String {
+        guard let item = item(japanese, language: language) else { return japanese }
+        // The category is content; show the localized label around it.
         return L(item.korean)
     }
 
-    static func symbol(_ japanese: String) -> String {
-        all.first(where: { $0.japanese == japanese })?.symbol ?? String(japanese.prefix(1))
+    static func symbol(_ japanese: String, language: ContentLanguage = .japanese) -> String {
+        item(japanese, language: language)?.symbol ?? String(japanese.prefix(1))
     }
 
-    static func korean(_ japanese: String) -> String {
-        all.first(where: { $0.japanese == japanese })?.korean ?? japanese
+    static func korean(_ japanese: String, language: ContentLanguage = .japanese) -> String {
+        item(japanese, language: language)?.korean ?? japanese
+    }
+
+    static func englishName(_ category: String, language: ContentLanguage = .japanese) -> String {
+        item(category, language: language)?.english ?? category
     }
 }
 

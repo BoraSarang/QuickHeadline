@@ -118,7 +118,11 @@ struct SidebarView: View {
             brand
                 .padding(.horizontal, 18)
                 .padding(.top, 18)
-                .padding(.bottom, 18)
+                .padding(.bottom, 14)
+
+            languageSwitch
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
 
             VStack(spacing: 3) {
                 navRow(
@@ -132,16 +136,18 @@ struct SidebarView: View {
                     .allArticles,
                     title: L("전체 글"),
                     symbol: "text.book.closed",
-                    count: model.data.articles.count,
+                    count: model.articles.count,
                     emphasize: false
                 )
-                navRow(
-                    .collection,
-                    title: L("글자 도감"),
-                    symbol: "character.book.closed",
-                    count: model.knownCharacterCount,
-                    emphasize: false
-                )
+                if model.settings.selectedLanguage.usesCharacterCoverage {
+                    navRow(
+                        .collection,
+                        title: L("글자 도감"),
+                        symbol: "character.book.closed",
+                        count: model.knownCharacterCount,
+                        emphasize: false
+                    )
+                }
             }
             .padding(.horizontal, 10)
 
@@ -175,10 +181,10 @@ struct SidebarView: View {
 
             ScrollView {
                 VStack(spacing: 2) {
-                    ForEach(model.settings.categories, id: \.self) { category in
+                    ForEach(model.sourceCategories, id: \.self) { category in
                         categoryRow(category)
                     }
-                    if model.settings.categories.isEmpty {
+                    if model.sourceCategories.isEmpty {
                         Text(L("카테고리를 골라 주세요"))
                             .font(QNFont.caption(11))
                             .foregroundStyle(QNColor.faint)
@@ -246,7 +252,7 @@ struct SidebarView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(QNColor.accent)
-                Text("あ")
+                Text(model.settings.selectedLanguage == .japanese ? "あ" : "A")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.white)
             }
@@ -260,6 +266,40 @@ struct SidebarView: View {
                     .foregroundStyle(QNColor.muted)
             }
             Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private var languageSwitch: some View {
+        let languages = model.availableLanguages
+        if languages.count > 1 {
+            HStack(spacing: 2) {
+                ForEach(languages, id: \.self) { language in
+                    let selected = model.settings.selectedLanguage == language
+                    Button {
+                        model.setSelectedLanguage(language)
+                    } label: {
+                        Text(language == .japanese ? "日本語" : "English")
+                            .font(QNFont.caption(11.5).weight(selected ? .semibold : .regular))
+                            .foregroundStyle(selected ? QNColor.text : QNColor.muted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                                    .fill(selected ? QNColor.surface : Color.clear)
+                            )
+                            .contentShape(RoundedRectangle(cornerRadius: QN.rSM, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(language == .japanese ? L("일본어") : L("영어"))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            .padding(2)
+            .background(
+                RoundedRectangle(cornerRadius: QN.rSM + 2, style: .continuous)
+                    .fill(QNColor.surface2)
+            )
         }
     }
 
@@ -307,7 +347,7 @@ struct SidebarView: View {
             model.showingUnreadOnly = false
         } label: {
             HStack(spacing: 9) {
-                Text(CategoryCatalog.symbol(category))
+                Text(CategoryCatalog.symbol(category, language: model.settings.selectedLanguage))
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(selected ? QNColor.accent : QNColor.muted)
                     .frame(width: 20, height: 20)
@@ -315,7 +355,7 @@ struct SidebarView: View {
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .fill(selected ? QNColor.accent.opacity(0.12) : QNColor.surface2)
                     )
-                Text(CategoryCatalog.label(category))
+                Text(CategoryCatalog.label(category, language: model.settings.selectedLanguage))
                     .font(QNFont.body(12.5))
                     .foregroundStyle(selected ? QNColor.text : QNColor.textSoft)
                 Spacer()

@@ -153,9 +153,18 @@ public enum ArticleExtractor {
             "get the latest", "this article is more than", "read more", "listen to",
             "watch:", "photograph:", "image caption", "image source", "copyright",
             "all rights reserved", "advertising", "supported by", "skip to content",
-            "the guardian's", "most viewed", "reuse this content"
+            "the guardian's", "most viewed", "reuse this content",
+            "media caption", "video caption", "getty images", "this video can not be played",
+            "published", "updated"
         ]
         if prefixes.contains(where: { lowered.hasPrefix($0) }) { return true }
+        // BBC의 메타데이터 스트립(visually-hidden "Published" + time)은 본문이 아니다.
+        if html.contains("visually-hidden")
+            || html.contains("MetadataStrip")
+            || html.contains("MetadataContent")
+            || html.contains("MetadataSnippet") {
+            return true
+        }
         if text.count < 12, !text.contains("."), !text.contains("!"), !text.contains("?"),
            !text.contains("。"), !text.contains("、") {
             return true
