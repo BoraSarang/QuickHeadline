@@ -121,6 +121,7 @@ final class AppModel: ObservableObject {
     private var translatingCount = 0
     private var translationBatchRunning = false
     private var translationPumpScheduled = false
+    private var translationPumpFailures = 0
     private var didFallbackToApple = false
     private var lastRefreshAttempt: Date?
     private var lastCategories: String = ""
@@ -251,6 +252,7 @@ final class AppModel: ObservableObject {
 
         if settings.hasOnboarded {
             syncSources()
+            reparseBrokenNPRArticlesIfNeeded()
             let last = lastCollectedAt
             let interval = TimeInterval(max(5, settings.collectIntervalMinutes) * 60)
             if let last, Date().timeIntervalSince(last) < interval {
@@ -290,11 +292,15 @@ final class AppModel: ObservableObject {
         speech.onSentenceStarted = { [weak self] sentence, articleID in
             self?.handleSentenceStarted(sentence, articleID: articleID)
         }
-        speech.onEdgeFallback = { message in
+        speech.onEdgeFallback = { [weak self] message in
             DebugLogger.warn(
                 "AUDIO",
                 "Edge TTS 실패 — Apple 음성으로 전환 · \(message)",
                 code: "E-MACOS-AUDIO-0103"
+            )
+            self?.showToast(
+                L("Apple 음성으로 읽어요"),
+                detail: L("Edge 음성을 불러오지 못했어요.")
             )
         }
     }
@@ -822,6 +828,41 @@ final class AppModel: ObservableObject {
 
     // MARK: - Collection
 
+    /// NPR 오디오 모듈만 본문으로 저장된 예전 글을 캐시 HTML에서 다시 추출한다.
+    /// 1회만 실행하고, 새 문장이 더 많을 때만 교체한다.
+    private func reparseBrokenNPRArticlesIfNeeded() {
+        let key = "qh.reparse.npr.v1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        var changed = false
+        for index in data.articles.indices {
+            let article = data.articles[index]
+            guard article.language == .english,
+                  article.url.contains("npr.org"),
+                  article.sentences.count <= 2,
+                  let url = URL(string: article.url),
+                  let html = ArticleBodyCache.load(noteKey: article.noteKey) else { continue }
+            let extracted = ArticleExtractor.extract(html: html, url: url)
+            let sentences = SentenceSplitter.sentences(from: extracted.body, language: .english)
+            guard sentences.count > article.sentences.count else { continue }
+            var updated = article
+            updated.sentences = sentences
+            updated.titleMeaning = ""
+            updated.titleReading = ""
+            updated.needsTranslation = true
+            data.articles[index] = updated
+            changed = true
+            DebugLogger.info(
+                "SYNC",
+                "NPR 본문 재추출 · \(sentences.count)문장 · \(article.title.prefix(40))"
+            )
+        }
+        if changed {
+            scheduleSave()
+            DebugLogger.info("SYNC", "NPR 본문 재추출 완료")
+        }
+        UserDefaults.standard.set(true, forKey: key)
+    }
+
     func scheduleNextCollection(after seconds: TimeInterval? = nil) {
         collectTask?.cancel()
         guard settings.hasOnboarded else {
@@ -1315,16 +1356,27 @@ final class AppModel: ObservableObject {
 
     /// 한 배치가 끝난 뒤 남은 글이 있으면 짧게 이어서 처리한다.
     /// 수집 주기(30분)를 기다리지 않아도 영어 글이 금방 읽을 수 있는 상태가 된다.
+    /// 일시적인 프로바이더 오류로 진전이 없으면 짧게 재시도하고,
+    /// 3회 연속 실패하면 다음 수집·실행까지 기다린다.
     private func scheduleTranslationPumpIfNeeded(progressed: Bool) {
-        guard progressed else { return }
         guard !translationPumpScheduled else { return }
-        guard !pendingArticles(limit: 1).isEmpty else { return }
+        guard !pendingArticles(limit: 1).isEmpty else {
+            translationPumpFailures = 0
+            return
+        }
+        if progressed {
+            translationPumpFailures = 0
+        } else {
+            translationPumpFailures += 1
+            guard translationPumpFailures <= 3 else { return }
+        }
         translationPumpScheduled = true
+        let delay: UInt64 = progressed ? 1_200_000_000 : 20_000_000_000
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            try? await Task.sleep(nanoseconds: delay)
             guard let self else { return }
             self.translationPumpScheduled = false
-            await self.translatePending(limit: 3)
+            await self.translatePending(limit: progressed ? 3 : 2)
         }
     }
 

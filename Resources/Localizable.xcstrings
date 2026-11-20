@@ -817,6 +817,22 @@
         }
       }
     },
+    "Apple 음성으로 읽어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading with the Apple voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 음성으로 읽어요"
+          }
+        }
+      }
+    },
     "Edge TTS는 문장을 Microsoft 서버로 보내 합성하고, 한 번 받은 음성은 이 Mac에 캐시해요.": {
       "localizations": {
         "en": {
@@ -877,6 +893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edge 음성"
+          }
+        }
+      }
+    },
+    "Edge 음성을 불러오지 못했어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load the Edge voice."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge 음성을 불러오지 못했어요."
           }
         }
       }

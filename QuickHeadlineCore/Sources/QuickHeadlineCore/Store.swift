@@ -151,6 +151,11 @@ public enum ArticleBodyCache {
         }
     }
 
+    public static func load(noteKey: String) -> String? {
+        guard let url = try? QNPaths.articleFile(noteKey: noteKey) else { return nil }
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+
     public static func clear() {
         guard let dir = try? QNPaths.articlesDirectory() else { return }
         guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }

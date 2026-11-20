@@ -147,6 +147,47 @@ final class EnglishPipelineTests: XCTestCase {
         XCTAssertTrue(article.body.contains("Owen Cooper"))
     }
 
+    func testNPRStoryTextExtraction() {
+        let html = """
+        <html><body>
+        <article class="story"><h1>Header</h1><p>Audio module</p></article>
+        <div id="storytext" class="storytext">
+          <div class="image"><p>Pilgrims pray in Mecca.</p></div>
+          <p>Muslims will soon become the largest religious group.</p>
+          <div><p>Christians will be second.</p></div>
+        </div>
+        <div class="related"><p>Related story teaser.</p></div>
+        </body></html>
+        """
+        let article = ArticleExtractor.extract(
+            html: html,
+            url: URL(string: "https://www.npr.org/2026/11/19/example")!
+        )
+        XCTAssertTrue(article.body.contains("largest religious group"))
+        XCTAssertTrue(article.body.contains("Christians will be second"))
+        XCTAssertFalse(article.body.contains("Audio module"))
+        XCTAssertFalse(article.body.contains("Related story teaser"))
+    }
+
+    func testNPRTranscriptFallback() {
+        let longLine = String(repeating: "This is the full interview transcript with enough detail to read. ", count: 8)
+        let html = """
+        <html><body>
+        <div id="storytext" class="storytext"><p>Short summary only.</p></div>
+        <div class="transcript storytext" aria-label="Transcript">
+          <p><p>TERRY GROSS, HOST: <p><p>\(longLine)<p><p>GUEST: Thank you for having me.
+        </div>
+        </body></html>
+        """
+        let article = ArticleExtractor.extract(
+            html: html,
+            url: URL(string: "https://www.npr.org/2026/11/19/transcript")!
+        )
+        XCTAssertTrue(article.body.contains("TERRY GROSS"))
+        XCTAssertTrue(article.body.contains("GUEST"))
+        XCTAssertFalse(article.body.contains("Short summary only"))
+    }
+
     func testContentKeyIsStableAndDropsQuery() {
         let a = URL(string: "https://www.theguardian.com/travel/2026/nov/20/a-walk?ref=abc")!
         let b = URL(string: "https://www.theguardian.com/travel/2026/nov/20/a-walk?ref=xyz")!
