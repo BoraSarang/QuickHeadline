@@ -411,9 +411,11 @@ final class AppModel: ObservableObject {
     func activateMainWindow() {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: {
+        let candidates = NSApp.windows.filter {
             !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.canBecomeMain
-        }) {
+        }
+        // The Settings scene is also a titled window; prefer the main window.
+        if let window = candidates.first(where: { $0.title == "QuickNihongo" }) ?? candidates.first {
             window.makeKeyAndOrderFront(nil)
             return
         }
