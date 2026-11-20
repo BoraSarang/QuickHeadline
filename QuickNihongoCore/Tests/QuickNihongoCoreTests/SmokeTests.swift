@@ -205,3 +205,84 @@ final class ParsingTests: XCTestCase {
         try? FileManager.default.removeItem(at: url)
     }
 }
+
+final class QuickHeadlineCompatibilityTests: XCTestCase {
+    func testEnglishSentenceSplitting() {
+        let body = """
+        The Guardian's travel desk picks the best coastal walks for autumn. \
+        Each route is short enough for an afternoon, with a pub at the end. \
+        Bring sturdy shoes and check the tide before you set off.
+        """
+        let sentences = SentenceSplitter.sentences(from: body, language: .english)
+        XCTAssertGreaterThanOrEqual(sentences.count, 2)
+        XCTAssertTrue(sentences.allSatisfy { $0.reading.isEmpty })
+        XCTAssertTrue(sentences.allSatisfy { !$0.tokens.isEmpty })
+        XCTAssertEqual(sentences.first?.index, 0)
+    }
+
+    func testJapaneseSentenceSplittingStillWorks() {
+        let sentences = SentenceSplitter.sentences(from: "京都の朝は、少し静かでした。喫茶店の窓から光が入ってきます。")
+        XCTAssertEqual(sentences.count, 2)
+        XCTAssertFalse(sentences[0].reading.isEmpty)
+    }
+
+    func testLegacyDatasetDecodesWithDefaults() throws {
+        let article = SampleContent.makeArticles()[0]
+        let source = Source(kind: .hashtag, url: "https://note.com/hashtag/旅行", title: "旅行", category: "旅行")
+        let dataset = AppDataSet(version: 1, articles: [article], sources: [source])
+        let encoded = try JSONEncoder().encode(dataset)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+
+        // v1에는 language/glossary/영어 설정 키가 없다.
+        var articles = try XCTUnwrap(object["articles"] as? [[String: Any]])
+        articles[0].removeValue(forKey: "language")
+        var sentences = try XCTUnwrap(articles[0]["sentences"] as? [[String: Any]])
+        for index in sentences.indices { sentences[index].removeValue(forKey: "glossary") }
+        articles[0]["sentences"] = sentences
+        object["articles"] = articles
+        var sources = try XCTUnwrap(object["sources"] as? [[String: Any]])
+        sources[0].removeValue(forKey: "language")
+        object["sources"] = sources
+
+        let legacy = try JSONSerialization.data(withJSONObject: object)
+        var decoded = try JSONDecoder().decode(AppDataSet.self, from: legacy)
+        XCTAssertEqual(decoded.articles[0].language, .japanese)
+        XCTAssertEqual(decoded.sources[0].language, .japanese)
+        XCTAssertEqual(decoded.articles[0].sentences[0].glossary, [])
+        if decoded.version < AppDataSet.currentVersion { decoded.version = AppDataSet.currentVersion }
+        XCTAssertEqual(decoded.version, 2)
+    }
+
+    func testLegacySettingsDecodeWithDefaults() throws {
+        let settings = AppSettings.default
+        let encoded = try JSONEncoder().encode(settings)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        for key in ["englishCategories", "selectedLanguage", "enabledLanguages", "showGlossary",
+                    "ttsEngine", "edgeJapaneseVoice", "edgeEnglishVoice", "edgeRate", "englishVoiceIdentifier"] {
+            object.removeValue(forKey: key)
+        }
+        let legacy = try JSONSerialization.data(withJSONObject: object)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: legacy)
+        XCTAssertEqual(decoded.categories, settings.categories)
+        XCTAssertEqual(decoded.englishCategories, ["Travel", "Life", "Culture"])
+        XCTAssertEqual(decoded.selectedLanguage, .japanese)
+        XCTAssertEqual(decoded.ttsEngine, .automatic)
+    }
+
+    func testArticleCoverageIsJapaneseOnly() {
+        let english = Article(
+            noteKey: "en-1",
+            title: "A walk by the sea",
+            titleReading: "",
+            titleMeaning: "바닷가 산책",
+            author: "Guardian",
+            url: "https://www.theguardian.com/travel/2026/nov/20/a-walk-by-the-sea",
+            publishedAt: Date(),
+            sentences: [Sentence(index: 0, text: "A walk by the sea is good for you.", reading: "", meaning: "바닷가 산책은 몸에 좋다.")],
+            category: "Travel",
+            language: .english
+        )
+        XCTAssertTrue(english.uniqueCharacters.isEmpty)
+        XCTAssertEqual(english.readingMinutes, 1)
+    }
+}

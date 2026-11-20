@@ -645,6 +645,7 @@ final class AppModel: ObservableObject {
         case .magazine: return L("매거진 RSS")
         case .article: return L("개별 글")
         case .bundled: return L("번들")
+        case .feed: return L("RSS 피드")
         }
     }
 

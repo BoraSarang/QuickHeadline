@@ -38,16 +38,41 @@ public enum QNPaths {
 }
 
 public enum JSONStore {
+    public struct LoadOutcome: Sendable {
+        public let data: AppDataSet
+        public let error: String?
+        public let backupURL: URL?
+
+        public init(data: AppDataSet, error: String? = nil, backupURL: URL? = nil) {
+            self.data = data
+            self.error = error
+            self.backupURL = backupURL
+        }
+    }
+
     public static func load(from url: URL) -> AppDataSet {
-        guard FileManager.default.fileExists(atPath: url.path) else { return .empty }
+        loadOutcome(from: url).data
+    }
+
+    public static func loadOutcome(from url: URL) -> LoadOutcome {
+        guard FileManager.default.fileExists(atPath: url.path) else { return LoadOutcome(data: .empty) }
         do {
             let data = try Data(contentsOf: url)
-            return try JSONDecoder().decode(AppDataSet.self, from: data)
+            var value = try JSONDecoder().decode(AppDataSet.self, from: data)
+            // v1 데이터는 신규 필드가 기본값으로 디코드된다. 저장 시 v2로 올린다.
+            if value.version < AppDataSet.currentVersion {
+                value.version = AppDataSet.currentVersion
+            }
+            return LoadOutcome(data: value)
         } catch {
             let stamp = Int(Date().timeIntervalSince1970)
             let backup = url.deletingLastPathComponent().appendingPathComponent("data.corrupt-\(stamp).json")
             try? FileManager.default.moveItem(at: url, to: backup)
-            return .empty
+            return LoadOutcome(
+                data: .empty,
+                error: "데이터 디코딩 실패: \(error.localizedDescription)",
+                backupURL: backup
+            )
         }
     }
 
@@ -123,8 +148,9 @@ public enum ArticleFactory {
     ) -> Article {
         let url = URL(string: item.link) ?? URL(string: source.url)!
         let title = extracted.title.isEmpty ? item.title : extracted.title
-        let sentences = SentenceSplitter.sentences(from: extracted.body)
-        let reading = FuriganaEngine.reading(for: title)
+        let language = source.language
+        let sentences = SentenceSplitter.sentences(from: extracted.body, language: language)
+        let reading = FuriganaEngine.reading(for: title, language: language)
         return Article(
             sourceID: source.id,
             noteKey: noteKey(from: url),
@@ -142,7 +168,8 @@ public enum ArticleFactory {
             bodyPath: rawHTMLPath,
             initialPercent: nil,
             currentPercent: 0,
-            needsTranslation: true
+            needsTranslation: true,
+            language: language
         )
     }
 

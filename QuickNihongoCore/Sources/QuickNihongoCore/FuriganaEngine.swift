@@ -1,5 +1,6 @@
 import Foundation
 import CoreFoundation
+import NaturalLanguage
 
 public struct RubyRun: Codable, Hashable, Sendable, Identifiable {
     public var id: String { text + "|" + (ruby ?? "") + "|" + String(offset) }
@@ -19,7 +20,35 @@ public enum FuriganaEngine {
     private static let locale = NSLocale(localeIdentifier: "ja") as CFLocale
 
     public static func tokenize(_ text: String) -> [Token] {
+        tokenize(text, language: .japanese)
+    }
+
+    public static func tokenize(_ text: String, language: ContentLanguage) -> [Token] {
         guard !text.isEmpty else { return [] }
+        switch language {
+        case .japanese:
+            return tokenizeJapanese(text)
+        case .english:
+            return tokenizeEnglish(text)
+        }
+    }
+
+    private static func tokenizeEnglish(_ text: String) -> [Token] {
+        var tokens: [Token] = []
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = text
+        tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
+            let surface = String(text[range])
+            if !surface.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                tokens.append(Token(surface: surface, reading: surface))
+            }
+            return true
+        }
+        if tokens.isEmpty { tokens = [Token(surface: text, reading: text)] }
+        return tokens
+    }
+
+    private static func tokenizeJapanese(_ text: String) -> [Token] {
         let ns = text as NSString
         guard let tokenizer = CFStringTokenizerCreate(
             nil,
@@ -51,7 +80,12 @@ public enum FuriganaEngine {
     }
 
     public static func reading(for text: String) -> String {
-        tokenize(text).map { token in
+        reading(for: text, language: .japanese)
+    }
+
+    public static func reading(for text: String, language: ContentLanguage) -> String {
+        guard language.usesFurigana else { return "" }
+        return tokenize(text, language: language).map { token in
             let isPunctuation = token.surface.count == 1 && token.surface.rangeOfCharacter(from: .punctuationCharacters) != nil
             if isPunctuation { return token.surface }
             return token.reading.isEmpty ? token.surface : token.reading
@@ -60,7 +94,14 @@ public enum FuriganaEngine {
 
     /// Splits a token into a base run plus furigana, keeping common okurigana outside the ruby.
     public static func rubyRuns(for text: String) -> [RubyRun] {
-        let tokens = tokenize(text)
+        rubyRuns(for: text, language: .japanese)
+    }
+
+    public static func rubyRuns(for text: String, language: ContentLanguage) -> [RubyRun] {
+        guard language.usesFurigana else {
+            return [RubyRun(text: text, ruby: nil, offset: 0)]
+        }
+        let tokens = tokenize(text, language: language)
         var runs: [RubyRun] = []
         var offset = 0
         for token in tokens {

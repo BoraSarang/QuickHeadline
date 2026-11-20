@@ -4,7 +4,7 @@ import Foundation
 
 public struct Source: Codable, Identifiable, Hashable, Sendable {
     public enum Kind: String, Codable, Sendable {
-        case creator, magazine, hashtag, article, bundled
+        case creator, magazine, hashtag, article, bundled, feed
     }
 
     public var id: UUID
@@ -16,6 +16,8 @@ public struct Source: Codable, Identifiable, Hashable, Sendable {
     public var lastFetchedAt: Date?
     public var etag: String?
     public var isEnabled: Bool
+    /// 이 소스가 제공하는 콘텐츠 언어. 기존 데이터는 일본어로 디코드한다.
+    public var language: ContentLanguage
 
     public init(
         id: UUID = UUID(),
@@ -26,7 +28,8 @@ public struct Source: Codable, Identifiable, Hashable, Sendable {
         addedAt: Date = Date(),
         lastFetchedAt: Date? = nil,
         etag: String? = nil,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        language: ContentLanguage = .japanese
     ) {
         self.id = id
         self.kind = kind
@@ -37,6 +40,21 @@ public struct Source: Codable, Identifiable, Hashable, Sendable {
         self.lastFetchedAt = lastFetchedAt
         self.etag = etag
         self.isEnabled = isEnabled
+        self.language = language
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        url = try c.decode(String.self, forKey: .url)
+        title = try c.decode(String.self, forKey: .title)
+        category = try c.decode(String.self, forKey: .category)
+        addedAt = try c.decode(Date.self, forKey: .addedAt)
+        lastFetchedAt = try c.decodeIfPresent(Date.self, forKey: .lastFetchedAt)
+        etag = try c.decodeIfPresent(String.self, forKey: .etag)
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        language = try c.decodeIfPresent(ContentLanguage.self, forKey: .language) ?? .japanese
     }
 }
 
@@ -53,6 +71,17 @@ public struct Token: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
+public struct GlossaryEntry: Codable, Hashable, Sendable, Identifiable {
+    public var id: String { term }
+    public var term: String
+    public var meaning: String
+
+    public init(term: String, meaning: String) {
+        self.term = term
+        self.meaning = meaning
+    }
+}
+
 public struct Sentence: Codable, Identifiable, Hashable, Sendable {
     public var id: UUID
     public var index: Int
@@ -60,6 +89,8 @@ public struct Sentence: Codable, Identifiable, Hashable, Sendable {
     public var reading: String
     public var meaning: String
     public var tokens: [Token]
+    /// 영어 3줄의 가운데 줄. 일본어에서는 비어 있다.
+    public var glossary: [GlossaryEntry]
 
     public init(
         id: UUID = UUID(),
@@ -67,7 +98,8 @@ public struct Sentence: Codable, Identifiable, Hashable, Sendable {
         text: String,
         reading: String,
         meaning: String,
-        tokens: [Token] = []
+        tokens: [Token] = [],
+        glossary: [GlossaryEntry] = []
     ) {
         self.id = id
         self.index = index
@@ -75,6 +107,18 @@ public struct Sentence: Codable, Identifiable, Hashable, Sendable {
         self.reading = reading
         self.meaning = meaning
         self.tokens = tokens
+        self.glossary = glossary
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        index = try c.decode(Int.self, forKey: .index)
+        text = try c.decode(String.self, forKey: .text)
+        reading = try c.decodeIfPresent(String.self, forKey: .reading) ?? ""
+        meaning = try c.decodeIfPresent(String.self, forKey: .meaning) ?? ""
+        tokens = try c.decodeIfPresent([Token].self, forKey: .tokens) ?? []
+        glossary = try c.decodeIfPresent([GlossaryEntry].self, forKey: .glossary) ?? []
     }
 }
 
@@ -98,6 +142,8 @@ public struct Article: Codable, Identifiable, Hashable, Sendable {
     public var initialPercent: Double?
     public var currentPercent: Double
     public var needsTranslation: Bool
+    /// 글의 콘텐츠 언어. 기존 데이터는 일본어로 디코드한다.
+    public var language: ContentLanguage
 
     public init(
         id: UUID = UUID(),
@@ -118,7 +164,8 @@ public struct Article: Codable, Identifiable, Hashable, Sendable {
         bodyPath: String? = nil,
         initialPercent: Double? = nil,
         currentPercent: Double = 0,
-        needsTranslation: Bool = false
+        needsTranslation: Bool = false,
+        language: ContentLanguage = .japanese
     ) {
         self.id = id
         self.sourceID = sourceID
@@ -139,14 +186,47 @@ public struct Article: Codable, Identifiable, Hashable, Sendable {
         self.initialPercent = initialPercent
         self.currentPercent = currentPercent
         self.needsTranslation = needsTranslation
+        self.language = language
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        sourceID = try c.decodeIfPresent(UUID.self, forKey: .sourceID)
+        noteKey = try c.decode(String.self, forKey: .noteKey)
+        title = try c.decode(String.self, forKey: .title)
+        titleReading = try c.decodeIfPresent(String.self, forKey: .titleReading) ?? ""
+        titleMeaning = try c.decodeIfPresent(String.self, forKey: .titleMeaning) ?? ""
+        author = try c.decodeIfPresent(String.self, forKey: .author) ?? ""
+        url = try c.decode(String.self, forKey: .url)
+        publishedAt = try c.decode(Date.self, forKey: .publishedAt)
+        thumbnailURL = try c.decodeIfPresent(String.self, forKey: .thumbnailURL)
+        sentences = try c.decodeIfPresent([Sentence].self, forKey: .sentences) ?? []
+        category = try c.decodeIfPresent(String.self, forKey: .category) ?? ""
+        isPaid = try c.decodeIfPresent(Bool.self, forKey: .isPaid) ?? false
+        isSample = try c.decodeIfPresent(Bool.self, forKey: .isSample) ?? false
+        fetchedAt = try c.decodeIfPresent(Date.self, forKey: .fetchedAt) ?? publishedAt
+        bodyPath = try c.decodeIfPresent(String.self, forKey: .bodyPath)
+        initialPercent = try c.decodeIfPresent(Double.self, forKey: .initialPercent)
+        currentPercent = try c.decodeIfPresent(Double.self, forKey: .currentPercent) ?? 0
+        needsTranslation = try c.decodeIfPresent(Bool.self, forKey: .needsTranslation) ?? false
+        language = try c.decodeIfPresent(ContentLanguage.self, forKey: .language) ?? .japanese
     }
 
     public var uniqueCharacters: Set<String> {
-        ReadingModel.uniqueCharacters(in: title + "。" + sentences.map(\.text).joined(separator: "。"))
+        guard language.usesCharacterCoverage else { return [] }
+        return ReadingModel.uniqueCharacters(in: title + "。" + sentences.map(\.text).joined(separator: "。"))
     }
 
     public var readingMinutes: Int {
-        max(1, Int((Double(sentences.reduce(0) { $0 + $1.text.count }) / 420.0).rounded(.up)))
+        let text = sentences.reduce(0) { $0 + $1.text.count }
+        switch language {
+        case .japanese:
+            return max(1, Int((Double(text) / 420.0).rounded(.up)))
+        case .english:
+            let words = sentences.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
+            return max(1, Int((Double(words) / 220.0).rounded(.up)))
+        }
     }
 
     public var displayPercent: Double {
@@ -175,14 +255,27 @@ public struct WordTap: Codable, Identifiable, Hashable, Sendable {
     public var meaning: String
     public var articleID: UUID
     public var tappedAt: Date
+    public var language: ContentLanguage
 
-    public init(id: UUID = UUID(), word: String, reading: String, meaning: String, articleID: UUID, tappedAt: Date = Date()) {
+    public init(id: UUID = UUID(), word: String, reading: String, meaning: String, articleID: UUID, tappedAt: Date = Date(), language: ContentLanguage = .japanese) {
         self.id = id
         self.word = word
         self.reading = reading
         self.meaning = meaning
         self.articleID = articleID
         self.tappedAt = tappedAt
+        self.language = language
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        word = try c.decode(String.self, forKey: .word)
+        reading = try c.decodeIfPresent(String.self, forKey: .reading) ?? ""
+        meaning = try c.decodeIfPresent(String.self, forKey: .meaning) ?? ""
+        articleID = try c.decode(UUID.self, forKey: .articleID)
+        tappedAt = try c.decodeIfPresent(Date.self, forKey: .tappedAt) ?? Date()
+        language = try c.decodeIfPresent(ContentLanguage.self, forKey: .language) ?? .japanese
     }
 }
 
@@ -225,6 +318,8 @@ public struct DailyStat: Codable, Hashable, Sendable {
 // MARK: - Persisted file
 
 public struct AppDataSet: Codable, Sendable {
+    public static let currentVersion = 2
+
     public var version: Int
     public var articles: [Article]
     public var sources: [Source]
@@ -235,7 +330,7 @@ public struct AppDataSet: Codable, Sendable {
     public var translations: [String: String]
 
     public init(
-        version: Int = 1,
+        version: Int = AppDataSet.currentVersion,
         articles: [Article] = [],
         sources: [Source] = [],
         knownCharacters: [String: KnownCharacter] = [:],
@@ -275,6 +370,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var quietHoursEnabled: Bool
     public var quietStartHour: Int
     public var quietEndHour: Int
+    /// 일본어 카테고리. v1 데이터와 호환을 위해 이름을 유지한다.
     public var categories: [String]
     public var paused: Bool
     public var pausedUntil: Date?
@@ -286,6 +382,20 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var hasOnboarded: Bool
     public var hiraganaLevel: Int
     public var reduceMotion: Bool
+    /// 영어 카테고리.
+    public var englishCategories: [String]
+    /// 현재 화면·플로팅·자동 읽기가 따르는 언어.
+    public var selectedLanguage: ContentLanguage
+    /// 사용자가 켠 콘텐츠 언어.
+    public var enabledLanguages: [ContentLanguage]
+    /// 영어 3줄의 가운데 줄(핵심 단어 뜻) 표시.
+    public var showGlossary: Bool
+    public var ttsEngine: TTSEngine
+    public var edgeJapaneseVoice: String
+    public var edgeEnglishVoice: String
+    /// Edge TTS 배속. 0.8 / 1.0 / 1.2.
+    public var edgeRate: Double
+    public var englishVoiceIdentifier: String?
 
     public init(
         intervalMinutes: Int = 30,
@@ -309,7 +419,16 @@ public struct AppSettings: Codable, Equatable, Sendable {
         collectIntervalMinutes: Int = 30,
         hasOnboarded: Bool = false,
         hiraganaLevel: Int = 18,
-        reduceMotion: Bool = false
+        reduceMotion: Bool = false,
+        englishCategories: [String] = ["Travel", "Life", "Culture"],
+        selectedLanguage: ContentLanguage = .japanese,
+        enabledLanguages: [ContentLanguage] = [.japanese, .english],
+        showGlossary: Bool = true,
+        ttsEngine: TTSEngine = .automatic,
+        edgeJapaneseVoice: String = "ja-JP-NanamiNeural",
+        edgeEnglishVoice: String = "en-US-AriaNeural",
+        edgeRate: Double = 1.0,
+        englishVoiceIdentifier: String? = nil
     ) {
         self.intervalMinutes = intervalMinutes
         self.holdSeconds = holdSeconds
@@ -333,12 +452,98 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.hasOnboarded = hasOnboarded
         self.hiraganaLevel = hiraganaLevel
         self.reduceMotion = reduceMotion
+        self.englishCategories = englishCategories
+        self.selectedLanguage = selectedLanguage
+        self.enabledLanguages = enabledLanguages
+        self.showGlossary = showGlossary
+        self.ttsEngine = ttsEngine
+        self.edgeJapaneseVoice = edgeJapaneseVoice
+        self.edgeEnglishVoice = edgeEnglishVoice
+        self.edgeRate = edgeRate
+        self.englishVoiceIdentifier = englishVoiceIdentifier
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        intervalMinutes = try c.decodeIfPresent(Int.self, forKey: .intervalMinutes) ?? 30
+        holdSeconds = try c.decodeIfPresent(Int.self, forKey: .holdSeconds) ?? 12
+        showFurigana = try c.decodeIfPresent(Bool.self, forKey: .showFurigana) ?? true
+        showPronunciation = try c.decodeIfPresent(Bool.self, forKey: .showPronunciation) ?? true
+        showMeaning = try c.decodeIfPresent(Bool.self, forKey: .showMeaning) ?? true
+        autoSpeak = try c.decodeIfPresent(Bool.self, forKey: .autoSpeak) ?? true
+        speechRate = try c.decodeIfPresent(Double.self, forKey: .speechRate) ?? 0.7
+        voiceIdentifier = try c.decodeIfPresent(String.self, forKey: .voiceIdentifier)
+        quietHoursEnabled = try c.decodeIfPresent(Bool.self, forKey: .quietHoursEnabled) ?? true
+        quietStartHour = try c.decodeIfPresent(Int.self, forKey: .quietStartHour) ?? 22
+        quietEndHour = try c.decodeIfPresent(Int.self, forKey: .quietEndHour) ?? 8
+        categories = try c.decodeIfPresent([String].self, forKey: .categories) ?? ["旅行", "暮らし", "食べ物"]
+        paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? false
+        pausedUntil = try c.decodeIfPresent(Date.self, forKey: .pausedUntil)
+        floatingCorner = try c.decodeIfPresent(String.self, forKey: .floatingCorner) ?? "topRight"
+        skipFullscreen = try c.decodeIfPresent(Bool.self, forKey: .skipFullscreen) ?? true
+        skipLowPower = try c.decodeIfPresent(Bool.self, forKey: .skipLowPower) ?? true
+        focusAware = try c.decodeIfPresent(Bool.self, forKey: .focusAware) ?? false
+        collectIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .collectIntervalMinutes) ?? 30
+        hasOnboarded = try c.decodeIfPresent(Bool.self, forKey: .hasOnboarded) ?? false
+        hiraganaLevel = try c.decodeIfPresent(Int.self, forKey: .hiraganaLevel) ?? 18
+        reduceMotion = try c.decodeIfPresent(Bool.self, forKey: .reduceMotion) ?? false
+        englishCategories = try c.decodeIfPresent([String].self, forKey: .englishCategories) ?? ["Travel", "Life", "Culture"]
+        selectedLanguage = try c.decodeIfPresent(ContentLanguage.self, forKey: .selectedLanguage) ?? .japanese
+        enabledLanguages = try c.decodeIfPresent([ContentLanguage].self, forKey: .enabledLanguages) ?? [.japanese, .english]
+        showGlossary = try c.decodeIfPresent(Bool.self, forKey: .showGlossary) ?? true
+        ttsEngine = try c.decodeIfPresent(TTSEngine.self, forKey: .ttsEngine) ?? .automatic
+        edgeJapaneseVoice = try c.decodeIfPresent(String.self, forKey: .edgeJapaneseVoice) ?? "ja-JP-NanamiNeural"
+        edgeEnglishVoice = try c.decodeIfPresent(String.self, forKey: .edgeEnglishVoice) ?? "en-US-AriaNeural"
+        edgeRate = try c.decodeIfPresent(Double.self, forKey: .edgeRate) ?? 1.0
+        englishVoiceIdentifier = try c.decodeIfPresent(String.self, forKey: .englishVoiceIdentifier)
     }
 
     public static let `default` = AppSettings()
 
     public var interval: TimeInterval { TimeInterval(max(5, intervalMinutes) * 60) }
     public var hold: TimeInterval { TimeInterval(min(max(4, holdSeconds), 60)) }
+
+    public func categories(for language: ContentLanguage) -> [String] {
+        switch language {
+        case .japanese: return categories
+        case .english: return englishCategories
+        }
+    }
+
+    public mutating func setCategories(_ values: [String], for language: ContentLanguage) {
+        switch language {
+        case .japanese: categories = values
+        case .english: englishCategories = values
+        }
+    }
+
+    public func voiceIdentifier(for language: ContentLanguage) -> String? {
+        switch language {
+        case .japanese: return voiceIdentifier
+        case .english: return englishVoiceIdentifier
+        }
+    }
+
+    public mutating func setVoiceIdentifier(_ value: String?, for language: ContentLanguage) {
+        switch language {
+        case .japanese: voiceIdentifier = value
+        case .english: englishVoiceIdentifier = value
+        }
+    }
+
+    public func edgeVoice(for language: ContentLanguage) -> String {
+        switch language {
+        case .japanese: return edgeJapaneseVoice
+        case .english: return edgeEnglishVoice
+        }
+    }
+
+    public mutating func setEdgeVoice(_ value: String, for language: ContentLanguage) {
+        switch language {
+        case .japanese: edgeJapaneseVoice = value
+        case .english: edgeEnglishVoice = value
+        }
+    }
 
     public func isPaused(at date: Date = Date()) -> Bool {
         if paused { return true }
