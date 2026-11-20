@@ -54,6 +54,11 @@ struct ReaderView: View {
         speech.isSpeaking && speech.currentArticleID == live.id
     }
 
+    /// 본문 뜻을 처음 준비하는 동안에는 문장 대신 대기 카드를 보여 준다.
+    private var isPreparingBody: Bool {
+        model.isPreparingArticle(live.id)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             topBar
@@ -63,13 +68,17 @@ struct ReaderView: View {
                     HStack(alignment: .top, spacing: 36) {
                         VStack(alignment: .leading, spacing: 22) {
                             titleBlock
-                            if live.needsTranslation && !model.translationAvailable
-                                && model.activeTranslationProvider?.type == .appleFM {
-                                translationNotice
+                            if isPreparingBody {
+                                preparingBody
+                            } else {
+                                if live.needsTranslation && !model.translationAvailable
+                                    && model.activeTranslationProvider?.type == .appleFM {
+                                    translationNotice
+                                }
+                                listenHeader
+                                sentenceList
+                                readingSummary
                             }
-                            listenHeader
-                            sentenceList
-                            readingSummary
                             sourceFooter
                         }
                         .frame(maxWidth: QN.readerWidth, alignment: .leading)
@@ -259,6 +268,36 @@ struct ReaderView: View {
                 showMeaning: model.settings.showMeaning
             )
         }
+    }
+
+    /// 본문을 처음 열 때 뜻을 먼저 준비한다. 준비가 끝나면 문장 목록으로 바뀐다.
+    private var preparingBody: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .controlSize(.small)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L("본문을 번역하고 있어요"))
+                    .font(QNFont.body(13.5).weight(.semibold))
+                    .foregroundStyle(QNColor.text)
+                Text(L("뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요."))
+                    .font(QNFont.caption(11.5))
+                    .foregroundStyle(QNColor.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
+                .fill(QNColor.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
+                .strokeBorder(QNColor.line.opacity(0.7), lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L("본문을 번역하고 있어요"))
     }
 
     private var translationNotice: some View {

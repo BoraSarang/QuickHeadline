@@ -99,6 +99,8 @@ final class AppModel: ObservableObject {
         didSet { TranslationProviderStore.save(translationProviders) }
     }
     @Published var isTranslating = false
+    /// 본문 번역을 기다리는 글. 리더가 문장을 보여 주기 전에 사용한다.
+    @Published private(set) var preparingArticleIDs: Set<UUID> = []
     @Published var toast: QNToast?
     @Published var recentlyNewCharacters: Set<String> = []
     @Published var nextCollectAt: Date?
@@ -122,7 +124,7 @@ final class AppModel: ObservableObject {
     private var toastTask: Task<Void, Never>?
     private var translatingCount = 0
     private var translationBatchRunning = false
-    private var translatingArticleIDs: Set<UUID> = []
+    private var articleTranslationTasks: [UUID: Task<Void, Never>] = [:]
     private var translationPumpScheduled = false
     private var translationPumpFailures = 0
     private var didFallbackToApple = false
@@ -320,25 +322,28 @@ final class AppModel: ObservableObject {
     }
 
     /// 지금 읽는 언어의 앞쪽 글 제목을 미리 합성해 첫 재생 지연을 줄인다.
-    func prefetchSpeech(for articles: [Article], limit: Int = 5) {
-        let language = settings.selectedLanguage
+    /// 플로팅처럼 특정 언어의 글 하나만 미리 읽을 때는 language를 넘긴다.
+    func prefetchSpeech(for articles: [Article], limit: Int = 5, language: ContentLanguage? = nil) {
+        let target = language ?? settings.selectedLanguage
         let titles = articles
-            .filter { $0.language == language }
+            .filter { $0.language == target }
             .prefix(max(0, limit))
             .map(\.title)
         guard !titles.isEmpty else { return }
         speech.prefetch(
             texts: Array(titles),
-            configuration: speechConfiguration(for: language),
+            configuration: speechConfiguration(for: target),
             limit: titles.count
         )
     }
 
     // MARK: - Derived content
 
-    /// 현재 탭의 언어에 속한 글만 노출한다. 수집은 두 언어 모두 유지한다.
+    /// 현재 탭의 언어에 속한 글만 노출한다. 제목 뜻이 준비된 글만 목록에 쓴다.
     var articles: [Article] {
-        data.sortedArticles.filter { $0.language == settings.selectedLanguage }
+        data.sortedArticles.filter {
+            $0.language == settings.selectedLanguage && !$0.titleMeaning.isEmpty
+        }
     }
 
     var readingArticle: Article? {
@@ -556,6 +561,10 @@ final class AppModel: ObservableObject {
 
     func open(articleID: UUID) {
         guard let article = article(with: articleID) else { return }
+        // 다른 글을 여는 순간 이전 글의 읽기는 멈춘다.
+        if readingArticleID != articleID {
+            speech.stop()
+        }
         readingArticleID = articleID
         recentlyNewCharacters.removeAll()
         if let index = data.articles.firstIndex(where: { $0.id == articleID }) {
@@ -567,13 +576,26 @@ final class AppModel: ObservableObject {
         }
         recordOpen(articleID: articleID)
         DebugLogger.info("READER", "글 열기 \(article.noteKey)")
-        // 문장 뜻과 glossary는 이 글을 열 때만 번역한다.
-        Task { await translateArticleOnDemand(articleID) }
+        // 문장 뜻과 glossary는 이 글을 열 때만 번역한다. 번역이 없으면
+        // 리더가 준비 화면을 먼저 보여 주고, 끝난 뒤 본문을 그린다.
+        if bodyTranslationPending(for: article) {
+            if preparingArticleIDs.insert(articleID).inserted {
+                DebugLogger.info("READER", "본문 번역 먼저 · \(article.noteKey)")
+                Task {
+                    await translateArticleOnDemand(articleID)
+                    preparingArticleIDs.remove(articleID)
+                }
+            }
+        } else if article.titleMeaning.isEmpty {
+            Task { await translateArticleOnDemand(articleID) }
+        }
         activateMainWindow()
         section = .feed
     }
 
     func closeReader() {
+        // 목록으로 돌아가면 읽던 음성도 함께 멈춘다.
+        speech.stop()
         if let id = readingArticleID, let article = article(with: id), let index = data.articles.firstIndex(where: { $0.id == id }) {
             data.articles[index].currentPercent = percent(for: article)
         }
@@ -1352,20 +1374,42 @@ final class AppModel: ObservableObject {
     /// 독자가 연 글만 문장 뜻과 glossary를 번역한다.
     /// 같은 글을 두 번 요청하지 않고, 이미 다 번역된 글은 즉시 돌아간다.
     func translateArticleOnDemand(_ articleID: UUID) async {
-        guard !translatingArticleIDs.contains(articleID) else { return }
-        guard let article = data.articles.first(where: { $0.id == articleID }) else { return }
-        let missingSentence = article.sentences.contains { $0.meaning.isEmpty }
-        let missingGlossary = article.language == .english
-            && article.sentences.contains { $0.glossary.isEmpty }
-        guard article.titleMeaning.isEmpty || missingSentence || missingGlossary else { return }
+        if let running = articleTranslationTasks[articleID] {
+            await running.value
+            return
+        }
+        let task = Task { await performArticleTranslation(articleID) }
+        articleTranslationTasks[articleID] = task
+        await task.value
+        articleTranslationTasks[articleID] = nil
+    }
 
-        translatingArticleIDs.insert(articleID)
-        defer { translatingArticleIDs.remove(articleID) }
+    private func performArticleTranslation(_ articleID: UUID) async {
+        guard let article = data.articles.first(where: { $0.id == articleID }) else { return }
+        guard article.titleMeaning.isEmpty || bodyTranslationPending(for: article) else { return }
+
         beginTranslating()
         defer { endTranslating() }
         translationAvailable = true
         await translateArticleBody(article)
         DebugLogger.info("MODEL", "글 번역 완료 · \(article.noteKey)")
+    }
+
+    /// 리더에 문장 뜻과 영어 3줄을 그리기 전에 번역이 더 필요한지.
+    /// 문장 뜻이 비었거나, 영어 문장·제목의 glossary 후보가 캐시에 없으면 true.
+    func bodyTranslationPending(for article: Article) -> Bool {
+        if article.sentences.contains(where: { $0.meaning.isEmpty }) { return true }
+        guard article.language == .english else { return false }
+        let texts = [article.title] + article.sentences.map(\.text)
+        return texts.contains { text in
+            GlossaryBuilder.candidates(in: text).contains { term in
+                TranslationCache.glossaryLookup(data.translations, term: term) == nil
+            }
+        }
+    }
+
+    func isPreparingArticle(_ articleID: UUID) -> Bool {
+        preparingArticleIDs.contains(articleID)
     }
 
     /// 선택한 언어를 먼저, 나머지 사용 언어를 번갈아 처리한다.
@@ -1496,12 +1540,36 @@ final class AppModel: ObservableObject {
 
     // MARK: - Exposure bookkeeping
 
+    /// 플로팅 카드의 언어는 선택한 탭과 무관하게 영어↔일본어를 번갈아 쓴다.
+    /// 마지막 플로팅 글의 언어를 기준으로 다음 언어를 정한다.
+    func nextFloatingLanguage() -> ContentLanguage {
+        let languagesWithArticles = Set(data.articles.map(\.language))
+        let rotationPool = availableLanguages.filter { languagesWithArticles.contains($0) }
+        let last = data.exposures
+            .last(where: { $0.surface == .floating })
+            .flatMap { article(with: $0.articleID)?.language }
+        let pool = rotationPool.isEmpty ? availableLanguages : rotationPool
+        return FloatingLanguageRotation.next(after: last, among: pool)
+            ?? settings.selectedLanguage
+    }
+
     func nextArticleForExposure() -> Article? {
-        let language = settings.selectedLanguage
+        let language = nextFloatingLanguage()
         let categories = settings.categories(for: language)
-        let pool = data.sortedArticles.filter { $0.language == language && categories.contains($0.category) }
-        let candidates = pool.isEmpty ? data.sortedArticles.filter { $0.language == language } : pool
-        guard !candidates.isEmpty else { return nil }
+        let inCategory = data.sortedArticles.filter {
+            $0.language == language && categories.contains($0.category)
+        }
+        let ready = data.sortedArticles.filter {
+            $0.language == language && !$0.titleMeaning.isEmpty
+        }
+        // 제목 뜻이 준비된 글을 먼저 쓰고, 없으면 같은 언어의 글으로 넓힌다.
+        let pools = [
+            inCategory.filter { !$0.titleMeaning.isEmpty },
+            ready,
+            inCategory,
+            data.sortedArticles.filter { $0.language == language }
+        ]
+        guard let candidates = pools.first(where: { !$0.isEmpty }) else { return nil }
         let cutoff = Date().addingTimeInterval(-7 * 86_400)
         let recent = Set(data.exposures.filter { $0.shownAt > cutoff }.map(\.articleID))
         return candidates.first(where: { !recent.contains($0.id) })
@@ -1518,7 +1586,7 @@ final class AppModel: ObservableObject {
         stat.topCategory = article.category
         dataset.dailyStats[key] = stat
         data = dataset
-        DebugLogger.info("EXPOSURE", "플로팅 표시 · \(article.noteKey)")
+        DebugLogger.info("EXPOSURE", "플로팅 표시 · \(article.language.rawValue) · \(article.noteKey)")
         return event.id
     }
 

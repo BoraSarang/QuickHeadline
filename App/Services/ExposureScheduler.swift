@@ -154,7 +154,7 @@ final class ExposureScheduler: ObservableObject {
         nextFireAt = Date().addingTimeInterval(model.settings.interval)
         persist()
 
-        model.prefetchSpeech(for: [article], limit: 1)
+        model.prefetchSpeech(for: [article], limit: 1, language: article.language)
 
         FloatingPanelController.shared.show(
             article: article,

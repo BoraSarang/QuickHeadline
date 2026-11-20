@@ -2305,6 +2305,22 @@
         }
       }
     },
+    "뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meanings will appear as soon as they're ready."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요."
+          }
+        }
+      }
+    },
     "리듬": {
       "localizations": {
         "en": {
@@ -3133,6 +3149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "본문은 이 Mac에만 저장돼요."
+          }
+        }
+      }
+    },
+    "본문을 번역하고 있어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating the story"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본문을 번역하고 있어요"
           }
         }
       }
