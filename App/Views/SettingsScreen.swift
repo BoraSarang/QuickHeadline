@@ -1,0 +1,821 @@
+import SwiftUI
+import AppKit
+import QuickNihongoCore
+
+struct SettingsScreen: View {
+    @EnvironmentObject private var model: AppModel
+
+    enum Page: String, CaseIterable, Identifiable {
+        case general, exposure, categories, reading, collection, sources
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .general: return L("일반")
+            case .exposure: return L("노출")
+            case .categories: return L("카테고리")
+            case .reading: return L("읽기")
+            case .collection: return L("수집")
+            case .sources: return L("소스")
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .general: return "gearshape"
+            case .exposure: return "rectangle.on.rectangle"
+            case .categories: return "square.grid.2x2"
+            case .reading: return "textformat"
+            case .collection: return "arrow.down.circle"
+            case .sources: return "dot.radiowaves.left.and.right"
+            }
+        }
+    }
+
+    @State private var page: Page = .exposure
+    @State private var confirmingReset = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            pageList
+                .frame(width: 196)
+            Rectangle().fill(QNColor.line).frame(width: 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    pageHeader
+                    switch page {
+                    case .general: generalPage
+                    case .exposure: exposurePage
+                    case .categories: categoriesPage
+                    case .reading: readingPage
+                    case .collection: collectionPage
+                    case .sources: sourcesPage
+                    }
+                    Spacer(minLength: 20)
+                }
+                .padding(.horizontal, 26)
+                .padding(.top, 24)
+                .padding(.bottom, 40)
+                .frame(maxWidth: 760, alignment: .leading)
+            }
+        }
+        .background(QNColor.bg)
+        .alert(L("온보딩을 다시 볼까요?"), isPresented: $confirmingReset) {
+            Button(L("취소"), role: .cancel) {}
+            Button(L("다시 보기"), role: .destructive) {
+                model.updateSettings { $0.hasOnboarded = false }
+            }
+        } message: {
+            Text(L("모은 글과 글자는 그대로 남아요. 관심사와 노출 리듬만 다시 고릅니다."))
+        }
+    }
+
+    // MARK: - Side list
+
+    private var pageList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("설정"))
+                .font(QNFont.title(18))
+                .foregroundStyle(QNColor.text)
+                .padding(.horizontal, 18)
+                .padding(.top, 22)
+                .padding(.bottom, 14)
+
+            VStack(spacing: 2) {
+                ForEach(Page.allCases) { item in
+                    Button {
+                        page = item
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: item.symbol)
+                                .font(.system(size: 11, weight: .medium))
+                                .frame(width: 16)
+                            Text(item.title)
+                                .font(QNFont.body(12.5).weight(page == item ? .semibold : .regular))
+                            Spacer()
+                        }
+                        .foregroundStyle(page == item ? QNColor.text : QNColor.textSoft)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(
+                            RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                                .fill(page == item ? QNColor.surface2 : Color.clear)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+
+            Spacer()
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.seal")
+                        .font(.system(size: 9))
+                    Text(L("알림 센터를 쓰지 않아요"))
+                        .font(QNFont.caption(9.5))
+                }
+                .foregroundStyle(QNColor.faint)
+                Text(L("본문은 이 Mac에만 저장돼요."))
+                    .font(QNFont.caption(9.5))
+                    .foregroundStyle(QNColor.faint)
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 18)
+        }
+        .background(QNColor.surface.opacity(0.45))
+    }
+
+    // MARK: - Header
+
+    private var pageHeader: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(page.title)
+                    .font(QNFont.display(23))
+                    .foregroundStyle(QNColor.text)
+                Text(headerDetail)
+                    .font(QNFont.caption(11.5))
+                    .foregroundStyle(QNColor.muted)
+            }
+            Spacer()
+            statusBadge
+        }
+    }
+
+    private var headerDetail: String {
+        switch page {
+        case .general: return L("앱 정보와 조용한 기본값을 확인해요.")
+        case .exposure: return L("얼마나 자주, 얼마나 조용히 보여줄지 정해요.")
+        case .categories: return L("이 주제의 글만 모아요.")
+        case .reading: return L("일본어 · 발음 · 뜻, 항상 3줄.")
+        case .collection: return L("새 글 확인과 보관 방식을 정해요.")
+        case .sources: return L("note.com 공개 글만, 하나의 큐로 천천히 확인해요.")
+        }
+    }
+
+    private var statusBadge: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(model.isPaused || model.isSnoozed ? QNColor.faint : QNColor.jade)
+                .frame(width: 5, height: 5)
+            Text(model.statusText)
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.muted)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(QNColor.surface2))
+    }
+
+    // MARK: - General
+
+    private var generalPage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("상태"), detail: L("다음 소식 %@", model.nextExposureText)) {
+                VStack(alignment: .leading, spacing: 7) {
+                    infoRow(L("조용한 시간"), value: model.settings.quietHoursEnabled ? "\(hourLabel(model.settings.quietStartHour))–\(hourLabel(model.settings.quietEndHour))" : L("꺼짐"))
+                    infoRow(L("수집"), value: model.isCollecting ? L("모으는 중") : L("다음 확인 %@", model.nextCollectionText))
+                    infoRow(L("본문 캐시"), value: cacheSizeText)
+                    infoRow(L("버전"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")
+                }
+            }
+
+            card(title: L("조용한 기본값"), detail: L("알림·배지·점수·강제 알림 없음")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    bullet(L("메뉴바에만 상주해요. 앱 창을 닫아도 계속돼요."))
+                    bullet(L("새 글은 알림 센터가 아니라 화면 위 3줄 카드로만 나타나요."))
+                    bullet(L("읽지 않아도 글을 삭제하지 않아요. 오래된 본문만 정리해요."))
+                    bullet(L("글자는 재생하거나 단어를 누를 때만 자동으로 담겨요."))
+                    bullet(L("note.com의 공개 RSS와 공개 기사만 읽어요. /api·/search는 쓰지 않아요."))
+                }
+            }
+
+            card(title: L("데이터"), detail: L("이 Mac 안에서만")) {
+                HStack(spacing: 8) {
+                    Button(L("본문 캐시 비우기")) {
+                        model.clearBodyCache()
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+
+                    Button(L("온보딩 다시 보기")) {
+                        confirmingReset = true
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+
+                    Spacer()
+
+                    Button(L("지금 저장")) {
+                        model.saveNow()
+                        model.showToast(L("저장했어요"))
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                }
+                Text(L("저장 위치: ~/Library/Application Support/QuickNihongo/data.json"))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+                    .padding(.top, 7)
+            }
+
+            card(title: L("정보"), detail: "MIT License") {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("QuickNihongo 0.1.0")
+                        .font(QNFont.body(12))
+                        .foregroundStyle(QNColor.textSoft)
+                    Text(L("macOS 26 이상 · Apple Silicon · 외부 수집 라이브러리 없음"))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                    Text(L("© 2026 Borasarang. 모든 앱 스토어에 배포하지 않아요."))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                }
+            }
+        }
+    }
+
+    private var cacheSizeText: String {
+        let manager = FileManager.default
+        guard let dir = try? QNPaths.articlesDirectory(),
+              let files = try? manager.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey]) else {
+            return "—"
+        }
+        var total: Int64 = 0
+        for file in files {
+            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            total += Int64(size)
+        }
+        return ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
+    }
+
+    // MARK: - Exposure
+
+    private var exposurePage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("리듬"), detail: L("가장 중요한 설정")) {
+                VStack(alignment: .leading, spacing: 14) {
+                    labeledRow(L("노출 간격"), detail: L("새 글이 있을 때만, 이 간격으로 한 번씩")) {
+                        Picker("", selection: binding(\.intervalMinutes)) {
+                            ForEach([15, 30, 60, 120], id: \.self) { minutes in
+                                Text(minutes >= 60 ? L("%d시간", minutes / 60) : L("%d분", minutes)).tag(minutes)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 260)
+                    }
+
+                    labeledRow(L("유지 시간"), detail: L("이 시간이 지나면 슬라이드로 사라져요")) {
+                        Picker("", selection: binding(\.holdSeconds)) {
+                            ForEach([8, 12, 20], id: \.self) { seconds in
+                                Text(L("%d초", seconds)).tag(seconds)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 210)
+                    }
+
+                    labeledRow(L("화면 위치"), detail: L("포커스를 빼앗지 않는 패널로 띄워요")) {
+                        Picker("", selection: binding(\.floatingCorner)) {
+                            Text(L("우측 상단")).tag("topRight")
+                            Text(L("우측 하단")).tag("bottomRight")
+                            Text(L("좌측 상단")).tag("topLeft")
+                            Text(L("좌측 하단")).tag("bottomLeft")
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 140)
+                    }
+
+                    TimelineView(.periodic(from: .now, by: 10)) { _ in
+                        Text(L("다음 소식은 %@ 예요. 새 글이 없으면 아무것도 띄우지 않아요.", model.nextExposureText))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.faint)
+                    }
+
+                    HStack(spacing: 8) {
+                        Button(L("지금 하나 보기")) {
+                            model.scheduler.showNow(manual: true)
+                        }
+                        .buttonStyle(QNPrimaryButtonStyle())
+
+                        if model.isPaused || model.isSnoozed {
+                            Button(L("다시 시작")) {
+                                model.resume()
+                            }
+                            .buttonStyle(QNSecondaryButtonStyle())
+                        } else {
+                            Button(L("일시정지")) {
+                                model.pause()
+                            }
+                            .buttonStyle(QNSecondaryButtonStyle())
+                        }
+
+                        Button(L("30분 동안 쉬기")) {
+                            model.snooze(minutes: 30)
+                        }
+                        .buttonStyle(QNSecondaryButtonStyle())
+                        Spacer()
+                    }
+                    .padding(.top, 2)
+                }
+            }
+
+            card(title: L("조용히 있을 때"), detail: L("방해하지 않는 게 기본")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    toggleRow(L("조용한 시간"), detail: quietDetail, isOn: binding(\.quietHoursEnabled))
+                    if model.settings.quietHoursEnabled {
+                        HStack(spacing: 8) {
+                            Picker("", selection: binding(\.quietStartHour)) {
+                                ForEach(0..<24, id: \.self) { hour in
+                                    Text(hourLabel(hour)).tag(hour)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 92)
+                            Text("–")
+                                .foregroundStyle(QNColor.muted)
+                            Picker("", selection: binding(\.quietEndHour)) {
+                                ForEach(0..<24, id: \.self) { hour in
+                                    Text(hourLabel(hour)).tag(hour)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 92)
+                            Spacer()
+                        }
+                        .padding(.leading, 2)
+                        .padding(.bottom, 4)
+                    }
+                    toggleRow(L("집중 모드"), detail: L("집중 모드가 켜져 있으면 건너뛰기"), isOn: focusBinding)
+                    toggleRow(L("전체 화면 앱"), detail: L("전체 화면 위에는 띄우지 않기"), isOn: binding(\.skipFullscreen))
+                    toggleRow(L("배터리 절약 모드"), detail: L("배터리가 부족하면 노출을 쉬어요"), isOn: binding(\.skipLowPower))
+                    toggleRow(L("동작 줄이기"), detail: L("슬라이드 대신 부드러운 페이드"), isOn: binding(\.reduceMotion))
+                }
+            }
+        }
+    }
+
+    private var quietDetail: String {
+        model.settings.quietHoursEnabled
+            ? L("%@–%@에는 플로팅을 띄우지 않아요", hourLabel(model.settings.quietStartHour), hourLabel(model.settings.quietEndHour))
+            : L("이 시간에는 플로팅을 띄우지 않아요")
+    }
+
+    private var focusBinding: Binding<Bool> {
+        Binding(
+            get: { model.settings.focusAware },
+            set: { model.setFocusAware($0) }
+        )
+    }
+
+    // MARK: - Categories
+
+    private var categoriesPage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("관심사"), detail: L("%d개 선택", model.settings.categories.count)) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 8)], spacing: 8) {
+                    ForEach(CategoryCatalog.all) { item in
+                        categoryToggle(item)
+                    }
+                }
+                Text(L("카테고리를 바꾸면 그 주제의 새 글만 확인해요. 이미 모은 글은 그대로 남아요."))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.faint)
+                    .padding(.top, 9)
+            }
+
+            card(title: L("직접 추가"), detail: L("크리에이터 · 매거진 · 해시태그 · 개별 글")) {
+                HStack(spacing: 8) {
+                    Button {
+                        model.showingAddSource = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 9, weight: .semibold))
+                            Text(L("소스 추가"))
+                        }
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                    Spacer()
+                    Text(L("소스 탭에서 관리할 수 있어요."))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                }
+            }
+        }
+    }
+
+    private func categoryToggle(_ item: CategoryCatalog.Item) -> some View {
+        let isOn = model.settings.categories.contains(item.japanese)
+        return Button {
+            model.toggleCategory(item.japanese)
+        } label: {
+            HStack(spacing: 9) {
+                Text(item.symbol)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(isOn ? QNColor.accentInk : QNColor.muted)
+                    .frame(width: 24, height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isOn ? QNColor.accent : QNColor.surface2)
+                    )
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item.japanese)
+                        .font(QNFont.jp(12.5, weight: .medium))
+                        .foregroundStyle(QNColor.text)
+                    Text(L(item.korean))
+                        .font(QNFont.caption(9.5))
+                        .foregroundStyle(QNColor.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 12))
+                    .foregroundStyle(isOn ? QNColor.accent : QNColor.faint)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .background(
+                RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                    .fill(isOn ? QNColor.accent.opacity(0.06) : QNColor.surface2.opacity(0.5))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                    .strokeBorder(isOn ? QNColor.accent.opacity(0.35) : QNColor.line, lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: QN.rMD, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isOn ? L("선택됨") : L("선택 안 됨"))
+    }
+
+    // MARK: - Reading
+
+    private var readingPage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("3줄 표시"), detail: L("일본어 · 발음 · 뜻")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    toggleRow(L("후리가나"), detail: L("한자 위에 히라가나 읽기를 작게"), isOn: binding(\.showFurigana))
+                    toggleRow(L("한국어 발음"), detail: L("쿄-토데, 히토리타비처럼 한글로 읽는 법"), isOn: binding(\.showPronunciation))
+                    toggleRow(L("뜻"), detail: L("자연스러운 한국어로 한 줄"), isOn: binding(\.showMeaning))
+                }
+                HStack(spacing: 6) {
+                    Text("京都で、ひとり旅")
+                    Text("/")
+                        .foregroundStyle(QNColor.faint)
+                    Text("쿄-토데, 히토리타비")
+                        .foregroundStyle(QNColor.jade)
+                    Text("/")
+                        .foregroundStyle(QNColor.faint)
+                    Text("교토에서, 혼자 여행")
+                        .foregroundStyle(QNColor.muted)
+                }
+                .font(QNFont.caption(11.5))
+                .foregroundStyle(QNColor.textSoft)
+                .padding(.top, 10)
+
+                Text(L("발음은 기계 번역이 아니라 가나 → 한글 대응표로 만들어요. 장음은 -, 촉음은 받침으로 표기합니다."))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+                    .padding(.top, 5)
+            }
+
+            card(title: L("읽어주기"), detail: L("나타날 때 자동으로 1회")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    toggleRow(L("자동 읽기"), detail: L("조용한 시간·집중 모드에서는 자동으로 꺼요"), isOn: binding(\.autoSpeak))
+
+                    labeledRow(L("목소리"), detail: voiceSubtitle) {
+                        Picker("", selection: voiceBinding) {
+                            ForEach(model.speech.availableVoices) { voice in
+                                Text(voice.name).tag(voice.id)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 190)
+                    }
+
+                    labeledRow(L("속도"), detail: L("처음에는 조금 느리게")) {
+                        Picker("", selection: binding(\.speechRate)) {
+                            Text("0.7×").tag(0.7)
+                            Text("0.85×").tag(0.85)
+                            Text("1.0×").tag(1.0)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 190)
+                    }
+
+                    HStack(spacing: 8) {
+                        Button {
+                            model.speech.speakText(
+                                "京都の朝は、少し静かでした。",
+                                rateFactor: model.settings.speechRate,
+                                voiceIdentifier: model.settings.voiceIdentifier
+                            )
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 9))
+                                Text(L("미리 듣기"))
+                            }
+                        }
+                        .buttonStyle(QNSecondaryButtonStyle())
+                        if !model.translationAvailable {
+                            Text(L("번역 언어팩이 없어 뜻 준비 중으로 표시돼요."))
+                                .font(QNFont.caption(10))
+                                .foregroundStyle(QNColor.gold)
+                        }
+                        Spacer()
+                    }
+                }
+            }
+
+            card(title: L("번역"), detail: "Apple Translation · 온디바이스") {
+                Text(L("뜻은 이 Mac의 번역 모델로 만들어요. 언어팩이 없으면 준비 상태로 표시하고, 준비되면 자동으로 채워요."))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var voiceSubtitle: String {
+        if model.settings.voiceIdentifier == nil {
+            return L("시스템의 일본어 음성 · 기본")
+        }
+        return L("시스템의 일본어 음성")
+    }
+
+    private var voiceBinding: Binding<String> {
+        Binding(
+            get: { model.settings.voiceIdentifier ?? model.speech.availableVoices.first?.id ?? "" },
+            set: { value in
+                model.updateSettings { $0.voiceIdentifier = value.isEmpty ? nil : value }
+            }
+        )
+    }
+
+    // MARK: - Collection
+
+    private var collectionPage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("새 글 확인"), detail: L("제목과 본문을 저장해 오프라인에서도 읽어요")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    labeledRow(L("확인 간격"), detail: L("한 번에 하나의 큐로, 1.5초 간격")) {
+                        Picker("", selection: binding(\.collectIntervalMinutes)) {
+                            Text(L("30분마다")).tag(30)
+                            Text(L("1시간마다")).tag(60)
+                            Text(L("6시간마다")).tag(360)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 260)
+                    }
+
+                    HStack(spacing: 8) {
+                        Button(model.isCollecting ? L("모으는 중…") : L("지금 확인")) {
+                            model.refreshNow()
+                        }
+                        .buttonStyle(QNPrimaryButtonStyle())
+                        .disabled(model.isCollecting)
+
+                        Text(L("마지막 수집 %@", model.lastCollectedAt.map { QNFormat.age($0) } ?? L("없음")))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.faint)
+                        Spacer()
+                    }
+                }
+            }
+
+            card(title: L("보관"), detail: L("읽지 않아도 글을 삭제하지 않아요")) {
+                VStack(alignment: .leading, spacing: 8) {
+                    infoRow(L("모은 글"), value: L("%d편", model.data.articles.count))
+                    infoRow(L("본문 캐시"), value: cacheSizeText)
+                    infoRow(L("번역 캐시"), value: L("%d개", model.data.translations.count))
+                    Text(L("오래된 본문 캐시만 정리하고, 모은 글과 글자 기록은 그대로 둬요."))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                    Button(L("본문 캐시만 비우기")) {
+                        model.clearBodyCache()
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                    .padding(.top, 2)
+                }
+            }
+
+            card(title: L("수집 정책"), detail: L("note.com 공개 콘텐츠")) {
+                VStack(alignment: .leading, spacing: 5) {
+                    bullet(L("공식 RSS(크리에이터·매거진·해시태그)와 공개 기사 HTML만 사용해요."))
+                    bullet(L("/api/*와 /search는 robots.txt에서 disallow라 호출하지 않아요."))
+                    bullet(L("요청은 단일 큐, 최소 1.5초 간격, 캐시·백오프를 지켜요."))
+                    bullet(L("유료·멤버십 글은 미리보기만 저장해요."))
+                    bullet(L("본문은 개인 열람용으로만 캐시하고, 원문 링크와 작성자를 표시해요."))
+                }
+            }
+        }
+    }
+
+    // MARK: - Sources
+
+    private var sourcesPage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            card(title: L("소스"), detail: L("%d개", model.data.sources.count)) {
+                HStack {
+                    Text(L("끄면 새 글을 확인하지 않아요. 모은 글은 그대로 남아요."))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                    Spacer()
+                    Button {
+                        model.showingAddSource = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 9, weight: .semibold))
+                            Text(L("소스 추가"))
+                        }
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                }
+                .padding(.bottom, 4)
+
+                VStack(spacing: 6) {
+                    ForEach(model.data.sources) { source in
+                        sourceRow(source)
+                    }
+                }
+            }
+        }
+    }
+
+    private func sourceRow(_ source: Source) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: source.kind == .article ? "doc.text" : "dot.radiowaves.left.and.right")
+                .font(.system(size: 10))
+                .foregroundStyle(source.isEnabled ? QNColor.jade : QNColor.faint)
+                .frame(width: 20, height: 20)
+                .background(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(QNColor.surface2)
+                )
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    Text(source.title)
+                        .font(QNFont.body(12).weight(.medium))
+                        .foregroundStyle(QNColor.text)
+                        .lineLimit(1)
+                    QNPill(text: CategoryCatalog.label(source.category), color: QNColor.muted)
+                }
+                Text(model.sourceSubtitle(source))
+                    .font(QNFont.caption(9.5))
+                    .foregroundStyle(QNColor.faint)
+                    .lineLimit(1)
+            }
+            Spacer()
+            if let last = source.lastFetchedAt {
+                Text(QNFormat.age(last))
+                    .font(QNFont.caption(9.5))
+                    .foregroundStyle(QNColor.faint)
+            }
+            Toggle("", isOn: Binding(
+                get: { source.isEnabled },
+                set: { _ in model.toggleSource(source) }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+
+            Button {
+                model.removeSource(source)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 9))
+                    .foregroundStyle(QNColor.muted)
+                    .frame(width: 20, height: 20)
+            }
+            .buttonStyle(.plain)
+            .help(L("소스 삭제"))
+            .accessibilityLabel(L("소스 삭제"))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.45))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .strokeBorder(QNColor.line.opacity(0.7), lineWidth: 1)
+        )
+    }
+
+    // MARK: - Components
+
+    private func card<Content: View>(
+        title: String,
+        detail: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(title)
+                    .font(QNFont.body(13).weight(.semibold))
+                    .foregroundStyle(QNColor.text)
+                Text(detail)
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.faint)
+                Spacer()
+            }
+            content()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
+                .fill(QNColor.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
+                .strokeBorder(QNColor.line, lineWidth: 1)
+        )
+    }
+
+    private func labeledRow<Content: View>(
+        _ title: String,
+        detail: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(QNFont.body(12).weight(.medium))
+                    .foregroundStyle(QNColor.text)
+                Text(detail)
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+            }
+            Spacer(minLength: 8)
+            content()
+        }
+    }
+
+    private func toggleRow(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(QNFont.body(12).weight(.medium))
+                    .foregroundStyle(QNColor.text)
+                Text(detail)
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .accessibilityLabel(title)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func infoRow(_ title: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(QNFont.caption(11))
+                .foregroundStyle(QNColor.muted)
+            Spacer()
+            Text(value)
+                .font(QNFont.caption(11))
+                .foregroundStyle(QNColor.textSoft)
+                .lineLimit(1)
+        }
+    }
+
+    private func bullet(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Circle()
+                .fill(QNColor.faint)
+                .frame(width: 3, height: 3)
+                .padding(.top, 5)
+            Text(text)
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func hourLabel(_ hour: Int) -> String {
+        String(format: "%02d:00", hour)
+    }
+
+    private func binding<T>(_ keyPath: WritableKeyPath<AppSettings, T>) -> Binding<T> {
+        Binding(
+            get: { model.settings[keyPath: keyPath] },
+            set: { value in model.updateSettings { $0[keyPath: keyPath] = value } }
+        )
+    }
+}

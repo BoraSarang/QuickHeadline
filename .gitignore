@@ -18,6 +18,8 @@ DerivedData/
 xcuserdata/
 *.xcscmblueprint
 *.xccheckout
+# XcodeGen이 project.yml에서 생성한다 (Scripts/build.sh 또는 xcodegen generate)
+QuickNihongo.xcodeproj/
 
 # 목업 미리보기(승인본만 커밋)
 docs/mockups/**/preview/
