@@ -10,7 +10,7 @@
 - 커스텀 영역: 아래 토큰이 정본. 임의 색·간격 하드코딩 금지.
 
 ## 3. 토큰 (custom)
-> 상태: **v0.3 목업 review** — `docs/mockups/feed-reader/` 기준. 사용자 승인 시 v1로 고정한다.
+> 상태: **v1 고정 (2026-11-19)** — v0.3 목업 사용자 확인 후 구현에 반영. 토큰 변경은 CHANGELOG에 기록한다.
 > 분위기: 아이콘의 빨간 あ + 종이/잉크. 공부 앱이 아니라 **조용한 노출·읽기 앱**.
 
 ### 3.1 색상
@@ -100,4 +100,4 @@
 - v0.3: `docs/mockups/feed-reader/` — onboarding·feed·reader·collection·menubar·floating·settings
 - 미리보기: 필요 시 `preview/` (gitignore), 승인본 1장만 `approved/`
 - 수준: L2 (기본)
-- 승인: `review` | `approved` (tag `design-quiet-exposure-v1`)
+- 승인: `approved` (v0.3 목업 8종, 2026-11-19) — 구현은 `App/Design/QNTheme.swift`가 이 토큰을 따른다.
