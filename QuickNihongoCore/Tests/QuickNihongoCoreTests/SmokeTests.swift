@@ -1,0 +1,207 @@
+import XCTest
+@testable import QuickNihongoCore
+
+final class KanaHangulTests: XCTestCase {
+    func testBasicWords() {
+        XCTAssertEqual(KanaHangul.transcribe("きょうと"), "쿄-토")
+        XCTAssertEqual(KanaHangul.transcribe("とうきょう"), "토-쿄-")
+        XCTAssertEqual(KanaHangul.transcribe("おおさか"), "오-사카")
+        XCTAssertEqual(KanaHangul.transcribe("きっさてん"), "킷사텐")
+        XCTAssertEqual(KanaHangul.transcribe("がっこう"), "갓코-")
+        XCTAssertEqual(KanaHangul.transcribe("しんぶん"), "신분")
+        XCTAssertEqual(KanaHangul.transcribe("せんせい"), "센세-")
+        XCTAssertEqual(KanaHangul.transcribe("おいしい"), "오이시-")
+        XCTAssertEqual(KanaHangul.transcribe("こい"), "코이")
+        XCTAssertEqual(KanaHangul.transcribe("コーヒー"), "코-히-")
+    }
+
+    func testDigraphs() {
+        XCTAssertEqual(KanaHangul.transcribe("しゃしん"), "샤신")
+        XCTAssertEqual(KanaHangul.transcribe("じゃ"), "자")
+        XCTAssertEqual(KanaHangul.transcribe("きゅう"), "큐-")
+        XCTAssertEqual(KanaHangul.transcribe("ふぁん"), "판")
+    }
+
+    func testParticles() {
+        let tokens = [
+            Token(surface: "あさ", reading: "あさ"),
+            Token(surface: "は", reading: "は"),
+            Token(surface: "、", reading: "、"),
+            Token(surface: "ほん", reading: "ほん"),
+            Token(surface: "を", reading: "を")
+        ]
+        XCTAssertEqual(KanaHangul.transcribe(tokens: tokens), "아사와, 혼오")
+    }
+
+    func testSentenceLine() {
+        let tokens = FuriganaEngine.tokenize("京都の朝は、少し静かでした。")
+        XCTAssertEqual(KanaHangul.transcribe(tokens: tokens), "쿄-토노 아사와, 스코시 시즈카데시타.")
+    }
+}
+
+final class FuriganaTests: XCTestCase {
+    func testReading() {
+        XCTAssertEqual(FuriganaEngine.reading(for: "京都"), "きょうと")
+        XCTAssertEqual(FuriganaEngine.reading(for: "喫茶店"), "きっさてん")
+    }
+
+    func testRubyRunsKeepOkurigana() {
+        let runs = FuriganaEngine.rubyRuns(for: "静か")
+        XCTAssertEqual(runs.map(\.text).joined(), "静か")
+        XCTAssertEqual(runs.first?.ruby, "しず")
+    }
+}
+
+final class ReadingModelTests: XCTestCase {
+    func testUniqueCharactersExcludePunctuation() {
+        let chars = ReadingModel.uniqueCharacters(in: "京都の朝は、少し静かでした。ABC 123")
+        XCTAssertTrue(chars.contains("京"))
+        XCTAssertTrue(chars.contains("の"))
+        XCTAssertFalse(chars.contains("、"))
+        XCTAssertFalse(chars.contains("A"))
+        XCTAssertFalse(chars.contains("1"))
+    }
+
+    func testPercent() {
+        let chars: Set<String> = ["京", "都", "の"]
+        XCTAssertEqual(ReadingModel.percent(of: chars, known: ["京", "の"]), 200.0 / 3.0, accuracy: 0.001)
+        XCTAssertEqual(ReadingModel.percent(of: [], known: []), 0)
+    }
+
+    func testSeededHiragana() {
+        XCTAssertEqual(ReadingModel.seededHiragana(level: 0).count, 0)
+        XCTAssertEqual(ReadingModel.seededHiragana(level: 1).count, 18)
+        XCTAssertEqual(ReadingModel.seededHiragana(level: 2).count, 46)
+    }
+}
+
+final class NoteURLParserTests: XCTestCase {
+    func testCreator() {
+        let parsed = NoteURLParser.parse("https://note.com/haruka")
+        XCTAssertEqual(parsed?.kind, .creator)
+        XCTAssertEqual(parsed?.rssURL?.absoluteString, "https://note.com/haruka/rss")
+    }
+
+    func testMagazine() {
+        let parsed = NoteURLParser.parse("note.com/haruka/m/12345")
+        XCTAssertEqual(parsed?.kind, .magazine)
+        XCTAssertEqual(parsed?.rssURL?.absoluteString, "https://note.com/haruka/m/12345/rss")
+    }
+
+    func testHashtag() {
+        let parsed = NoteURLParser.parse("https://note.com/hashtag/%E6%97%85%E8%A1%8C")
+        XCTAssertEqual(parsed?.kind, .hashtag)
+        XCTAssertEqual(parsed?.hashtag, "旅行")
+        XCTAssertEqual(parsed?.rssURL?.path, "/hashtag/旅行/rss")
+    }
+
+    func testArticle() {
+        let parsed = NoteURLParser.parse("https://note.com/haruka/n/nabc123")
+        XCTAssertEqual(parsed?.kind, .article)
+        XCTAssertEqual(parsed?.noteKey, "nabc123")
+    }
+
+    func testRejectsSearchAndForeignHosts() {
+        XCTAssertNil(NoteURLParser.parse("https://note.com/search?q=test"))
+        XCTAssertNil(NoteURLParser.parse("https://example.com/haruka"))
+    }
+}
+
+final class AppSettingsTests: XCTestCase {
+    func testQuietHoursWrapMidnight() {
+        var settings = AppSettings.default
+        settings.quietHoursEnabled = true
+        settings.quietStartHour = 22
+        settings.quietEndHour = 8
+        let calendar = Calendar(identifier: .gregorian)
+        let night = calendar.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 23))!
+        let morning = calendar.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 7))!
+        let noon = calendar.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 12))!
+        XCTAssertTrue(settings.isQuiet(at: night, calendar: calendar))
+        XCTAssertTrue(settings.isQuiet(at: morning, calendar: calendar))
+        XCTAssertFalse(settings.isQuiet(at: noon, calendar: calendar))
+    }
+
+    func testExposurePolicy() {
+        var settings = AppSettings.default
+        settings.quietHoursEnabled = false
+        XCTAssertTrue(ExposurePolicy.canShow(settings: settings))
+        settings.paused = true
+        XCTAssertFalse(ExposurePolicy.canShow(settings: settings))
+        settings.paused = false
+        XCTAssertFalse(ExposurePolicy.canShow(settings: settings, isFullscreen: true))
+        XCTAssertTrue(ExposurePolicy.canShow(settings: settings, isFocusMode: true))
+        settings.focusAware = true
+        XCTAssertFalse(ExposurePolicy.canShow(settings: settings, isFocusMode: true))
+    }
+}
+
+final class ParsingTests: XCTestCase {
+    func testRSSParser() {
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+        <channel><title>t</title>
+        <item>
+          <title>京都の朝</title>
+          <link>https://note.com/a/n/n1</link>
+          <pubDate>Thu, 19 Nov 2026 11:00:00 +0900</pubDate>
+          <description><![CDATA[<p>本文です。</p>]]></description>
+          <media:thumbnail url="https://example.com/a.jpg" />
+        </item>
+        </channel></rss>
+        """
+        let items = RSSParser.parse(data: Data(xml.utf8))
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items[0].title, "京都の朝")
+        XCTAssertEqual(items[0].thumbnailURL, "https://example.com/a.jpg")
+    }
+
+    func testArticleExtractor() {
+        let html = """
+        <html><head>
+        <meta property="og:title" content="京都で、ひとり旅｜はるか">
+        <script type="application/ld+json">
+        {"@context":"http://schema.org","@graph":[{"@type":"BlogPosting","headline":"京都で、ひとり旅","author":{"@type":"Person","name":"はるか"},"datePublished":"2026-11-19T11:00:00.000+09:00"}]}
+        </script></head>
+        <body><article><div id="note-body" class="note-common-styles__textnote-body">
+        <p>京都の朝は、少し静かでした。<br/>喫茶店の窓から光が入ってきます。</p>
+        <p>今日は本を読もうと思います。</p>
+        </div></article></body></html>
+        """
+        let article = ArticleExtractor.extract(html: html, url: URL(string: "https://note.com/a/n/n1")!)
+        XCTAssertEqual(article.title, "京都で、ひとり旅")
+        XCTAssertEqual(article.author, "はるか")
+        XCTAssertTrue(article.body.contains("喫茶店"))
+        XCTAssertTrue(article.body.contains("\n"))
+    }
+
+    func testSentenceSplitter() {
+        let sentences = SentenceSplitter.sentences(from: "京都の朝は、少し静かでした。喫茶店の窓から光が入ってきます。今日は本を読もうと思います。")
+        XCTAssertEqual(sentences.count, 3)
+        XCTAssertFalse(sentences[0].reading.isEmpty)
+        XCTAssertEqual(sentences[0].index, 0)
+    }
+
+    func testSampleContent() {
+        let articles = SampleContent.makeArticles()
+        XCTAssertEqual(articles.count, 6)
+        for article in articles {
+            XCTAssertFalse(article.sentences.isEmpty)
+            XCTAssertFalse(article.titleMeaning.isEmpty)
+            XCTAssertTrue(article.sentences.allSatisfy { !$0.meaning.isEmpty })
+            XCTAssertFalse(article.uniqueCharacters.isEmpty)
+        }
+    }
+
+    func testJSONStoreRoundTrip() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("qn-test-\(UUID().uuidString).json")
+        let article = SampleContent.makeArticles()[0]
+        let data = AppDataSet(articles: [article], knownCharacters: ["京": KnownCharacter(character: "京")])
+        try JSONStore.save(data, to: url)
+        let loaded = JSONStore.load(from: url)
+        XCTAssertEqual(loaded.articles.first?.title, article.title)
+        XCTAssertEqual(loaded.knownCharacters["京"]?.character, "京")
+        try? FileManager.default.removeItem(at: url)
+    }
+}
