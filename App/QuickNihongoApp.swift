@@ -19,6 +19,7 @@ struct QuickNihongoApp: App {
             SettingsScreen()
                 .environmentObject(model)
         }
+        .defaultSize(width: 980, height: 780)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .appSettings) {
