@@ -13,6 +13,7 @@ struct CollectionGame: Identifiable {
 /// `GameWindowView`; this view only lays out the game itself.
 struct GameContainerView: View {
     let game: CollectionGame
+    let speak: (String) -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -40,6 +41,30 @@ struct GameContainerView: View {
                         puzzles: game.content.sentencePuzzles,
                         onClose: onClose
                     )
+                case .kanaPath:
+                    KanaPathView(
+                        kana: game.content.kanaPathKana,
+                        onClose: onClose
+                    )
+                case .hiddenFind:
+                    HiddenFindView(
+                        puzzles: game.content.hiddenFindPuzzles,
+                        onClose: onClose
+                    )
+                case .sentenceWorkshop:
+                    SentenceScrambleView(
+                        puzzles: game.content.sentencePuzzles,
+                        variants: true,
+                        onClose: onClose
+                    )
+                case .wordChain:
+                    wordChainView
+                case .kanaListen:
+                    KanaListenView(
+                        pairs: game.content.kanaListenPairs,
+                        speak: speak,
+                        onClose: onClose
+                    )
                 }
             }
             .frame(maxWidth: 780)
@@ -62,6 +87,15 @@ struct GameContainerView: View {
             },
             limit: GameContent.wordBoardLimit,
             style: .word(language),
+            onClose: onClose
+        )
+    }
+
+    private var wordChainView: some View {
+        let language = game.content.wordChainLanguage() ?? game.content.preferredLanguage
+        return WordChainView(
+            words: game.content.wordPairs(for: language),
+            language: language,
             onClose: onClose
         )
     }

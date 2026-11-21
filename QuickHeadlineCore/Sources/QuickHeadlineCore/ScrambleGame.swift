@@ -19,13 +19,23 @@ public struct ScrambleTile: Identifiable, Hashable, Sendable {
 public struct ScrambleSession: Sendable {
     public let puzzle: SentencePuzzle
     public let tokens: [String]
+    /// Orders that count as a correct arrangement. The first is always the
+    /// original order; the workshop mode adds natural variants.
+    public let acceptedOrders: [[Int]]
     public private(set) var pool: [ScrambleTile]
     public private(set) var placed: [ScrambleTile]
     public private(set) var checked: Bool
 
-    public init<R: RandomNumberGenerator>(puzzle: SentencePuzzle, using rng: inout R) {
+    public init<R: RandomNumberGenerator>(
+        puzzle: SentencePuzzle,
+        acceptedOrders: [[Int]]? = nil,
+        using rng: inout R
+    ) {
         self.puzzle = puzzle
         self.tokens = puzzle.tokens
+        let original = Array(puzzle.tokens.indices)
+        let valid = (acceptedOrders ?? []).filter { $0.count == original.count }
+        self.acceptedOrders = valid.isEmpty ? [original] : valid
         var tiles = puzzle.tokens.enumerated().map { index, text in
             ScrambleTile(id: index, text: text, originalIndex: index)
         }
@@ -38,9 +48,9 @@ public struct ScrambleSession: Sendable {
         self.checked = false
     }
 
-    public init(puzzle: SentencePuzzle) {
+    public init(puzzle: SentencePuzzle, acceptedOrders: [[Int]]? = nil) {
         var rng = SystemRandomNumberGenerator()
-        self.init(puzzle: puzzle, using: &rng)
+        self.init(puzzle: puzzle, acceptedOrders: acceptedOrders, using: &rng)
     }
 
     public var isComplete: Bool {
@@ -48,7 +58,7 @@ public struct ScrambleSession: Sendable {
     }
 
     public var isCorrect: Bool {
-        isComplete && placed.map(\.originalIndex) == Array(tokens.indices)
+        isComplete && acceptedOrders.contains(placed.map(\.originalIndex))
     }
 
     public var placedText: String {

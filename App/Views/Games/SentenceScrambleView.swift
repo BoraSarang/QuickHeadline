@@ -3,18 +3,28 @@ import QuickHeadlineCore
 
 struct SentenceScrambleView: View {
     let puzzles: [SentencePuzzle]
+    let variants: Bool
     let onClose: () -> Void
 
     @State private var index: Int
     @State private var session: ScrambleSession?
     @State private var showHelp = false
 
-    init(puzzles: [SentencePuzzle], onClose: @escaping () -> Void) {
+    init(
+        puzzles: [SentencePuzzle],
+        variants: Bool = false,
+        onClose: @escaping () -> Void
+    ) {
         self.puzzles = puzzles
+        self.variants = variants
         self.onClose = onClose
         let start = puzzles.isEmpty ? 0 : Int.random(in: 0..<puzzles.count)
         _index = State(initialValue: start)
-        _session = State(initialValue: puzzles.isEmpty ? nil : ScrambleSession(puzzle: puzzles[start]))
+        _session = State(
+            initialValue: puzzles.isEmpty
+                ? nil
+                : Self.makeSession(puzzles[start], variants: variants)
+        )
     }
 
     var body: some View {
@@ -28,7 +38,9 @@ struct SentenceScrambleView: View {
     private func content(_ session: ScrambleSession) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 8) {
-                Text(L("읽던 문장을 원래 순서로 놓아 보세요."))
+                Text(variants
+                    ? L("조각을 놓아 자연스러운 문장을 만들어 보세요. 순서가 여러 가지일 수 있어요.")
+                    : L("읽던 문장을 원래 순서로 놓아 보세요."))
                     .font(QNFont.caption(12))
                     .foregroundStyle(QNGameColor.inkMuted)
                 Spacer()
@@ -55,7 +67,9 @@ struct SentenceScrambleView: View {
                 completionCard(session)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else if session.checked {
-                Text(L("조금 다르게 놓였어요. 다시 섞어 볼까요?"))
+                Text(variants
+                    ? L("조금 다른 순서예요. 도움을 보고 다시 놓아 보세요.")
+                    : L("조금 다르게 놓였어요. 다시 섞어 볼까요?"))
                     .font(QNFont.caption(11.5))
                     .foregroundStyle(QNGameColor.inkMuted)
             }
@@ -185,18 +199,31 @@ struct SentenceScrambleView: View {
         QNGameCard(padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 12) {
-                    Text(L("원래 문장이에요"))
+                    Text(variants ? L("자연스러운 문장이에요") : L("원래 문장이에요"))
                         .font(.system(size: 18, weight: .bold, design: .serif))
                         .foregroundStyle(QNGameColor.ink)
                     Spacer(minLength: 8)
                     HankoStamp(text: "見事", size: 44)
                 }
-                Text(session.puzzle.text)
+                Text(variants ? session.placedText : session.puzzle.text)
                     .font(session.puzzle.language == .japanese
                         ? .system(size: 17, weight: .medium)
                         : .system(size: 15, weight: .regular))
                     .foregroundStyle(QNGameColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                if variants, session.placedText != session.originalText {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("원래 문장"))
+                            .font(QNFont.caption(10).weight(.medium))
+                            .foregroundStyle(QNGameColor.inkMuted)
+                        Text(session.puzzle.text)
+                            .font(session.puzzle.language == .japanese
+                                ? .system(size: 15, weight: .medium)
+                                : .system(size: 13.5, weight: .regular))
+                            .foregroundStyle(QNGameColor.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if !session.puzzle.reading.isEmpty {
                     Text(session.puzzle.reading)
                         .font(QNFont.pron(12))
@@ -273,6 +300,16 @@ struct SentenceScrambleView: View {
 
     // MARK: - Actions
 
+    private static func makeSession(
+        _ puzzle: SentencePuzzle,
+        variants: Bool
+    ) -> ScrambleSession {
+        let accepted = variants
+            ? SentenceVariants.acceptedOrders(tokens: puzzle.tokens, language: puzzle.language)
+            : nil
+        return ScrambleSession(puzzle: puzzle, acceptedOrders: accepted)
+    }
+
     private func take(_ tile: ScrambleTile) {
         session?.take(tile.id)
     }
@@ -299,7 +336,7 @@ struct SentenceScrambleView: View {
         let next = puzzles.count == 1 ? 0 : (index + 1) % puzzles.count
         index = next
         withAnimation(.easeOut(duration: 0.18)) {
-            session = ScrambleSession(puzzle: puzzles[next])
+            session = Self.makeSession(puzzles[next], variants: variants)
             showHelp = false
         }
     }

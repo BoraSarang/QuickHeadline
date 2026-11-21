@@ -285,12 +285,22 @@ struct CollectionView: View {
         let availability = content.availability(for: mode)
         switch mode {
         case .kanaMatch:
-            return L("가나 짝 · %d쌍 · 1분", availability.pairCount)
+            return L("가나 짝 · %d쌍", availability.pairCount)
         case .wordMatch:
             let language = availability.language ?? content.preferredLanguage
-            return L("%@ 단어 %d쌍 · 1분", language == .japanese ? L("일본어") : L("영어"), availability.pairCount)
+            return L("%@ 단어 %d쌍", language == .japanese ? L("일본어") : L("영어"), availability.pairCount)
         case .sentenceScramble:
             return L("문장 조각 · %d문장", availability.materialCount)
+        case .kanaPath:
+            return L("글자 길 · %d자", availability.materialCount)
+        case .hiddenFind:
+            return L("숨은 글자 · %d글", availability.materialCount)
+        case .sentenceWorkshop:
+            return L("문장 공작소 · %d문장", availability.materialCount)
+        case .wordChain:
+            return L("단어 사슬 · %d단어", availability.materialCount)
+        case .kanaListen:
+            return L("소리 글자 · %d자", availability.materialCount)
         }
     }
 
@@ -303,6 +313,16 @@ struct CollectionView: View {
             return L("내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?", language == .japanese ? L("일본어") : L("영어"))
         case .sentenceScramble:
             return L("읽던 문장을 다시 조각해 볼까요?")
+        case .kanaPath:
+            return L("만난 글자 %d자로 소리 길을 이어 볼까요?", content.kanaPathKana.count)
+        case .hiddenFind:
+            return L("읽던 글 속에서 숨은 글자를 찾아볼까요?")
+        case .sentenceWorkshop:
+            return L("읽던 문장을 새로 조립해 볼까요?")
+        case .wordChain:
+            return L("눌렀던 단어로 사슬을 이어 볼까요?")
+        case .kanaListen:
+            return L("읽어 주는 글자를 듣고 맞춰 볼까요?")
         }
     }
 
@@ -311,6 +331,11 @@ struct CollectionView: View {
         case .kanaMatch: return L("이미 만난 글자만 나와요.")
         case .wordMatch: return L("궁금해서 누른 단어만 나와요.")
         case .sentenceScramble: return L("읽은 글의 문장만 나와요.")
+        case .kanaPath: return L("모음이나 자음이 같은 글자끼리 이어져요.")
+        case .hiddenFind: return L("읽은 글의 본문만 나와요.")
+        case .sentenceWorkshop: return L("순서가 여러 가지여도 괜찮아요.")
+        case .wordChain: return L("끝 글자로 시작하는 단어만 이어져요.")
+        case .kanaListen: return L("만난 가나를 소리로 들려줘요.")
         }
     }
 
@@ -319,6 +344,11 @@ struct CollectionView: View {
         case .kanaMatch: return L("가나를 3자 이상 만나면 열려요.")
         case .wordMatch: return L("궁금한 단어를 3개 이상 누르면 열려요.")
         case .sentenceScramble: return L("글을 하나 읽으면 열려요.")
+        case .kanaPath: return L("가나를 8자 이상 만나면 열려요.")
+        case .hiddenFind: return L("글을 하나 읽으면 열려요.")
+        case .sentenceWorkshop: return L("글을 하나 읽으면 열려요.")
+        case .wordChain: return L("단어를 5개 이상 누르고 사슬이 이어지면 열려요.")
+        case .kanaListen: return L("가나를 6자 이상 만나면 열려요.")
         }
     }
 

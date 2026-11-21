@@ -267,9 +267,16 @@ final class GameContentTests: XCTestCase {
         XCTAssertEqual(content.availability(for: .kanaMatch).pairCount, 5)
         XCTAssertEqual(content.availability(for: .wordMatch).pairCount, 5)
         XCTAssertTrue(content.availability(for: .sentenceScramble).isAvailable)
-        XCTAssertEqual(Set(content.availableModes), Set(GameMode.allCases))
-        XCTAssertEqual(content.recommendedMode(), .kanaMatch)
-        XCTAssertEqual(content.recommendedMode(lastPlayed: .kanaMatch), .wordMatch)
+        XCTAssertFalse(content.availability(for: .kanaPath).isAvailable)
+        XCTAssertFalse(content.availability(for: .hiddenFind).isAvailable)
+        XCTAssertTrue(content.availability(for: .sentenceWorkshop).isAvailable)
+        XCTAssertFalse(content.availability(for: .wordChain).isAvailable)
+        XCTAssertEqual(
+            Set(content.availableModes),
+            [.kanaMatch, .wordMatch, .sentenceScramble, .sentenceWorkshop]
+        )
+        XCTAssertEqual(content.recommendedMode(), .sentenceWorkshop)
+        XCTAssertEqual(content.recommendedMode(lastPlayed: .sentenceWorkshop), .kanaMatch)
 
         let empty = GameContent(
             knownCharacters: [],

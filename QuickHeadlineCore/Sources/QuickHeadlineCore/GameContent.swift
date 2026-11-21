@@ -6,6 +6,11 @@ public enum GameMode: String, CaseIterable, Codable, Sendable, Identifiable {
     case kanaMatch
     case wordMatch
     case sentenceScramble
+    case kanaPath
+    case hiddenFind
+    case sentenceWorkshop
+    case wordChain
+    case kanaListen
 
     public var id: String { rawValue }
 }
@@ -131,10 +136,16 @@ public struct GameContent: Sendable {
     public static let wordBoardLimit = 5
     public static let katakanaMixThreshold = 10
     public static let sentencePuzzleLimit = 40
+    public static let kanaPathMinimum = 8
+    public static let hiddenFindLimit = 12
+    public static let hiddenFindMinimumKana = 3
+    public static let hiddenFindMinimumWords = 2
+    public static let wordChainMinimum = 5
 
     public var kanaPairs: [KanaPair]
     public var wordPairs: [WordPair]
     public var sentencePuzzles: [SentencePuzzle]
+    public var hiddenFindPuzzles: [HiddenFindPuzzle]
     public var preferredLanguage: ContentLanguage
 
     public init(
@@ -166,6 +177,17 @@ public struct GameContent: Sendable {
                     sourceTitle: entry.sourceArticleID.flatMap { articleByID[$0]?.title }
                 )
             }
+
+        let knownHiragana = Set(
+            known
+                .filter { KanaScript.of($0.character) == .hiragana }
+                .map(\.character)
+        )
+        self.hiddenFindPuzzles = Self.makeHiddenFindPuzzles(
+            articles: articles,
+            openedArticleIDs: openedArticleIDs,
+            knownKana: knownHiragana
+        )
 
         var seenWords = Set<String>()
         self.wordPairs = wordTaps
@@ -238,6 +260,38 @@ public struct GameContent: Sendable {
         return japanese > english ? .japanese : .english
     }
 
+    /// Word chain needs more than a few words, and the pool must actually
+    /// contain a chain of three or more.
+    public func wordChainLanguage() -> ContentLanguage? {
+        let japanese = wordPairs(for: .japanese)
+        let english = wordPairs(for: .english)
+        let japaneseOK = japanese.count >= Self.wordChainMinimum
+            && WordChainSession.hasChain(words: japanese)
+        let englishOK = english.count >= Self.wordChainMinimum
+            && WordChainSession.hasChain(words: english)
+        if japaneseOK, englishOK {
+            if japanese.count == english.count { return preferredLanguage }
+            return japanese.count > english.count ? .japanese : .english
+        }
+        if japaneseOK { return .japanese }
+        if englishOK { return .english }
+        return nil
+    }
+
+    public var kanaPathKana: [String] {
+        kanaPairs.map(\.character).filter { KanaSoundMap.isPlayable($0) }
+    }
+
+    /// Kana that can be read aloud without two choices sounding identical.
+    /// ん and small kana are left out because they do not stand alone.
+    public var kanaListenPairs: [KanaPair] {
+        var seenReadings = Set<String>()
+        return kanaPairs.filter { pair in
+            guard KanaSoundMap.isPlayable(pair.character) else { return false }
+            return !pair.reading.isEmpty && seenReadings.insert(pair.reading).inserted
+        }
+    }
+
     // MARK: Availability
 
     public func availability(for mode: GameMode) -> GameAvailability {
@@ -270,6 +324,52 @@ public struct GameContent: Sendable {
                 isAvailable: count >= 1,
                 language: nil
             )
+        case .kanaPath:
+            let count = kanaPathKana.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: KanaPathGenerator.defaultPathLength,
+                isAvailable: count >= Self.kanaPathMinimum,
+                language: .japanese
+            )
+        case .hiddenFind:
+            let count = hiddenFindPuzzles.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: 1,
+                isAvailable: count >= 1,
+                language: nil
+            )
+        case .sentenceWorkshop:
+            let count = sentencePuzzles.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: 1,
+                isAvailable: count >= 1,
+                language: nil
+            )
+        case .wordChain:
+            let language = wordChainLanguage()
+            let count = language.map { wordPairs(for: $0).count } ?? 0
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: count,
+                isAvailable: language != nil,
+                language: language
+            )
+        case .kanaListen:
+            let count = kanaListenPairs.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: KanaListenGenerator.choiceCount,
+                isAvailable: count >= KanaListenGenerator.minimumKana,
+                language: .japanese
+            )
         }
     }
 
@@ -277,20 +377,147 @@ public struct GameContent: Sendable {
         GameMode.allCases.filter { availability(for: $0).isAvailable }
     }
 
-    /// Most plentiful material wins; if that is what was played last time,
-    /// the next mode takes the card so "한 판" does not repeat itself.
+    /// New games first, then the original three. Each visit advances to the
+    /// next available mode so the card does not keep recommending the same
+    /// board. Material counts still decide what is available, not what leads.
     public func recommendedMode(lastPlayed: GameMode? = nil) -> GameMode? {
         let available = availableModes
         guard !available.isEmpty else { return nil }
-        let sorted = available.sorted { lhs, rhs in
-            let left = availability(for: lhs).materialCount
-            let right = availability(for: rhs).materialCount
-            if left == right { return lhs.rawValue < rhs.rawValue }
-            return left > right
+        let order = Self.recommendationOrder.filter { available.contains($0) }
+        guard !order.isEmpty else { return available.first }
+        guard order.count > 1,
+              let lastPlayed,
+              let index = order.firstIndex(of: lastPlayed) else {
+            return order.first
         }
-        if available.count > 1, let lastPlayed, sorted.first == lastPlayed {
-            return sorted[1]
-        }
-        return sorted.first
+        return order[(index + 1) % order.count]
     }
+
+    private static let recommendationOrder: [GameMode] = [
+        .kanaListen, .kanaPath, .hiddenFind, .sentenceWorkshop, .wordChain,
+        .kanaMatch, .wordMatch, .sentenceScramble
+    ]
+
+    // MARK: - Hidden find material
+
+    private static func makeHiddenFindPuzzles(
+        articles: [Article],
+        openedArticleIDs: Set<UUID>,
+        knownKana: Set<String>
+    ) -> [HiddenFindPuzzle] {
+        var puzzles: [HiddenFindPuzzle] = []
+        var seenTexts = Set<String>()
+
+        for article in articles where openedArticleIDs.contains(article.id) {
+            guard puzzles.count < hiddenFindLimit else { break }
+            switch article.language {
+            case .japanese:
+                for window in passageWindows(article.sentences, maxSentences: 2) {
+                    let text = window.map(\.text).joined()
+                    guard (20...140).contains(text.count),
+                          seenTexts.insert(text).inserted else { continue }
+
+                    var counts: [Character: Int] = [:]
+                    for character in text where knownKana.contains(String(character)) {
+                        counts[character, default: 0] += 1
+                    }
+                    guard let best = counts.max(by: { lhs, rhs in
+                        if lhs.value == rhs.value { return lhs.key > rhs.key }
+                        return lhs.value < rhs.value
+                    }), best.value >= hiddenFindMinimumKana else { continue }
+
+                    let target = String(best.key)
+                    let cells = HiddenFindCells.build(
+                        text: text,
+                        language: .japanese,
+                        target: target
+                    )
+                    let occurrence = cells.filter(\.isTarget).count
+                    guard occurrence >= hiddenFindMinimumKana else { continue }
+                    puzzles.append(
+                        HiddenFindPuzzle(
+                            articleID: article.id,
+                            articleTitle: article.title,
+                            text: text,
+                            language: .japanese,
+                            target: target,
+                            targetKind: .kana,
+                            targetReading: MiniDictionary.kanaLabel(target),
+                            occurrenceCount: occurrence
+                        )
+                    )
+                    break
+                }
+            case .english:
+                for window in passageWindows(article.sentences, maxSentences: 2) {
+                    let text = window.map(\.text).joined(separator: " ")
+                    guard (30...220).contains(text.count),
+                          seenTexts.insert(text).inserted else { continue }
+
+                    var counts: [String: Int] = [:]
+                    for word in text.split(whereSeparator: { $0.isWhitespace }) {
+                        let normalized = HiddenFindCells.normalizedWord(String(word))
+                        guard normalized.count >= 4,
+                              !englishStopWords.contains(normalized) else { continue }
+                        counts[normalized, default: 0] += 1
+                    }
+                    guard let best = counts.max(by: { lhs, rhs in
+                        if lhs.value == rhs.value { return lhs.key > rhs.key }
+                        return lhs.value < rhs.value
+                    }), best.value >= hiddenFindMinimumWords else { continue }
+
+                    let target = best.key
+                    let cells = HiddenFindCells.build(
+                        text: text,
+                        language: .english,
+                        target: target
+                    )
+                    let occurrence = cells.filter(\.isTarget).count
+                    guard occurrence >= hiddenFindMinimumWords else { continue }
+                    puzzles.append(
+                        HiddenFindPuzzle(
+                            articleID: article.id,
+                            articleTitle: article.title,
+                            text: text,
+                            language: .english,
+                            target: target,
+                            targetKind: .word,
+                            occurrenceCount: occurrence
+                        )
+                    )
+                    break
+                }
+            }
+        }
+        return puzzles
+    }
+
+    private static func passageWindows(
+        _ sentences: [Sentence],
+        maxSentences: Int
+    ) -> [[Sentence]] {
+        guard !sentences.isEmpty, maxSentences > 0 else { return [] }
+        var windows: [[Sentence]] = []
+        for start in sentences.indices {
+            let end = min(sentences.count, start + maxSentences)
+            let window = Array(sentences[start..<end])
+            if !window.isEmpty { windows.append(window) }
+        }
+        return windows
+    }
+
+    private static let englishStopWords: Set<String> = [
+        "the", "and", "that", "this", "with", "from", "have", "were", "they",
+        "their", "there", "what", "when", "where", "which", "would", "could",
+        "should", "about", "after", "before", "because", "into", "over",
+        "under", "just", "like", "than", "then", "them", "these", "those",
+        "your", "you", "our", "its", "was", "are", "for", "but", "not", "all",
+        "can", "will", "one", "two", "out", "who", "how", "why", "she", "he",
+        "his", "her", "had", "has", "did", "does", "been", "being", "too",
+        "very", "also", "more", "most", "some", "any", "only", "own", "same",
+        "such", "nor", "off", "again", "further", "once", "here", "both",
+        "each", "few", "other", "against", "between", "during", "through",
+        "above", "below", "of", "in", "is", "as", "at", "by", "be", "do",
+        "if", "we", "it", "my", "me", "us", "am", "pm", "mr", "mrs", "ms"
+    ]
 }

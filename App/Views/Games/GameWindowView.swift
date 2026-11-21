@@ -14,8 +14,14 @@ struct GameWindowView: View {
             if let game = model.activeGame {
                 VStack(spacing: 0) {
                     header(game)
+                    if game.content.availableModes.count > 1 {
+                        modeStrip(game)
+                            .frame(maxWidth: 860)
+                            .padding(.horizontal, 40)
+                            .padding(.bottom, 12)
+                    }
                     GameBoardPanel {
-                        GameContainerView(game: game) { close() }
+                        GameContainerView(game: game, speak: speakKana) { close() }
                     }
                     .frame(maxWidth: 860, maxHeight: .infinity)
                     .padding(.horizontal, 40)
@@ -29,6 +35,11 @@ struct GameWindowView: View {
         .frame(minWidth: 880, minHeight: 620)
         .background(QNGameColor.night)
         .preferredColorScheme(.dark)
+        .onDisappear {
+            if model.activeGame?.mode == .kanaListen {
+                model.speech.stop()
+            }
+        }
     }
 
     // MARK: - Night table
@@ -88,9 +99,6 @@ struct GameWindowView: View {
                     .foregroundStyle(QNGameColor.mist)
             }
             Spacer(minLength: 18)
-            if game.content.availableModes.count > 1 {
-                modeTabs(game)
-            }
             Button {
                 close()
             } label: {
@@ -116,36 +124,40 @@ struct GameWindowView: View {
         .padding(.bottom, 18)
     }
 
-    private func modeTabs(_ game: CollectionGame) -> some View {
-        HStack(spacing: 5) {
-            ForEach(game.content.availableModes) { mode in
-                let selected = mode == game.mode
-                Button {
-                    switchMode(mode, in: game)
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: mode.playSymbol)
-                            .font(.system(size: 9.5, weight: .semibold))
-                        Text(mode.playTitle)
-                            .font(QNFont.caption(11).weight(.medium))
-                    }
-                    .foregroundStyle(selected ? QNGameColor.night : QNGameColor.mist)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule().fill(selected ? QNGameColor.gold : Color.white.opacity(0.05))
-                    )
-                    .overlay(
-                        Capsule().strokeBorder(
-                            selected ? Color.clear : Color.white.opacity(0.14),
-                            lineWidth: 1
+    private func modeStrip(_ game: CollectionGame) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(game.content.availableModes) { mode in
+                    let selected = mode == game.mode
+                    Button {
+                        switchMode(mode, in: game)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: mode.playSymbol)
+                                .font(.system(size: 9.5, weight: .semibold))
+                            Text(mode.playTitle)
+                                .font(QNFont.caption(11).weight(.medium))
+                        }
+                        .foregroundStyle(selected ? QNGameColor.night : QNGameColor.mist)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule().fill(selected ? QNGameColor.gold : Color.white.opacity(0.05))
                         )
-                    )
+                        .overlay(
+                            Capsule().strokeBorder(
+                                selected ? Color.clear : Color.white.opacity(0.14),
+                                lineWidth: 1
+                            )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
+            .padding(.horizontal, 2)
         }
+        .scrollIndicators(.hidden)
     }
 
     // MARK: - Empty
@@ -169,11 +181,26 @@ struct GameWindowView: View {
 
     private func switchMode(_ mode: GameMode, in game: CollectionGame) {
         guard mode != game.mode else { return }
+        if game.mode == .kanaListen {
+            model.speech.stop()
+        }
         lastPlayedGameRaw = mode.rawValue
         model.activeGame = CollectionGame(mode: mode, content: game.content)
     }
 
+    /// The listening game reads one kana at a time. Apple's local voice starts
+    /// immediately; Edge would add a round trip before every short sound.
+    private func speakKana(_ text: String) {
+        var configuration = model.speechConfiguration(for: .japanese)
+        configuration.engine = .apple
+        configuration.appleRate = min(configuration.appleRate, 0.6)
+        model.speech.speakText(text, configuration: configuration)
+    }
+
     private func close() {
+        if model.activeGame?.mode == .kanaListen {
+            model.speech.stop()
+        }
         dismissWindow(id: "game")
         model.activateMainWindow()
     }
@@ -187,6 +214,11 @@ extension GameMode {
         case .kanaMatch: return L("가나 짝")
         case .wordMatch: return L("단어 짝")
         case .sentenceScramble: return L("문장 조각")
+        case .kanaPath: return L("글자 길")
+        case .hiddenFind: return L("숨은 글자")
+        case .sentenceWorkshop: return L("문장 공작소")
+        case .wordChain: return L("단어 사슬")
+        case .kanaListen: return L("소리 글자")
         }
     }
 
@@ -195,6 +227,11 @@ extension GameMode {
         case .kanaMatch: return L("만난 글자로 짝을 맞춰요. 점수는 없어요.")
         case .wordMatch: return L("내가 눌렀던 단어로 놀아요.")
         case .sentenceScramble: return L("읽던 문장을 원래 순서로 놓아 보세요.")
+        case .kanaPath: return L("모음이나 자음이 같은 글자로 길을 이어요.")
+        case .hiddenFind: return L("읽던 글 속에서 같은 글자를 찾아요.")
+        case .sentenceWorkshop: return L("조각을 놓아 자연스러운 문장을 만들어요.")
+        case .wordChain: return L("끝 글자로 시작하는 단어를 이어요.")
+        case .kanaListen: return L("읽어 주는 글자를 듣고 골라 보세요.")
         }
     }
 
@@ -203,6 +240,11 @@ extension GameMode {
         case .kanaMatch: return "character.textbox"
         case .wordMatch: return "bookmark"
         case .sentenceScramble: return "text.badge.plus"
+        case .kanaPath: return "square.grid.3x3"
+        case .hiddenFind: return "magnifyingglass"
+        case .sentenceWorkshop: return "text.append"
+        case .wordChain: return "link"
+        case .kanaListen: return "speaker.wave.2"
         }
     }
 }
