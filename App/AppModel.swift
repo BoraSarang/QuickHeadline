@@ -85,6 +85,8 @@ final class AppModel: ObservableObject {
     }
 
     @Published var section: SidebarSection = .feed
+    /// 별도 게임창에서 열려 있는 한 판. 창을 닫아도 마지막 판은 남겨 둔다.
+    @Published var activeGame: CollectionGame?
     @Published var settingsPage: SettingsPage = .exposure
     @Published var showingUnreadOnly = true
     @Published var selectedCategory: String?

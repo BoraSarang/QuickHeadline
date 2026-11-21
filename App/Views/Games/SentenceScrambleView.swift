@@ -30,11 +30,14 @@ struct SentenceScrambleView: View {
             HStack(spacing: 8) {
                 Text(L("읽던 문장을 원래 순서로 놓아 보세요."))
                     .font(QNFont.caption(12))
-                    .foregroundStyle(QNColor.muted)
+                    .foregroundStyle(QNGameColor.inkMuted)
                 Spacer()
                 Text(L("%d개 조각", session.tokens.count))
-                    .font(QNFont.caption(10.5))
-                    .foregroundStyle(QNColor.faint)
+                    .font(QNFont.caption(10).weight(.medium))
+                    .foregroundStyle(QNGameColor.inkSoft)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(QNGameColor.paperShade))
             }
 
             targetArea(session)
@@ -43,7 +46,7 @@ struct SentenceScrambleView: View {
             if let first = session.tokens.first {
                 Text(L("첫 조각 · %@…", String(first.prefix(1))))
                     .font(QNFont.caption(10))
-                    .foregroundStyle(QNColor.faint)
+                    .foregroundStyle(QNGameColor.inkFaint)
             }
 
             controls(session)
@@ -54,17 +57,13 @@ struct SentenceScrambleView: View {
             } else if session.checked {
                 Text(L("조금 다르게 놓였어요. 다시 섞어 볼까요?"))
                     .font(QNFont.caption(11.5))
-                    .foregroundStyle(QNColor.muted)
+                    .foregroundStyle(QNGameColor.inkMuted)
             }
 
             if showHelp {
                 helpPanel(session.puzzle)
                     .transition(.opacity)
             }
-
-            Text(L("점수도 타이머도 없어요. 한 문장씩 천천히."))
-                .font(QNFont.caption(10))
-                .foregroundStyle(QNColor.faint)
         }
     }
 
@@ -72,13 +71,13 @@ struct SentenceScrambleView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("내 문장"))
                 .font(QNFont.caption(10.5).weight(.medium))
-                .foregroundStyle(QNColor.faint)
+                .foregroundStyle(QNGameColor.inkFaint)
 
             FlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                 if session.placed.isEmpty {
                     Text(L("아래 조각을 탭해 문장을 만들어 보세요."))
                         .font(QNFont.caption(12))
-                        .foregroundStyle(QNColor.faint)
+                        .foregroundStyle(QNGameColor.inkFaint)
                         .padding(.vertical, 14)
                 }
                 ForEach(session.placed) { tile in
@@ -95,11 +94,11 @@ struct SentenceScrambleView: View {
         }
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
-                .fill(QNColor.surface)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(QNGameColor.card.opacity(0.62))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(
                     targetBorder(session),
                     style: StrokeStyle(
@@ -114,7 +113,7 @@ struct SentenceScrambleView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("조각"))
                 .font(QNFont.caption(10.5).weight(.medium))
-                .foregroundStyle(QNColor.faint)
+                .foregroundStyle(QNGameColor.inkFaint)
 
             FlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                 ForEach(session.pool) { tile in
@@ -129,7 +128,7 @@ struct SentenceScrambleView: View {
                 if session.pool.isEmpty {
                     Text(L("모든 조각을 올렸어요."))
                         .font(QNFont.caption(11))
-                        .foregroundStyle(QNColor.faint)
+                        .foregroundStyle(QNGameColor.inkFaint)
                         .padding(.vertical, 8)
                 }
             }
@@ -140,19 +139,20 @@ struct SentenceScrambleView: View {
     private func tileLabel(_ tile: ScrambleTile, placed: Bool, language: ContentLanguage) -> some View {
         Text(tile.text)
             .font(language == .japanese ? .system(size: 18, weight: .medium) : .system(size: 16, weight: .medium))
-            .foregroundStyle(placed ? QNColor.text : QNColor.textSoft)
+            .foregroundStyle(placed ? QNGameColor.ink : QNGameColor.inkSoft)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
-                    .fill(placed ? QNColor.surface2 : QNColor.surface)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(placed ? QNGameColor.paperShade : QNGameColor.card)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
-                    .strokeBorder(placed ? QNColor.line : QNColor.lineStrong, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(placed ? QNGameColor.paperLine : QNGameColor.inkFaint.opacity(0.45), lineWidth: 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: QN.rSM, style: .continuous))
+            .shadow(color: .black.opacity(placed ? 0 : 0.06), radius: 1.5, y: 1)
+            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
     private func controls(_ session: ScrambleSession) -> some View {
@@ -166,50 +166,54 @@ struct SentenceScrambleView: View {
                     Text(showHelp ? L("도움 접기") : L("도움 보기"))
                 }
             }
-            .buttonStyle(QNSecondaryButtonStyle())
+            .buttonStyle(QNGameSecondaryButtonStyle())
 
             Spacer()
 
             if session.checked, !session.isCorrect {
                 Button(L("다시 섞기")) { reshuffle() }
-                    .buttonStyle(QNPrimaryButtonStyle())
+                    .buttonStyle(QNGamePrimaryButtonStyle())
             } else {
                 Button(L("확인")) { check() }
-                    .buttonStyle(QNPrimaryButtonStyle())
+                    .buttonStyle(QNGamePrimaryButtonStyle())
                     .disabled(!session.isComplete || session.checked)
             }
         }
     }
 
     private func completionCard(_ session: ScrambleSession) -> some View {
-        QNCard(padding: 16) {
+        QNGameCard(padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(L("원래 문장이에요"))
-                    .font(QNFont.title(17))
-                    .foregroundStyle(QNColor.text)
+                HStack(alignment: .top, spacing: 12) {
+                    Text(L("원래 문장이에요"))
+                        .font(.system(size: 18, weight: .bold, design: .serif))
+                        .foregroundStyle(QNGameColor.ink)
+                    Spacer(minLength: 8)
+                    HankoStamp(text: "見事", size: 44)
+                }
                 Text(session.puzzle.text)
                     .font(session.puzzle.language == .japanese
                         ? .system(size: 17, weight: .medium)
                         : .system(size: 15, weight: .regular))
-                    .foregroundStyle(QNColor.text)
+                    .foregroundStyle(QNGameColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if !session.puzzle.reading.isEmpty {
                     Text(session.puzzle.reading)
                         .font(QNFont.pron(12))
-                        .foregroundStyle(QNColor.jade)
+                        .foregroundStyle(QNGameColor.jade)
                 }
                 if !session.puzzle.meaning.isEmpty {
                     Text(session.puzzle.meaning)
                         .font(QNFont.meaning(12.5))
-                        .foregroundStyle(QNColor.textSoft)
+                        .foregroundStyle(QNGameColor.inkSoft)
                 }
                 HStack(spacing: 8) {
                     Button(L("다음 문장")) { nextPuzzle() }
-                        .buttonStyle(QNPrimaryButtonStyle())
+                        .buttonStyle(QNGamePrimaryButtonStyle())
                     Button(L("한 번 더")) { reshuffle() }
-                        .buttonStyle(QNSecondaryButtonStyle())
+                        .buttonStyle(QNGameSecondaryButtonStyle())
                     Button(L("도감으로")) { onClose() }
-                        .buttonStyle(QNSecondaryButtonStyle())
+                        .buttonStyle(QNGameSecondaryButtonStyle())
                     Spacer()
                 }
             }
@@ -217,38 +221,38 @@ struct SentenceScrambleView: View {
     }
 
     private func helpPanel(_ puzzle: SentencePuzzle) -> some View {
-        QNCard(padding: 14) {
+        QNGameCard(padding: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 if !puzzle.reading.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(L("발음"))
                             .font(QNFont.caption(10).weight(.medium))
-                            .foregroundStyle(QNColor.faint)
+                            .foregroundStyle(QNGameColor.inkFaint)
                             .frame(width: 34, alignment: .leading)
                         Text(puzzle.reading)
                             .font(QNFont.pron(12))
-                            .foregroundStyle(QNColor.jade)
+                            .foregroundStyle(QNGameColor.jade)
                     }
                 }
                 if !puzzle.meaning.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(L("뜻"))
                             .font(QNFont.caption(10).weight(.medium))
-                            .foregroundStyle(QNColor.faint)
+                            .foregroundStyle(QNGameColor.inkFaint)
                             .frame(width: 34, alignment: .leading)
                         Text(puzzle.meaning)
                             .font(QNFont.meaning(12.5))
-                            .foregroundStyle(QNColor.textSoft)
+                            .foregroundStyle(QNGameColor.inkSoft)
                     }
                 }
                 if puzzle.reading.isEmpty, puzzle.meaning.isEmpty {
                     Text(L("이 문장의 도움말은 아직 없어요."))
                         .font(QNFont.caption(11))
-                        .foregroundStyle(QNColor.muted)
+                        .foregroundStyle(QNGameColor.inkMuted)
                 }
                 Text(L("「%@」에서 읽은 문장이에요.", puzzle.articleTitle))
                     .font(QNFont.caption(10))
-                    .foregroundStyle(QNColor.faint)
+                    .foregroundStyle(QNGameColor.inkFaint)
             }
         }
     }
@@ -257,10 +261,10 @@ struct SentenceScrambleView: View {
         VStack(spacing: 8) {
             Image(systemName: "text.badge.plus")
                 .font(.system(size: 22))
-                .foregroundStyle(QNColor.faint)
+                .foregroundStyle(QNGameColor.inkFaint)
             Text(L("글을 하나 읽고 오면 문장 조각을 만들 수 있어요."))
                 .font(QNFont.body(13).weight(.medium))
-                .foregroundStyle(QNColor.text)
+                .foregroundStyle(QNGameColor.ink)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -301,8 +305,8 @@ struct SentenceScrambleView: View {
     }
 
     private func targetBorder(_ session: ScrambleSession) -> Color {
-        if session.checked, session.isCorrect { return QNColor.jade }
-        if session.checked { return QNColor.lineStrong }
-        return QNColor.line
+        if session.checked, session.isCorrect { return QNGameColor.jade }
+        if session.checked { return QNGameColor.vermilion.opacity(0.7) }
+        return QNGameColor.paperLine
     }
 }

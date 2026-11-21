@@ -1937,6 +1937,22 @@
         }
       }
     },
+    "글자 도감에서 한 판을 골라 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a round in the character book."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글자 도감에서 한 판을 골라 주세요."
+          }
+        }
+      }
+    },
     "글자는 재생하거나 단어를 누를 때만 자동으로 담겨요.": {
       "localizations": {
         "en": {
@@ -4977,6 +4993,22 @@
         }
       }
     },
+    "아직 고른 놀이가 없어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No round picked yet"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 고른 놀이가 없어요"
+          }
+        }
+      }
+    },
     "아직 기록이 없어요": {
       "localizations": {
         "en": {
@@ -7181,38 +7213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "점수는 없어요. 읽으면서 자동으로 담겼어요."
-          }
-        }
-      }
-    },
-    "점수도 타이머도 없어요. 다 맞히면 끝나요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No score, no timer. Finish when every pair is matched."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "점수도 타이머도 없어요. 다 맞히면 끝나요."
-          }
-        }
-      }
-    },
-    "점수도 타이머도 없어요. 한 문장씩 천천히.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No score, no timer. One sentence at a time."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "점수도 타이머도 없어요. 한 문장씩 천천히."
           }
         }
       }

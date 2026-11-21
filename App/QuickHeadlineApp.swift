@@ -21,6 +21,16 @@ struct QuickHeadlineApp: App {
                 : .presented
         )
 
+        Window(L("한 판"), id: "game") {
+            GameWindowView()
+                .environmentObject(model)
+        }
+        .defaultSize(width: 980, height: 740)
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentMinSize)
+        // 게임창은 앱을 다시 열었다고 복원하지 않는다. 도감에서 다시 고른다.
+        .defaultLaunchBehavior(.suppressed)
+
         Settings {
             SettingsScreen()
                 .environmentObject(model)

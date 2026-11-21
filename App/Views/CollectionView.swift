@@ -3,6 +3,7 @@ import QuickHeadlineCore
 
 struct CollectionView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     enum Tab: String, CaseIterable, Identifiable {
         case kana, kanji, words, stats
@@ -31,7 +32,6 @@ struct CollectionView: View {
     @State private var tab: Tab = .kana
     @State private var showingKatakana = false
     @State private var showingOtherGames = false
-    @State private var activeGame: CollectionGame?
     @AppStorage("games.lastPlayed") private var lastPlayedGameRaw = ""
 
     private var overall: (percent: Double, collected: Int, known: Int) {
@@ -39,18 +39,7 @@ struct CollectionView: View {
     }
 
     var body: some View {
-        Group {
-            if let activeGame {
-                GameContainerView(game: activeGame) {
-                    withAnimation(.easeOut(duration: 0.18)) { self.activeGame = nil }
-                }
-                .transition(.opacity)
-            } else {
-                collectionBody
-            }
-        }
-        .background(QNColor.bg)
-        .animation(.easeOut(duration: 0.18), value: activeGame?.id)
+        collectionBody
     }
 
     private var collectionBody: some View {
@@ -262,7 +251,7 @@ struct CollectionView: View {
     private func otherGameRow(_ mode: GameMode, content: GameContent) -> some View {
         let availability = content.availability(for: mode)
         return HStack(spacing: 10) {
-            Image(systemName: gameSymbol(mode))
+            Image(systemName: mode.playSymbol)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(availability.isAvailable ? QNColor.jade : QNColor.faint)
                 .frame(width: 22, height: 22)
@@ -271,7 +260,7 @@ struct CollectionView: View {
                         .fill(availability.isAvailable ? QNColor.jadeSoft : QNColor.surface2)
                 )
             VStack(alignment: .leading, spacing: 1) {
-                Text(gameName(mode))
+                Text(mode.playTitle)
                     .font(QNFont.body(12.5).weight(.medium))
                     .foregroundStyle(availability.isAvailable ? QNColor.text : QNColor.muted)
                 Text(availability.isAvailable ? gameMeta(mode, content: content) : gameRequirement(mode))
@@ -290,22 +279,6 @@ struct CollectionView: View {
             RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
                 .fill(QNColor.surface2.opacity(0.5))
         )
-    }
-
-    private func gameName(_ mode: GameMode) -> String {
-        switch mode {
-        case .kanaMatch: return L("가나 짝")
-        case .wordMatch: return L("단어 짝")
-        case .sentenceScramble: return L("문장 조각")
-        }
-    }
-
-    private func gameSymbol(_ mode: GameMode) -> String {
-        switch mode {
-        case .kanaMatch: return "character.textbox"
-        case .wordMatch: return "bookmark"
-        case .sentenceScramble: return "text.badge.plus"
-        }
     }
 
     private func gameMeta(_ mode: GameMode, content: GameContent) -> String {
@@ -351,9 +324,8 @@ struct CollectionView: View {
 
     private func start(_ mode: GameMode, content: GameContent) {
         lastPlayedGameRaw = mode.rawValue
-        withAnimation(.easeOut(duration: 0.18)) {
-            activeGame = CollectionGame(mode: mode, content: content)
-        }
+        model.activeGame = CollectionGame(mode: mode, content: content)
+        openWindow(id: "game")
     }
 
     // MARK: - Tabs
