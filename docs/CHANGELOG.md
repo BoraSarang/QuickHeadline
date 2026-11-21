@@ -64,6 +64,7 @@
 - macos T-002 목업 리뷰 반영 — 피드 오늘의 문장 1줄, 리더 소스 배지 인라인, 도감 2열(좌: 가나+한자 / 우: 글자 상세+5% 미터), 다크 모드 목바 렌더 수정
 
 ### Fixed
+- macos 리더 번역 표시 — 뜻을 항상 켜 둔 사용자는 본문 번역 중에도 진행 표시를 볼 수 없었다. 이제 뜻·glossary를 표시하는 상태에서 번역이 시작되면 상단에 스피너와 `본문을 번역하고 있어요 · 문장 N개` 배너가 뜨고, 문장 뜻 자리와 제목 뜻 자리는 `번역 중…`으로 바뀐다. 읽는 글의 본문 번역이 끝날 때까지 배경 제목 번역을 멈춰 같은 프로바이더 경쟁을 줄인다
 - macos 플로팅 자동 읽기 — Edge TTS 합성 프로세스가 웹소켓 응답 없이 매달리면 자동 읽기가 시작되지 않던 문제 수정. 8초 안에 재생이 시작되지 않으면 Apple 음성으로 전환하고, 15초 뒤 합성 프로세스를 종료한다(`E-MACOS-AUDIO-0105`). `play()` 실패·0.6초 무진행·디코드 오류도 Apple로 폴백. 시작 시 제목 5개 선합성은 30초 뒤로 미루고 다음 카드 1개만 미리 합성해 첫 카드의 합성 경쟁을 없앰. 글자 기록은 소리 시작 뒤로 미룸. 차가운 캐시 3회 연속 Edge 즉시 재생 확인
 - macos 메뉴 막대 전용 — `activateMainWindow`가 무조건 `.regular`로 바꿔 Dock 설정을 무시하던 문제 수정. `LSUIElement=true` + 설정에 따른 `activationPolicy`로 Dock 아이콘을 켜고 끈다
 - macos 메인 창 — 메뉴 막대에서 열 때 설정 창이 아닌 메인 창을 제목으로 찾고, 최소화된 창은 복원. 메뉴 막대 라벨에서 `openWindow`를 확보해 창이 숨겨진 채 시작해도 열 수 있음
@@ -82,6 +83,7 @@
 - macos T-001 빌드 경고 정리 — `onChange` 2-param, `let parts`, Combine import, 미사용 변수
 
 ### Perf / Cache
+- PERF: 리더 스크롤 — 문장 카드 hover 가 리더 전체 body 를 다시 계산해, 실데이터 24문장·463토큰 글에서 문장 발음+토큰 후리가나에만 1회 132ms 가 걸렸다. hover 를 `SentenceCard` 로컬 상태로 옮기고, 문장 발음(`QNPronunciation`)·토큰 후리가나(`TokenChip`)를 NSCache 로 캐시하고, 문장 목록을 `LazyVStack` 으로 바꾸고, 글 통계를 body 당 1회만 계산해 반복 렌더 0.3ms 로 줄임. 제목 번역 24편의 `data` 갱신도 1회로 배치
 - PERF: 앱 cold start 목표 ≤1.5s · 메모리 ≤300MB (rules/budgets.json), 빌드/테스트로 검증
 - CACHE: 본문 `articles/`, 번역 `data.translations`(`ja|`, `en|`, `gl|en|`), Edge TTS `tts/` MP3, RSS ETag
 - CACHE: Edge 캐시 재사용 실측 — 같은 문장·목소리·배속은 같은 MP3를 돌려주고 수정 시각이 바뀌지 않음. 배속을 바꾸면 새 파일, 캐시 비우기는 0개·0MB 확인

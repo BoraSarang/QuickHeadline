@@ -12,7 +12,6 @@ struct ReaderView: View {
     @State private var selectedToken: Token?
     @State private var wordMeaning: String?
     @State private var loadingMeaning = false
-    @State private var hoveringSentence: UUID?
     /// 리더에서 뜻·발음을 펼치는 도움 모드. 기본은 접힌 상태다.
     @State private var helpExpanded = false
 
@@ -54,28 +53,37 @@ struct ReaderView: View {
         model.overall()
     }
 
-    private var articlePercent: Double {
-        model.percent(for: live)
+    /// 한 번의 body 계산에서 글 통계를 한 번만 구한다.
+    /// 예전에는 `newlyMet`·글자 수·아는 글자 수가 각각 본문을 다시 훑었다.
+    private struct ReaderStats {
+        var percent: Double
+        var characterCount: Int
+        var knownCount: Int
+        var newlyMet: [String]
     }
 
-    private var newlyMet: [String] {
-        var seen: [String] = []
+    private var readerStats: ReaderStats {
+        let characters = live.uniqueCharacters
+        let knownCount = characters.intersection(model.knownSet).count
+        let percent = characters.isEmpty
+            ? 0
+            : Double(knownCount) / Double(characters.count) * 100
+
+        var newlyMet: [String] = []
+        var seen = Set<String>()
         let text = live.title + live.sentences.map(\.text).joined()
         for character in text {
             let value = String(character)
-            if model.recentlyNewCharacters.contains(value), !seen.contains(value) {
-                seen.append(value)
+            if model.recentlyNewCharacters.contains(value), seen.insert(value).inserted {
+                newlyMet.append(value)
             }
         }
-        return seen
-    }
-
-    private var articleCharacterCount: Int {
-        live.uniqueCharacters.count
-    }
-
-    private var knownInArticle: Int {
-        live.uniqueCharacters.intersection(model.knownSet).count
+        return ReaderStats(
+            percent: percent,
+            characterCount: characters.count,
+            knownCount: knownCount,
+            newlyMet: newlyMet
+        )
     }
 
     private var isPlayingArticle: Bool {
@@ -83,8 +91,9 @@ struct ReaderView: View {
     }
 
     var body: some View {
+        let stats = readerStats
         VStack(spacing: 0) {
-            topBar
+            topBar(stats: stats)
             Divider().overlay(QNColor.line)
             ScrollViewReader { proxy in
                 ScrollView {
@@ -95,17 +104,19 @@ struct ReaderView: View {
                                 && model.activeTranslationProvider?.type == .appleFM {
                                 translationNotice
                             }
-                            if helpExpanded && model.isPreparingArticle(live.id) {
+                            // 뜻을 항상 켜 둔 사용자도 진행 상황을 볼 수 있게 한다.
+                            // 예전에는 도움을 펼쳤을 때만 배너가 보였다.
+                            if wantsBodyHelp && model.isPreparingArticle(live.id) {
                                 helpPreparing
                             }
                             listenHeader
                             sentenceList
-                            readingSummary
+                            readingSummary(stats: stats)
                             sourceFooter
                         }
                         .frame(maxWidth: QN.readerWidth, alignment: .leading)
 
-                        rightRail
+                        rightRail(stats: stats)
                             .frame(width: QN.railWidth)
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -179,7 +190,7 @@ struct ReaderView: View {
 
     // MARK: - Top bar
 
-    private var topBar: some View {
+    private func topBar(stats: ReaderStats) -> some View {
         HStack(spacing: 10) {
             Button {
                 model.closeReader()
@@ -217,7 +228,7 @@ struct ReaderView: View {
             Spacer()
 
             HStack(spacing: 4) {
-                QNPill(text: L("이 글 %.1f%%", articlePercent), color: QNColor.accent)
+                QNPill(text: L("이 글 %.1f%%", stats.percent), color: QNColor.accent)
 
                 Button {
                     helpExpanded.toggle()
@@ -326,23 +337,28 @@ struct ReaderView: View {
                 spacing: 5,
                 showFurigana: showsFurigana,
                 meaningPending: live.titleMeaning.isEmpty,
+                meaningPendingLabel: model.isPreparingArticle(live.id) ? L("번역 중…") : L("뜻 준비 중"),
                 showPronunciation: showsMiddleLine,
                 showMeaning: showsMeaning
             )
         }
     }
 
-    /// 본문을 처음 열 때 뜻을 먼저 준비한다. 준비가 끝나면 문장 목록으로 바뀐다.
+    /// 본문 번역이 오래 걸릴 때 진행 중임을 분명히 보여 준다.
+    /// 스피너만 두면 멈춘 것처럼 보이므로 기다리는 문장 수도 함께 적는다.
     private var helpPreparing: some View {
-        HStack(spacing: 10) {
+        let pending = model.bodyTranslationPendingCount(live.id)
+        return HStack(spacing: 10) {
             ProgressView()
                 .controlSize(.mini)
                 .scaleEffect(0.75)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L("도움을 준비하고 있어요"))
+                Text(L("본문을 번역하고 있어요"))
                     .font(QNFont.caption(11.5).weight(.semibold))
                     .foregroundStyle(QNColor.textSoft)
-                Text(L("뜻과 발음이 준비되면 문장 아래에 채워져요."))
+                Text(pending > 0
+                     ? L("문장 %d개의 뜻을 준비하고 있어요. 끝나는 대로 채워져요.", pending)
+                     : L("문장 뜻을 준비하고 있어요. 끝나는 대로 채워져요."))
                     .font(QNFont.caption(10.5))
                     .foregroundStyle(QNColor.faint)
             }
@@ -355,7 +371,7 @@ struct ReaderView: View {
                 .fill(QNColor.surface2.opacity(0.55))
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(L("도움을 준비하고 있어요"))
+        .accessibilityLabel(L("본문을 번역하고 있어요"))
     }
 
     private var translationNotice: some View {
@@ -478,109 +494,56 @@ struct ReaderView: View {
     // MARK: - Sentences
 
     private var sentenceList: some View {
-        VStack(spacing: 12) {
+        // 문장 카드는 화면에 보이는 것만 만든다. eager VStack 은 모든 토큰의
+        // 후리가나·툴팁을 한 번에 만들어 스크롤을 무겁게 했다.
+        LazyVStack(spacing: 12) {
             ForEach(sentences) { sentence in
-                sentenceCard(sentence)
-                    .id(sentence.id)
-            }
-        }
-    }
-
-    private func sentenceCard(_ sentence: Sentence) -> some View {
-        let isCurrent = speech.currentSentenceID == sentence.id
-        let hovered = hoveringSentence == sentence.id
-        return VStack(alignment: .leading, spacing: 8) {
-            FlowLayout(horizontalSpacing: 1, verticalSpacing: 8) {
-                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { _, token in
-                    TokenChip(
-                        token: token,
-                        size: 20,
-                        showFurigana: showsFurigana,
-                        highlightNew: live.language == .japanese && token.surface.unicodeScalars.contains { scalar in
-                            model.recentlyNewCharacters.contains(String(Character(scalar)))
-                        },
-                        onTap: {
-                            select(token)
+                SentenceCard(
+                    articleID: live.id,
+                    sentence: sentence,
+                    language: live.language,
+                    showsFurigana: showsFurigana,
+                    showsMiddleLine: showsMiddleLine,
+                    showsMeaning: showsMeaning,
+                    meaningPending: model.isPreparingArticle(live.id),
+                    newCharacters: model.recentlyNewCharacters,
+                    currentSentenceID: speech.currentSentenceID,
+                    isSpeaking: speech.isSpeaking,
+                    onSelect: { select($0) },
+                    onTogglePlay: {
+                        if speech.currentSentenceID == sentence.id && speech.isSpeaking {
+                            speech.stop()
+                        } else {
+                            model.playArticle(live, from: sentence)
                         }
-                    )
-                }
-            }
-
-            if showsMiddleLine {
-                let middle = live.middleLineText(for: sentence)
-                if !middle.isEmpty {
-                    Text(middle)
-                        .font(QNFont.pron(12.5))
-                        .foregroundStyle(QNColor.jade)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-            }
-
-            if showsMeaning {
-                Text(sentence.meaning.isEmpty ? L("뜻 준비 중") : sentence.meaning)
-                    .font(QNFont.meaning(13.5))
-                    .foregroundStyle(sentence.meaning.isEmpty ? QNColor.faint : QNColor.textSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                    }
+                )
+                .equatable()
+                .id(sentence.id)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
-                .fill(isCurrent ? QNColor.accent.opacity(0.055) : (hovered ? QNColor.surface2.opacity(0.55) : QNColor.surface))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
-                .strokeBorder(isCurrent ? QNColor.accent.opacity(0.24) : QNColor.line.opacity(0.65), lineWidth: 1)
-        )
-        .overlay(alignment: .topTrailing) {
-            Button {
-                if speech.currentSentenceID == sentence.id && speech.isSpeaking {
-                    speech.stop()
-                } else {
-                    model.playArticle(live, from: sentence)
-                }
-            } label: {
-                Image(systemName: speech.currentSentenceID == sentence.id && speech.isSpeaking ? "pause.fill" : "play.fill")
-                    .font(.system(size: 8.5, weight: .semibold))
-                    .foregroundStyle(speech.currentSentenceID == sentence.id ? QNColor.accentInk : QNColor.muted)
-                    .frame(width: 22, height: 22)
-                    .background(
-                        Circle().fill(speech.currentSentenceID == sentence.id ? QNColor.accent : QNColor.surface2)
-                    )
-            }
-            .buttonStyle(.plain)
-            .padding(10)
-            .opacity(hovered || speech.currentSentenceID == sentence.id ? 1 : 0)
-            .help(L("이 문장 듣기"))
-            .accessibilityLabel(L("이 문장 듣기"))
-        }
-        .onHover { hoveringSentence = $0 ? sentence.id : nil }
     }
 
     // MARK: - Summary & source
 
-    private var readingSummary: some View {
+    private func readingSummary(stats: ReaderStats) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                Image(systemName: newlyMet.isEmpty ? "bookmark" : "sparkles")
+                Image(systemName: stats.newlyMet.isEmpty ? "bookmark" : "sparkles")
                     .font(.system(size: 11))
-                    .foregroundStyle(newlyMet.isEmpty ? QNColor.muted : QNColor.gold)
-                if newlyMet.isEmpty {
+                    .foregroundStyle(stats.newlyMet.isEmpty ? QNColor.muted : QNColor.gold)
+                if stats.newlyMet.isEmpty {
                     Text(L("재생하거나 단어를 누르면 글자가 자동으로 담겨요."))
                         .font(QNFont.caption(11.5))
                         .foregroundStyle(QNColor.muted)
                 } else {
-                    Text(L("%@를 만났어요 · 점수는 없어요", newlyMet.prefix(5).joined(separator: "·")))
+                    Text(L("%@를 만났어요 · 점수는 없어요", stats.newlyMet.prefix(5).joined(separator: "·")))
                         .font(QNFont.caption(11.5).weight(.medium))
                         .foregroundStyle(QNColor.textSoft)
                 }
                 Spacer()
             }
-            Text(L("이 글의 글자 %d개 중 %d개가 처음이었어요.", articleCharacterCount, newlyMet.count))
+            Text(L("이 글의 글자 %d개 중 %d개가 처음이었어요.", stats.characterCount, stats.newlyMet.count))
                 .font(QNFont.caption(10.5))
                 .foregroundStyle(QNColor.faint)
             HStack(spacing: 8) {
@@ -625,7 +588,7 @@ struct ReaderView: View {
 
     // MARK: - Right rail
 
-    private var rightRail: some View {
+    private func rightRail(stats: ReaderStats) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             QNCard(padding: 14) {
                 VStack(alignment: .leading, spacing: 9) {
@@ -634,18 +597,18 @@ struct ReaderView: View {
                             .font(QNFont.caption(11).weight(.semibold))
                             .foregroundStyle(QNColor.muted)
                         Spacer()
-                        Text(L("아는 글자 %d / %d", knownInArticle, articleCharacterCount))
+                        Text(L("아는 글자 %d / %d", stats.knownCount, stats.characterCount))
                             .font(.system(size: 10))
                             .foregroundStyle(QNColor.faint)
                     }
-                    if newlyMet.isEmpty {
+                    if stats.newlyMet.isEmpty {
                         Text(L("재생하거나 단어를 누르면 새로 만난 글자가 여기에 쌓여요."))
                             .font(QNFont.caption(11))
                             .foregroundStyle(QNColor.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
                         FlowLayout(horizontalSpacing: 5, verticalSpacing: 5) {
-                            ForEach(newlyMet, id: \.self) { character in
+                            ForEach(stats.newlyMet, id: \.self) { character in
                                 VStack(spacing: 0) {
                                     Text(character)
                                         .font(.system(size: 15, weight: .medium))
@@ -690,12 +653,12 @@ struct ReaderView: View {
                         .font(QNFont.caption(11).weight(.semibold))
                         .foregroundStyle(QNColor.muted)
                     HStack(spacing: 6) {
-                        QNRing(value: articlePercent, size: 40)
+                        QNRing(value: stats.percent, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("서로 다른 글자 기준"))
                                 .font(QNFont.caption(10.5))
                                 .foregroundStyle(QNColor.textSoft)
-                            Text(L("아는 글자 %d개", knownInArticle))
+                            Text(L("아는 글자 %d개", stats.knownCount))
                                 .font(QNFont.caption(10))
                                 .foregroundStyle(QNColor.faint)
                         }
@@ -767,6 +730,113 @@ struct ReaderView: View {
             wordMeaning = value
             loadingMeaning = false
         }
+    }
+}
+
+// MARK: - Sentence card
+
+/// 문장 카드를 독립 뷰로 둔다. hover 상태가 카드 안에 머물러
+/// 마우스가 문장을 지날 때마다 리더 전체를 다시 계산하지 않는다.
+private struct SentenceCard: View, Equatable {
+    let articleID: UUID
+    let sentence: Sentence
+    let language: ContentLanguage
+    let showsFurigana: Bool
+    let showsMiddleLine: Bool
+    let showsMeaning: Bool
+    let meaningPending: Bool
+    let newCharacters: Set<String>
+    let currentSentenceID: UUID?
+    let isSpeaking: Bool
+    let onSelect: (Token) -> Void
+    let onTogglePlay: () -> Void
+
+    @State private var hovering = false
+
+    /// 콜백은 비교하지 않는다. 글·문장이 바뀌면 아래 값이 달라져 새 콜백을 받는다.
+    static func == (lhs: SentenceCard, rhs: SentenceCard) -> Bool {
+        lhs.articleID == rhs.articleID
+            && lhs.sentence == rhs.sentence
+            && lhs.language == rhs.language
+            && lhs.showsFurigana == rhs.showsFurigana
+            && lhs.showsMiddleLine == rhs.showsMiddleLine
+            && lhs.showsMeaning == rhs.showsMeaning
+            && lhs.meaningPending == rhs.meaningPending
+            && lhs.newCharacters == rhs.newCharacters
+            && lhs.currentSentenceID == rhs.currentSentenceID
+            && lhs.isSpeaking == rhs.isSpeaking
+    }
+
+    private var isCurrent: Bool { currentSentenceID == sentence.id }
+    private var isPlaying: Bool { isSpeaking && isCurrent }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FlowLayout(horizontalSpacing: 1, verticalSpacing: 8) {
+                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { _, token in
+                    TokenChip(
+                        token: token,
+                        size: 20,
+                        showFurigana: showsFurigana,
+                        highlightNew: language == .japanese && token.surface.unicodeScalars.contains { scalar in
+                            newCharacters.contains(String(Character(scalar)))
+                        },
+                        onTap: {
+                            onSelect(token)
+                        }
+                    )
+                }
+            }
+
+            if showsMiddleLine {
+                let middle = sentence.middleLineText(language: language)
+                if !middle.isEmpty {
+                    Text(middle)
+                        .font(QNFont.pron(12.5))
+                        .foregroundStyle(QNColor.jade)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+            }
+
+            if showsMeaning {
+                Text(sentence.meaning.isEmpty
+                     ? (meaningPending ? L("번역 중…") : L("뜻 준비 중"))
+                     : sentence.meaning)
+                    .font(QNFont.meaning(13.5))
+                    .foregroundStyle(sentence.meaning.isEmpty ? QNColor.faint : QNColor.textSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
+                .fill(isCurrent ? QNColor.accent.opacity(0.055) : (hovering ? QNColor.surface2.opacity(0.55) : QNColor.surface))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
+                .strokeBorder(isCurrent ? QNColor.accent.opacity(0.24) : QNColor.line.opacity(0.65), lineWidth: 1)
+        )
+        .overlay(alignment: .topTrailing) {
+            Button(action: onTogglePlay) {
+                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundStyle(isCurrent ? QNColor.accentInk : QNColor.muted)
+                    .frame(width: 22, height: 22)
+                    .background(
+                        Circle().fill(isCurrent ? QNColor.accent : QNColor.surface2)
+                    )
+            }
+            .buttonStyle(.plain)
+            .padding(10)
+            .opacity(hovering || isCurrent ? 1 : 0)
+            .help(L("이 문장 듣기"))
+            .accessibilityLabel(L("이 문장 듣기"))
+        }
+        .onHover { hovering = $0 }
     }
 }
 

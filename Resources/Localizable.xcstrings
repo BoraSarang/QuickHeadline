@@ -3409,22 +3409,6 @@
         }
       }
     },
-    "도움을 준비하고 있어요": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing help"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도움을 준비하고 있어요"
-          }
-        }
-      }
-    },
     "동작 줄이기": {
       "localizations": {
         "en": {
@@ -3581,22 +3565,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "뜻 준비 중"
-          }
-        }
-      }
-    },
-    "뜻과 발음이 준비되면 문장 아래에 채워져요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meanings and readings fill in under each sentence when ready."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "뜻과 발음이 준비되면 문장 아래에 채워져요."
           }
         }
       }
@@ -4257,6 +4225,22 @@
         }
       }
     },
+    "문장 %d개의 뜻을 준비하고 있어요. 끝나는 대로 채워져요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing meanings for %d sentences. They'll fill in as they arrive."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문장 %d개의 뜻을 준비하고 있어요. 끝나는 대로 채워져요."
+          }
+        }
+      }
+    },
     "문장 공작소": {
       "localizations": {
         "en": {
@@ -4285,6 +4269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "문장 공작소 · %d문장"
+          }
+        }
+      }
+    },
+    "문장 뜻을 준비하고 있어요. 끝나는 대로 채워져요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing sentence meanings. They'll fill in as they arrive."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문장 뜻을 준비하고 있어요. 끝나는 대로 채워져요."
           }
         }
       }
@@ -4577,6 +4577,22 @@
         }
       }
     },
+    "번역 중…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 중…"
+          }
+        }
+      }
+    },
     "번역 캐시": {
       "localizations": {
         "en": {
@@ -4781,6 +4797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "본문은 이 Mac에만 저장돼요."
+          }
+        }
+      }
+    },
+    "본문을 번역하고 있어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating the story"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본문을 번역하고 있어요"
           }
         }
       }

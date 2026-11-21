@@ -216,11 +216,19 @@ enum QNPronunciation {
         return value
     }
 
+    /// 문장 발음은 스크롤·hover 때마다 다시 계산하면 수십 ms 를 잡아먹는다.
+    /// 같은 문장은 한 번만 변환하고 캐시한다.
     static func sentence(_ sentence: Sentence) -> String {
+        let key = "\(sentence.reading)|\(sentence.tokens.count)|\(sentence.text)" as NSString
+        if let hit = cache.object(forKey: key) { return hit as String }
+        let value: String
         if sentence.tokens.isEmpty {
-            return KanaHangul.transcribe(sentence.reading)
+            value = KanaHangul.transcribe(sentence.reading)
+        } else {
+            value = KanaHangul.transcribe(tokens: sentence.tokens)
         }
-        return KanaHangul.transcribe(tokens: sentence.tokens)
+        cache.setObject(value as NSString, forKey: key)
+        return value
     }
 }
 
@@ -233,11 +241,18 @@ extension Article {
     }
 
     func middleLineText(for sentence: Sentence) -> String {
+        sentence.middleLineText(language: language)
+    }
+}
+
+extension Sentence {
+    /// 3줄의 가운데 줄. 일본어는 한국어 발음, 영어는 핵심 단어 뜻.
+    func middleLineText(language: ContentLanguage) -> String {
         switch language {
         case .japanese:
-            return QNPronunciation.sentence(sentence)
+            return QNPronunciation.sentence(self)
         case .english:
-            return sentence.glossary.map { "\($0.term) \($0.meaning)" }.joined(separator: " · ")
+            return glossary.map { "\($0.term) \($0.meaning)" }.joined(separator: " · ")
         }
     }
 }
@@ -252,6 +267,8 @@ struct ThreeLineTitle: View {
     var spacing: CGFloat = 5
     var showFurigana: Bool = true
     var meaningPending: Bool = false
+    /// 번역이 진행 중일 때 ‘뜻 준비 중’ 대신 보여 줄 문구.
+    var meaningPendingLabel: String = L("뜻 준비 중")
     var showPronunciation: Bool = true
     var showMeaning: Bool = true
     var maxTitleLines: Int? = nil
@@ -276,7 +293,7 @@ struct ThreeLineTitle: View {
                     .accessibilityLabel(L("발음 %@", pronunciation))
             }
             if showMeaning {
-                Text(meaningPending ? L("뜻 준비 중") : meaning)
+                Text(meaningPending ? meaningPendingLabel : meaning)
                     .font(QNFont.meaning(meaningSize))
                     .foregroundStyle(meaningPending ? QNColor.faint : QNColor.textSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -296,7 +313,31 @@ struct TokenChip: View {
     var onTap: (() -> Void)?
     @State private var hovering = false
 
+    /// 토큰 후리가나 분석은 렌더마다 CFStringTokenizer 를 새로 만든다.
+    /// 같은 표기는 한 번만 계산하고 캐시한다.
+    private final class RunBox {
+        let text: String
+        let ruby: String?
+
+        init(text: String, ruby: String?) {
+            self.text = text
+            self.ruby = ruby
+        }
+    }
+
+    private static let runCache = NSCache<NSString, RunBox>()
+
     private var run: (text: String, ruby: String?) {
+        let key = "\(showFurigana ? 1 : 0)|\(token.surface)|\(token.reading)" as NSString
+        if let hit = Self.runCache.object(forKey: key) {
+            return (hit.text, hit.ruby)
+        }
+        let value = computeRun()
+        Self.runCache.setObject(RunBox(text: value.text, ruby: value.ruby), forKey: key)
+        return value
+    }
+
+    private func computeRun() -> (text: String, ruby: String?) {
         let runs = showFurigana ? FuriganaEngine.rubyRuns(for: token.surface) : []
         if let first = runs.first, runs.count == 1, let ruby = first.ruby, !ruby.isEmpty {
             return (token.surface, ruby)
