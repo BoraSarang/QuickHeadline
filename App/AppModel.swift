@@ -348,6 +348,10 @@ final class AppModel: ObservableObject {
         speech.onSentenceStarted = { [weak self] sentence, articleID in
             self?.handleSentenceStarted(sentence, articleID: articleID)
         }
+        speech.onTitleStarted = { [weak self] title, articleID in
+            // 제목은 문장 수에는 넣지 않고, 읽은 글자로만 기록한다.
+            self?.recordCharacters(from: title, articleID: articleID, reason: .playback)
+        }
         speech.onEdgeFallback = { [weak self] message in
             DebugLogger.warn(
                 "AUDIO",
@@ -1952,14 +1956,17 @@ final class AppModel: ObservableObject {
         } else {
             sentences = article.sentences
         }
+        let configuration = speechConfiguration(for: article.language)
+        // '이 글 듣기'는 제목부터 읽는다. 특정 문장만 다시 들을 때는 제목을 넣지 않는다.
         speech.play(
             sentences: sentences,
             articleID: article.id,
-            configuration: speechConfiguration(for: article.language)
+            intro: sentence == nil ? article.title : nil,
+            configuration: configuration
         )
         speech.prefetch(
-            sentences: article.sentences,
-            configuration: speechConfiguration(for: article.language)
+            texts: (sentence == nil ? [article.title] : []) + article.sentences.map(\.text),
+            configuration: configuration
         )
     }
 

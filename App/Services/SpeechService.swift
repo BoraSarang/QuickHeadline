@@ -46,12 +46,21 @@ final class SpeechService: NSObject, ObservableObject {
 
     /// Called when a queued sentence actually starts. The app records characters here.
     var onSentenceStarted: ((Sentence, UUID) -> Void)?
+    /// 본문 앞에 제목을 읽을 때 시작 시점을 알린다. 글자 기록에 쓴다.
+    var onTitleStarted: ((String, UUID) -> Void)?
     var onFinished: (() -> Void)?
     /// Edge 합성이 실패해 Apple 음성으로 넘어갈 때 알린다.
     var onEdgeFallback: ((String) -> Void)?
 
+    /// 재생 큐의 한 항목. 제목은 문장 카드가 없으므로 `sentence` 가 nil 이다.
+    private struct QueueItem {
+        var sentence: Sentence?
+        var text: String
+        var articleID: UUID
+    }
+
     private let synthesizer = AVSpeechSynthesizer()
-    private var queue: [(sentence: Sentence, articleID: UUID)] = []
+    private var queue: [QueueItem] = []
     private var activeUtterance: AVSpeechUtterance?
     private var configuration = SpeechConfiguration(
         language: .japanese,
@@ -69,7 +78,7 @@ final class SpeechService: NSObject, ObservableObject {
     private var edgeSingleShot = false
     private var edgeSingleShotText: String?
     private var edgeSingleShotConfiguration: SpeechConfiguration?
-    private var edgeCurrent: (sentence: Sentence, articleID: UUID)?
+    private var edgeCurrent: QueueItem?
     private var prefetchTask: Task<Void, Never>?
 
     var availableVoices: [VoiceChoice] {
@@ -132,16 +141,27 @@ final class SpeechService: NSObject, ObservableObject {
     func play(
         sentences: [Sentence],
         articleID: UUID,
+        intro: String? = nil,
         configuration: SpeechConfiguration
     ) {
         guard !sentences.isEmpty else { return }
         stopInternal(notify: false)
         self.configuration = configuration
-        queue = sentences.map { ($0, articleID) }
+        var items: [QueueItem] = []
+        if let intro {
+            let trimmed = intro.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                items.append(QueueItem(sentence: nil, text: trimmed, articleID: articleID))
+            }
+        }
+        items.append(contentsOf: sentences.map {
+            QueueItem(sentence: $0, text: $0.text, articleID: articleID)
+        })
+        queue = items
         currentArticleID = articleID
         DebugLogger.info(
             "SPEECH",
-            "재생 시작 · \(configuration.usesEdge ? "Edge" : "Apple") · installed=\(EdgeTTS.isInstalled)"
+            "재생 시작 · \(configuration.usesEdge ? "Edge" : "Apple") · installed=\(EdgeTTS.isInstalled) · 제목 포함=\(intro != nil)"
         )
         if configuration.usesEdge {
             advanceEdgeQueue()
@@ -212,10 +232,14 @@ final class SpeechService: NSObject, ObservableObject {
             return
         }
         let next = queue.removeFirst()
-        currentSentenceID = next.sentence.id
+        currentSentenceID = next.sentence?.id
         currentArticleID = next.articleID
-        onSentenceStarted?(next.sentence, next.articleID)
-        let utterance = makeUtterance(next.sentence.text, configuration: configuration)
+        if let sentence = next.sentence {
+            onSentenceStarted?(sentence, next.articleID)
+        } else {
+            onTitleStarted?(next.text, next.articleID)
+        }
+        let utterance = makeUtterance(next.text, configuration: configuration)
         activeUtterance = utterance
         isSpeaking = true
         synthesizer.speak(utterance)
@@ -330,9 +354,13 @@ final class SpeechService: NSObject, ObservableObject {
             return
         }
         let next = queue.removeFirst()
-        currentSentenceID = next.sentence.id
+        currentSentenceID = next.sentence?.id
         currentArticleID = next.articleID
-        onSentenceStarted?(next.sentence, next.articleID)
+        if let sentence = next.sentence {
+            onSentenceStarted?(sentence, next.articleID)
+        } else {
+            onTitleStarted?(next.text, next.articleID)
+        }
         isSpeaking = true
         edgeSingleShot = false
         edgeCurrent = next
@@ -347,7 +375,7 @@ final class SpeechService: NSObject, ObservableObject {
             guard let self else { return }
             do {
                 let url = try await EdgeTTSClient.shared.synthesize(
-                    text: next.sentence.text,
+                    text: next.text,
                     voice: configuration.edgeVoice,
                     ratePercent: configuration.edgeRatePercent
                 )
