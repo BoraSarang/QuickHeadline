@@ -6,6 +6,7 @@ struct MenuBarPopoverView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
 
     private var latest: Article? {
         model.articles.first
@@ -27,6 +28,10 @@ struct MenuBarPopoverView: View {
         }
         .frame(width: 344)
         .background(QNColor.bg)
+        .onAppear {
+            // 메인 창이 처음부터 숨겨진 경우에도 여기서 openWindow를 확보한다.
+            model.openWindowAction = openWindow
+        }
     }
 
     private var divider: some View {
@@ -92,7 +97,14 @@ struct MenuBarPopoverView: View {
     }
 
     private func articlePreview(_ article: Article) -> some View {
-        Button {
+        let display = model.settings.display(for: article.language)
+        let showsMiddleLine: Bool = {
+            switch article.language {
+            case .japanese: return display.showPronunciation
+            case .english: return display.showGlossary
+            }
+        }()
+        return Button {
             model.open(article: article)
             NSApp.activate(ignoringOtherApps: true)
             closePopover()
@@ -121,8 +133,7 @@ struct MenuBarPopoverView: View {
                     .foregroundStyle(QNColor.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                if model.settings.showPronunciation,
-                   article.language == .japanese || model.settings.showGlossary {
+                if showsMiddleLine {
                     let middle = article.middleLineText
                     if !middle.isEmpty {
                         Text(middle)
@@ -131,10 +142,12 @@ struct MenuBarPopoverView: View {
                             .lineLimit(1)
                     }
                 }
-                Text(article.titleMeaning.isEmpty ? L("뜻 준비 중") : article.titleMeaning)
-                    .font(QNFont.meaning(11))
-                    .foregroundStyle(QNColor.textSoft)
-                    .lineLimit(1)
+                if display.showMeaning {
+                    Text(article.titleMeaning.isEmpty ? L("뜻 준비 중") : article.titleMeaning)
+                        .font(QNFont.meaning(11))
+                        .foregroundStyle(QNColor.textSoft)
+                        .lineLimit(1)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)

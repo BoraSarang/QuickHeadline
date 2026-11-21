@@ -39,16 +39,45 @@ public enum TranslationPrompt {
     }
 }
 
+/// 실제로 나간 AI 번역 요청 한 건. 재시도·분할 호출도 각각 센다.
+public struct TranslationRequestInfo: Sendable {
+    public let kind: String
+    public let count: Int
+    public let providerID: String
+    public let providerName: String
+    public let providerType: TranslationProviderType
+    public let language: ContentLanguage
+    public let date: Date
+
+    public init(
+        kind: String,
+        count: Int,
+        providerID: String,
+        providerName: String,
+        providerType: TranslationProviderType,
+        language: ContentLanguage,
+        date: Date = Date()
+    ) {
+        self.kind = kind
+        self.count = count
+        self.providerID = providerID
+        self.providerName = providerName
+        self.providerType = providerType
+        self.language = language
+        self.date = date
+    }
+}
+
 /// OpenAI-compatible chat client used by both remote providers and local Ollama.
 /// Ollama is called through its OpenAI-compatible `/v1/chat/completions` endpoint.
 public struct TranslationProviderClient {
     private let session: URLSession
-    /// 호출 계측용. 원격 요청이 나갈 때마다 (종류, 항목 수)를 알린다.
-    private let onRequest: (@Sendable (String, Int) -> Void)?
+    /// 호출 계측용. 원격 요청이 나갈 때마다 요청 정보를 알린다.
+    private let onRequest: (@Sendable (TranslationRequestInfo) -> Void)?
 
     public init(
         session: URLSession = .shared,
-        onRequest: (@Sendable (String, Int) -> Void)? = nil
+        onRequest: (@Sendable (TranslationRequestInfo) -> Void)? = nil
     ) {
         self.session = session
         self.onRequest = onRequest
@@ -60,7 +89,8 @@ public struct TranslationProviderClient {
         _ texts: [String],
         language: ContentLanguage = .japanese,
         provider: TranslationProvider,
-        apiKey: String
+        apiKey: String,
+        purpose: String = "other"
     ) async throws -> [String] {
         guard provider.type != .appleFM else { throw TranslationProviderError.notConfigured }
         let cleaned = texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -78,7 +108,8 @@ public struct TranslationProviderClient {
                 chunk,
                 language: language,
                 provider: provider,
-                apiKey: apiKey
+                apiKey: apiKey,
+                purpose: purpose
             ))
         }
         return output
@@ -88,23 +119,36 @@ public struct TranslationProviderClient {
         _ texts: [String],
         language: ContentLanguage,
         provider: TranslationProvider,
-        apiKey: String
+        apiKey: String,
+        purpose: String
     ) async throws -> [String] {
         do {
-            return try await translateChunk(texts, language: language, provider: provider, apiKey: apiKey)
+            return try await translateChunk(
+                texts,
+                language: language,
+                provider: provider,
+                apiKey: apiKey,
+                purpose: purpose
+            )
         } catch TranslationProviderError.countMismatch where texts.count > 1 {
             // 모델이 문장을 빠뜨렸다. 절반으로 나눠 다시 시도하면 대부분 복구된다.
             let mid = texts.count / 2
             let head = try await translateChunkWithRetry(
-                Array(texts[..<mid]), language: language, provider: provider, apiKey: apiKey
+                Array(texts[..<mid]), language: language, provider: provider, apiKey: apiKey, purpose: purpose
             )
             let tail = try await translateChunkWithRetry(
-                Array(texts[mid...]), language: language, provider: provider, apiKey: apiKey
+                Array(texts[mid...]), language: language, provider: provider, apiKey: apiKey, purpose: purpose
             )
             return head + tail
         } catch TranslationProviderError.http(let status) where Self.isRetryable(status) {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
-            return try await translateChunk(texts, language: language, provider: provider, apiKey: apiKey)
+            return try await translateChunk(
+                texts,
+                language: language,
+                provider: provider,
+                apiKey: apiKey,
+                purpose: purpose
+            )
         }
     }
 
@@ -112,11 +156,19 @@ public struct TranslationProviderClient {
         _ texts: [String],
         language: ContentLanguage,
         provider: TranslationProvider,
-        apiKey: String
+        apiKey: String,
+        purpose: String
     ) async throws -> [String] {
         var request = try Self.makeChatRequest(texts: texts, language: language, provider: provider, apiKey: apiKey)
         request.timeoutInterval = 90
-        onRequest?("translate", texts.count)
+        onRequest?(TranslationRequestInfo(
+            kind: purpose,
+            count: texts.count,
+            providerID: provider.id,
+            providerName: provider.name,
+            providerType: provider.type,
+            language: language
+        ))
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw TranslationProviderError.http(status) }
@@ -137,7 +189,8 @@ public struct TranslationProviderClient {
     public func translateGlossary(
         _ items: [GlossaryRequest],
         provider: TranslationProvider,
-        apiKey: String
+        apiKey: String,
+        purpose: String = "glossary"
     ) async throws -> [String] {
         guard provider.type != .appleFM else { throw TranslationProviderError.notConfigured }
         guard !items.isEmpty else { return [] }
@@ -154,7 +207,8 @@ public struct TranslationProviderClient {
                     provider: provider,
                     apiKey: apiKey,
                     session: session,
-                    onRequest: onRequest
+                    onRequest: onRequest,
+                    purpose: purpose
                 ))
                 batch = []
                 chars = 0
@@ -168,7 +222,8 @@ public struct TranslationProviderClient {
                 provider: provider,
                 apiKey: apiKey,
                 session: session,
-                onRequest: onRequest
+                onRequest: onRequest,
+                purpose: purpose
             ))
         }
         return output
@@ -179,12 +234,20 @@ public struct TranslationProviderClient {
         provider: TranslationProvider,
         apiKey: String,
         session: URLSession,
-        onRequest: (@Sendable (String, Int) -> Void)?
+        onRequest: (@Sendable (TranslationRequestInfo) -> Void)?,
+        purpose: String
     ) async throws -> [String] {
         do {
             var request = try makeGlossaryRequest(items: items, provider: provider, apiKey: apiKey)
             request.timeoutInterval = 90
-            onRequest?("glossary", items.count)
+            onRequest?(TranslationRequestInfo(
+                kind: purpose,
+                count: items.count,
+                providerID: provider.id,
+                providerName: provider.name,
+                providerType: provider.type,
+                language: .english
+            ))
             let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else { throw TranslationProviderError.http(status) }
@@ -195,17 +258,26 @@ public struct TranslationProviderClient {
         } catch TranslationProviderError.countMismatch where items.count > 1 {
             let mid = items.count / 2
             let head = try await translateGlossaryChunkWithRetry(
-                Array(items[..<mid]), provider: provider, apiKey: apiKey, session: session, onRequest: onRequest
+                Array(items[..<mid]), provider: provider, apiKey: apiKey, session: session,
+                onRequest: onRequest, purpose: purpose
             )
             let tail = try await translateGlossaryChunkWithRetry(
-                Array(items[mid...]), provider: provider, apiKey: apiKey, session: session, onRequest: onRequest
+                Array(items[mid...]), provider: provider, apiKey: apiKey, session: session,
+                onRequest: onRequest, purpose: purpose
             )
             return head + tail
         } catch TranslationProviderError.http(let status) where isRetryable(status) {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             var request = try makeGlossaryRequest(items: items, provider: provider, apiKey: apiKey)
             request.timeoutInterval = 90
-            onRequest?("glossary", items.count)
+            onRequest?(TranslationRequestInfo(
+                kind: purpose,
+                count: items.count,
+                providerID: provider.id,
+                providerName: provider.name,
+                providerType: provider.type,
+                language: .english
+            ))
             let (data, response) = try await session.data(for: request)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else { throw TranslationProviderError.http(code) }

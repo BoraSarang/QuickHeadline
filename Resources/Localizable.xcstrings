@@ -257,6 +257,22 @@
         }
       }
     },
+    "%d건 · %d개": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d calls · %d items"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d건 · %d개"
+          }
+        }
+      }
+    },
     "%d분": {
       "localizations": {
         "en": {
@@ -593,50 +609,18 @@
         }
       }
     },
-    "30분마다 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요.": {
+    "30분마다 새 글 하나가 헤드라인으로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every 30 minutes, one new story appears quietly in three lines. Open it if you're curious, or let it pass."
+            "value": "Every 30 minutes one new story appears quietly as a headline. Open it if curious, or let it pass."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "30분마다 새 글 하나가 3줄로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요."
-          }
-        }
-      }
-    },
-    "3줄 표시": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Three lines"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3줄 표시"
-          }
-        }
-      }
-    },
-    "3줄 표시와 읽어주기를 정해요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set the three-line display and the reading voice."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3줄 표시와 읽어주기를 정해요."
+            "value": "30분마다 새 글 하나가 헤드라인으로 조용히 나타나요. 궁금하면 열고, 아니면 흘려보내세요."
           }
         }
       }
@@ -717,6 +701,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "6시간마다"
+          }
+        }
+      }
+    },
+    "AI 호출": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI calls"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 호출"
+          }
+        }
+      }
+    },
+    "AI 호출 리포트를 복사했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI usage report copied"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 호출 리포트를 복사했어요"
           }
         }
       }
@@ -829,6 +845,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple 음성으로 읽어요"
+          }
+        }
+      }
+    },
+    "Dock·로그인·시작": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock, login, launch"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock·로그인·시작"
+          }
+        }
+      }
+    },
+    "Dock에 아이콘 보이기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show icon in Dock"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock에 아이콘 보이기"
           }
         }
       }
@@ -989,6 +1037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "MP3로 캐시해 다시 쓰지 않아요"
+          }
+        }
+      }
+    },
+    "Mac에 로그인하면 조용히 시작해요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts quietly when you log in"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에 로그인하면 조용히 시작해요"
           }
         }
       }
@@ -1649,6 +1713,54 @@
         }
       }
     },
+    "기본은 원문 + 후리가나": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original + furigana by default"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본은 원문 + 후리가나"
+          }
+        }
+      }
+    },
+    "기본은 원문만": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original only by default"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본은 원문만"
+          }
+        }
+      }
+    },
+    "기타": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기타"
+          }
+        }
+      }
+    },
     "꺼짐": {
       "localizations": {
         "en": {
@@ -1661,6 +1773,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "꺼짐"
+          }
+        }
+      }
+    },
+    "끄면 메뉴 막대에만 상주해요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off keeps it in the menu bar only"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 메뉴 막대에만 상주해요"
+          }
+        }
+      }
+    },
+    "끄면 메뉴 막대에서만 시작해요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off starts in the menu bar only"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 메뉴 막대에서만 시작해요"
           }
         }
       }
@@ -1773,6 +1917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "노출 설정"
+          }
+        }
+      }
+    },
+    "누적": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All time"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누적"
           }
         }
       }
@@ -2017,18 +2177,34 @@
         }
       }
     },
-    "단어를 누르면 발음과 뜻": {
+    "단어 뜻": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap a word for reading and meaning"
+            "value": "Word meaning"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "단어를 누르면 발음과 뜻"
+            "value": "단어 뜻"
+          }
+        }
+      }
+    },
+    "단어를 누르면 그 단어만 · 도움 보기로 문장 전체": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a word for just that word · Show help for the whole sentence"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단어를 누르면 그 단어만 · 도움 보기로 문장 전체"
           }
         }
       }
@@ -2125,6 +2301,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "데이터"
+          }
+        }
+      }
+    },
+    "도움 모드 · 영어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help mode · English"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도움 모드 · 영어"
+          }
+        }
+      }
+    },
+    "도움 모드 · 일본어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help mode · Japanese"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도움 모드 · 일본어"
+          }
+        }
+      }
+    },
+    "도움 보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show help"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도움 보기"
+          }
+        }
+      }
+    },
+    "도움 접기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide help"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도움 접기"
+          }
+        }
+      }
+    },
+    "도움을 준비하고 있어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing help"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도움을 준비하고 있어요"
           }
         }
       }
@@ -2289,18 +2545,66 @@
         }
       }
     },
-    "뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요.": {
+    "뜻과 발음이 준비되면 문장 아래에 채워져요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meanings will appear as soon as they're ready."
+            "value": "Meanings and readings fill in under each sentence when ready."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요."
+            "value": "뜻과 발음이 준비되면 문장 아래에 채워져요."
+          }
+        }
+      }
+    },
+    "로그인 시 자동 시작": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at login"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 시 자동 시작"
+          }
+        }
+      }
+    },
+    "로그인 자동 시작을 바꾸지 못했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't change launch at login"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 자동 시작을 바꾸지 못했어요"
+          }
+        }
+      }
+    },
+    "로그인 항목 승인이 필요해요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login item needs approval"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 항목 승인이 필요해요"
           }
         }
       }
@@ -2333,6 +2637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "리듬"
+          }
+        }
+      }
+    },
+    "리포트 복사": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy report"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리포트 복사"
           }
         }
       }
@@ -3041,6 +3361,38 @@
         }
       }
     },
+    "본문": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본문"
+          }
+        }
+      }
+    },
+    "본문 뜻과 발음 펼치기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand meanings and readings"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본문 뜻과 발음 펼치기"
+          }
+        }
+      }
+    },
     "본문 캐시": {
       "localizations": {
         "en": {
@@ -3165,22 +3517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "본문은 이 Mac에만 저장돼요."
-          }
-        }
-      }
-    },
-    "본문을 번역하고 있어요": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating the story"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "본문을 번역하고 있어요"
           }
         }
       }
@@ -3377,34 +3713,34 @@
         }
       }
     },
-    "새 글은 알림 센터가 아니라 화면 위 3줄 카드로만 나타나요.": {
+    "새 글은 알림 센터가 아니라 화면 위 헤드라인 카드로만 나타나요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New stories appear only as a three-line card on screen, never in Notification Center."
+            "value": "New stories appear only as a headline card on screen, never in Notification Center."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 글은 알림 센터가 아니라 화면 위 3줄 카드로만 나타나요."
+            "value": "새 글은 알림 센터가 아니라 화면 위 헤드라인 카드로만 나타나요."
           }
         }
       }
     },
-    "새 글은 조용히, 3줄로 도착해요.": {
+    "새 글은 조용히, 헤드라인으로 도착해요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New stories arrive quietly, in three lines."
+            "value": "New stories arrive quietly as headlines."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 글은 조용히, 3줄로 도착해요."
+            "value": "새 글은 조용히, 헤드라인으로 도착해요."
           }
         }
       }
@@ -3825,6 +4161,54 @@
         }
       }
     },
+    "시간별": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By hour"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간별"
+          }
+        }
+      }
+    },
+    "시스템 설정 → 일반 → 로그인 항목에서 QuickHeadline을 허용해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow QuickHeadline in System Settings → General → Login Items."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정 → 일반 → 로그인 항목에서 QuickHeadline을 허용해 주세요."
+          }
+        }
+      }
+    },
+    "시스템 설정의 로그인 항목을 확인해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Login Items in System Settings."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정의 로그인 항목을 확인해 주세요."
+          }
+        }
+      }
+    },
     "시스템 영어 음성": {
       "localizations": {
         "en": {
@@ -4113,6 +4497,22 @@
         }
       }
     },
+    "아직 호출 기록이 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No calls recorded yet."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 호출 기록이 없어요."
+          }
+        }
+      }
+    },
     "아침에 다시": {
       "localizations": {
         "en": {
@@ -4177,6 +4577,38 @@
         }
       }
     },
+    "앱 동작": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App behavior"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 동작"
+          }
+        }
+      }
+    },
+    "앱 시작 시 메인 창 열기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open main window at launch"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 시작 시 메인 창 열기"
+          }
+        }
+      }
+    },
     "앱 열기": {
       "localizations": {
         "en": {
@@ -4225,18 +4657,18 @@
         }
       }
     },
-    "앱을 보고 있지 않아도 괜찮아요. 제목 하나가 3줄로 잠깐 나타나고, 한 번 읽어준 뒤 사라져요.": {
+    "앱을 보고 있지 않아도 괜찮아요. 제목 하나가 헤드라인으로 잠깐 나타나고, 한 번 읽어준 뒤 사라져요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You don't need to watch. One title appears in three lines, is read once, then slips away."
+            "value": "You don't need to watch the app. One headline appears briefly, is read once, and slips away."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "앱을 보고 있지 않아도 괜찮아요. 제목 하나가 3줄로 잠깐 나타나고, 한 번 읽어준 뒤 사라져요."
+            "value": "앱을 보고 있지 않아도 괜찮아요. 제목 하나가 헤드라인으로 잠깐 나타나고, 한 번 읽어준 뒤 사라져요."
           }
         }
       }
@@ -4609,22 +5041,6 @@
         }
       }
     },
-    "영어 핵심 단어": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "English key words"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "영어 핵심 단어"
-          }
-        }
-      }
-    },
     "영어·일본어 중 무작위로, 같은 언어가 연속되지 않게": {
       "localizations": {
         "en": {
@@ -4637,6 +5053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "영어·일본어 중 무작위로, 같은 언어가 연속되지 않게"
+          }
+        }
+      }
+    },
+    "영어는 원문만으로도 충분해요. 켜면 핵심 단어와 뜻이 함께 붙어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English works with the original alone. Turn on to add key words and meanings."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영어는 원문만으로도 충분해요. 켜면 핵심 단어와 뜻이 함께 붙어요."
           }
         }
       }
@@ -4685,6 +5117,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "오늘 %d개 보여줬어요 · %d개 열어봤어요"
+          }
+        }
+      }
+    },
+    "오늘 %d건": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today %d calls"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘 %d건"
+          }
+        }
+      }
+    },
+    "오늘 %d건 · %d개": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today %d calls · %d items"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘 %d건 · %d개"
           }
         }
       }
@@ -5489,22 +5953,6 @@
         }
       }
     },
-    "읽는 언어에 맞춰": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adapted to the language you read"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "읽는 언어에 맞춰"
-          }
-        }
-      }
-    },
     "읽어주기": {
       "localizations": {
         "en": {
@@ -5985,6 +6433,38 @@
         }
       }
     },
+    "제목": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목"
+          }
+        }
+      }
+    },
+    "제목·본문·단어 뜻·테스트": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titles, bodies, word meanings, tests"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목·본문·단어 뜻·테스트"
+          }
+        }
+      }
+    },
     "제목과 본문을 저장해 오프라인에서도 읽어요": {
       "localizations": {
         "en": {
@@ -6033,18 +6513,18 @@
         }
       }
     },
-    "조용한 노출 · 3줄 읽기": {
+    "조용한 노출 · 헤드라인 읽기": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quiet exposure · three-line reading"
+            "value": "Quiet exposure · headline reading"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "조용한 노출 · 3줄 읽기"
+            "value": "조용한 노출 · 헤드라인 읽기"
           }
         }
       }
@@ -6673,6 +7153,22 @@
         }
       }
     },
+    "켜면 헤드라인 아래에 펼쳐져요. 리더에서는 도움 보기로 본문 뜻과 발음을 따로 펼칠 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on to expand below the headline. In the reader, Show help expands meanings and readings separately."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜면 헤드라인 아래에 펼쳐져요. 리더에서는 도움 보기로 본문 뜻과 발음을 따로 펼칠 수 있어요."
+          }
+        }
+      }
+    },
     "콘텐츠 언어": {
       "localizations": {
         "en": {
@@ -6765,6 +7261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "포커스를 빼앗지 않는 패널로 띄워요"
+          }
+        }
+      }
+    },
+    "표시 형식과 읽어주기를 정해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose display and reading voice."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시 형식과 읽어주기를 정해요."
           }
         }
       }
@@ -6989,6 +7501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "해시태그 RSS"
+          }
+        }
+      }
+    },
+    "핵심 단어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key words"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "핵심 단어"
           }
         }
       }

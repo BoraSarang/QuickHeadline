@@ -27,8 +27,14 @@ final class EdgeTTSTests: XCTestCase {
         )
         XCTAssertTrue(args.contains("--rate=-20%"))
         XCTAssertFalse(args.contains("--rate"))
+        XCTAssertTrue(args.contains("--no-progress"))
         XCTAssertEqual(args.first, "--voice")
         XCTAssertTrue(args.contains("/tmp/a.mp3"))
+    }
+
+    func testTimeoutErrorHasCode() {
+        XCTAssertEqual(EdgeTTSError.timeout.code, "E-MACOS-AUDIO-0105")
+        XCTAssertEqual(EdgeTTSError.timeout.errorDescription, "Edge TTS 응답이 없어요.")
     }
 
     func testCacheKeyIsStableAndScoped() {

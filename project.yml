@@ -42,7 +42,8 @@ targets:
         NSFocusStatusUsageDescription: "QuickHeadline checks Focus so it can stay quiet while you concentrate."
         NSSupportsAutomaticTermination: false
         NSSupportsSuddenTermination: false
-        LSUIElement: false
+        # 기본은 메뉴 막대 전용. 설정에서 Dock 아이콘을 켜면 실행 중에 .regular로 바뀐다.
+        LSUIElement: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.borasarang.QuickHeadline

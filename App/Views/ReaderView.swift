@@ -13,9 +13,37 @@ struct ReaderView: View {
     @State private var wordMeaning: String?
     @State private var loadingMeaning = false
     @State private var hoveringSentence: UUID?
+    /// 리더에서 뜻·발음을 펼치는 도움 모드. 기본은 접힌 상태다.
+    @State private var helpExpanded = false
 
     private var live: Article {
         model.article(with: article.id) ?? article
+    }
+
+    private var display: LanguageDisplay {
+        model.settings.display(for: live.language)
+    }
+
+    /// 가운데 줄: 일본어는 발음, 영어는 핵심 단어 뜻.
+    private var showsMiddleLine: Bool {
+        switch live.language {
+        case .japanese: return display.showPronunciation || helpExpanded
+        case .english: return display.showGlossary || helpExpanded
+        }
+    }
+
+    private var showsMeaning: Bool {
+        display.showMeaning || helpExpanded
+    }
+
+    private var showsFurigana: Bool {
+        live.language == .japanese && display.showFurigana
+    }
+
+    /// 도움을 펼쳤거나, 사용자가 뜻/영어 glossary를 항상 켜 두었을 때 번역이 필요하다.
+    private var wantsBodyHelp: Bool {
+        if display.showMeaning || helpExpanded { return true }
+        return live.language == .english && display.showGlossary
     }
 
     private var sentences: [Sentence] {
@@ -54,11 +82,6 @@ struct ReaderView: View {
         speech.isSpeaking && speech.currentArticleID == live.id
     }
 
-    /// 본문 뜻을 처음 준비하는 동안에는 문장 대신 대기 카드를 보여 준다.
-    private var isPreparingBody: Bool {
-        model.isPreparingArticle(live.id)
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             topBar
@@ -68,17 +91,16 @@ struct ReaderView: View {
                     HStack(alignment: .top, spacing: 36) {
                         VStack(alignment: .leading, spacing: 22) {
                             titleBlock
-                            if isPreparingBody {
-                                preparingBody
-                            } else {
-                                if live.needsTranslation && !model.translationAvailable
-                                    && model.activeTranslationProvider?.type == .appleFM {
-                                    translationNotice
-                                }
-                                listenHeader
-                                sentenceList
-                                readingSummary
+                            if wantsBodyHelp && !model.translationAvailable
+                                && model.activeTranslationProvider?.type == .appleFM {
+                                translationNotice
                             }
+                            if helpExpanded && model.isPreparingArticle(live.id) {
+                                helpPreparing
+                            }
+                            listenHeader
+                            sentenceList
+                            readingSummary
                             sourceFooter
                         }
                         .frame(maxWidth: QN.readerWidth, alignment: .leading)
@@ -135,9 +157,23 @@ struct ReaderView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: selectedToken?.id)
+        .onAppear {
+            if wantsBodyHelp { model.prepareBodyTranslation(live.id) }
+        }
+        .onChange(of: helpExpanded) { _, expanded in
+            if expanded { model.prepareBodyTranslation(live.id) }
+        }
+        .onChange(of: display) { _, _ in
+            if wantsBodyHelp { model.prepareBodyTranslation(live.id) }
+        }
         .onChange(of: live.id) {
             selectedToken = nil
             wordMeaning = nil
+            helpExpanded = false
+            // 새 글은 접힌 상태로 시작한다. 사용자가 뜻/glossary를 항상 켜 둔 경우만 준비.
+            if display.showMeaning || (live.language == .english && display.showGlossary) {
+                model.prepareBodyTranslation(live.id)
+            }
         }
     }
 
@@ -184,25 +220,52 @@ struct ReaderView: View {
                 QNPill(text: L("이 글 %.1f%%", articlePercent), color: QNColor.accent)
 
                 Button {
-                    model.updateSettings { $0.showFurigana.toggle() }
+                    helpExpanded.toggle()
                 } label: {
-                    HStack(spacing: 3) {
-                        Text("Aa")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("あ")
-                            .font(.system(size: 11))
+                    HStack(spacing: 4) {
+                        Image(systemName: helpExpanded ? "text.bubble.fill" : "text.bubble")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(helpExpanded ? L("도움 접기") : L("도움 보기"))
+                            .font(QNFont.caption(10.5).weight(.medium))
                     }
-                    .foregroundStyle(model.settings.showFurigana ? QNColor.accent : QNColor.muted)
+                    .foregroundStyle(helpExpanded ? QNColor.accent : QNColor.textSoft)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(
                         RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
-                            .fill(model.settings.showFurigana ? QNColor.accent.opacity(0.10) : QNColor.surface2)
+                            .fill(helpExpanded ? QNColor.accent.opacity(0.10) : QNColor.surface2)
                     )
                 }
                 .buttonStyle(.plain)
-                .help(L("후리가나 표시"))
-                .accessibilityLabel(L("후리가나 표시"))
+                .help(L("본문 뜻과 발음 펼치기"))
+                .accessibilityLabel(helpExpanded ? L("도움 접기") : L("도움 보기"))
+
+                if live.language == .japanese {
+                    Button {
+                        model.updateSettings { settings in
+                            var value = settings.japaneseDisplay
+                            value.showFurigana.toggle()
+                            settings.japaneseDisplay = value
+                        }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text("Aa")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text("あ")
+                                .font(.system(size: 11))
+                        }
+                        .foregroundStyle(display.showFurigana ? QNColor.accent : QNColor.muted)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                                .fill(display.showFurigana ? QNColor.accent.opacity(0.10) : QNColor.surface2)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("후리가나 표시"))
+                    .accessibilityLabel(L("후리가나 표시"))
+                }
 
                 Button {
                     if isPlayingArticle {
@@ -261,43 +324,38 @@ struct ReaderView: View {
                 pronSize: 14,
                 meaningSize: 14.5,
                 spacing: 5,
-                showFurigana: live.language == .japanese && model.settings.showFurigana,
+                showFurigana: showsFurigana,
                 meaningPending: live.titleMeaning.isEmpty,
-                showPronunciation: model.settings.showPronunciation
-                    && (live.language == .japanese || model.settings.showGlossary),
-                showMeaning: model.settings.showMeaning
+                showPronunciation: showsMiddleLine,
+                showMeaning: showsMeaning
             )
         }
     }
 
     /// 본문을 처음 열 때 뜻을 먼저 준비한다. 준비가 끝나면 문장 목록으로 바뀐다.
-    private var preparingBody: some View {
-        HStack(spacing: 12) {
+    private var helpPreparing: some View {
+        HStack(spacing: 10) {
             ProgressView()
-                .controlSize(.small)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(L("본문을 번역하고 있어요"))
-                    .font(QNFont.body(13.5).weight(.semibold))
-                    .foregroundStyle(QNColor.text)
-                Text(L("뜻이 준비되면 바로 보여 드려요. 잠시만 기다려 주세요."))
-                    .font(QNFont.caption(11.5))
-                    .foregroundStyle(QNColor.muted)
+                .controlSize(.mini)
+                .scaleEffect(0.75)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("도움을 준비하고 있어요"))
+                    .font(QNFont.caption(11.5).weight(.semibold))
+                    .foregroundStyle(QNColor.textSoft)
+                Text(L("뜻과 발음이 준비되면 문장 아래에 채워져요."))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.faint)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
         .background(
-            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
-                .fill(QNColor.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: QN.rXL, style: .continuous)
-                .strokeBorder(QNColor.line.opacity(0.7), lineWidth: 1)
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.55))
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(L("본문을 번역하고 있어요"))
+        .accessibilityLabel(L("도움을 준비하고 있어요"))
     }
 
     private var translationNotice: some View {
@@ -380,7 +438,7 @@ struct ReaderView: View {
             .menuIndicator(.hidden)
             .fixedSize()
 
-            Text(L("단어를 누르면 발음과 뜻"))
+            Text(L("단어를 누르면 그 단어만 · 도움 보기로 문장 전체"))
                 .font(QNFont.caption(10.5))
                 .foregroundStyle(QNColor.faint)
 
@@ -437,7 +495,7 @@ struct ReaderView: View {
                     TokenChip(
                         token: token,
                         size: 20,
-                        showFurigana: live.language == .japanese && model.settings.showFurigana,
+                        showFurigana: showsFurigana,
                         highlightNew: live.language == .japanese && token.surface.unicodeScalars.contains { scalar in
                             model.recentlyNewCharacters.contains(String(Character(scalar)))
                         },
@@ -448,8 +506,7 @@ struct ReaderView: View {
                 }
             }
 
-            if model.settings.showPronunciation,
-               live.language == .japanese || model.settings.showGlossary {
+            if showsMiddleLine {
                 let middle = live.middleLineText(for: sentence)
                 if !middle.isEmpty {
                     Text(middle)
@@ -460,7 +517,7 @@ struct ReaderView: View {
                 }
             }
 
-            if model.settings.showMeaning {
+            if showsMeaning {
                 Text(sentence.meaning.isEmpty ? L("뜻 준비 중") : sentence.meaning)
                     .font(QNFont.meaning(13.5))
                     .foregroundStyle(sentence.meaning.isEmpty ? QNColor.faint : QNColor.textSoft)

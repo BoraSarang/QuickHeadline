@@ -9,6 +9,16 @@ struct VoiceChoice: Identifiable, Hashable {
     var language: String
 }
 
+enum SpeechServiceError: LocalizedError {
+    case playbackFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .playbackFailed: return L("오디오를 재생하지 못했어요.")
+        }
+    }
+}
+
 /// 한 번의 읽기에 적용할 엔진·목소리·배속 묶음.
 struct SpeechConfiguration {
     var language: ContentLanguage
@@ -54,8 +64,11 @@ final class SpeechService: NSObject, ObservableObject {
 
     private var edgePlayer: AVAudioPlayer?
     private var edgeTask: Task<Void, Never>?
+    private var edgeWatchdogTask: Task<Void, Never>?
     private var edgeGeneration = 0
     private var edgeSingleShot = false
+    private var edgeSingleShotText: String?
+    private var edgeSingleShotConfiguration: SpeechConfiguration?
     private var edgeCurrent: (sentence: Sentence, articleID: UUID)?
     private var prefetchTask: Task<Void, Never>?
 
@@ -103,6 +116,10 @@ final class SpeechService: NSObject, ObservableObject {
     // MARK: - Public
 
     func speakText(_ text: String, configuration: SpeechConfiguration) {
+        DebugLogger.info(
+            "SPEECH",
+            "제목 읽기 요청 · \(configuration.usesEdge ? "Edge" : "Apple") · \(text.prefix(24))"
+        )
         stopInternal(notify: false)
         self.configuration = configuration
         if configuration.usesEdge {
@@ -179,6 +196,14 @@ final class SpeechService: NSObject, ObservableObject {
         isSpeaking = true
         currentSentenceID = nil
         synthesizer.speak(utterance)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard let self else { return }
+            DebugLogger.info(
+                "SPEECH",
+                "Apple 재생 확인 · isSpeaking=\(self.synthesizer.isSpeaking) · active=\(self.activeUtterance != nil)"
+            )
+        }
     }
 
     private func advanceAppleQueue() {
@@ -219,9 +244,44 @@ final class SpeechService: NSObject, ObservableObject {
         edgeGeneration += 1
         edgeTask?.cancel()
         edgeTask = nil
+        edgeWatchdogTask?.cancel()
+        edgeWatchdogTask = nil
         edgePlayer?.stop()
         edgePlayer = nil
+        edgeSingleShotText = nil
+        edgeSingleShotConfiguration = nil
         return edgeGeneration
+    }
+
+    /// Edge 합성이 너무 오래 걸리면 카드가 사라지기 전에 Apple 음성으로 읽는다.
+    /// 합성 프로세스는 그대로 두어 다음 재생을 위해 캐시를 채운다.
+    private func startEdgeWatchdog(
+        generation: Int,
+        singleShot: Bool,
+        text: String?,
+        configuration: SpeechConfiguration?,
+        timeout: TimeInterval = 8
+    ) {
+        edgeWatchdogTask?.cancel()
+        edgeWatchdogTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            guard self.edgeGeneration == generation, self.edgePlayer == nil else { return }
+            DebugLogger.warn(
+                "SPEECH",
+                "Edge 합성 지연 · \(Int(timeout))s — Apple 음성으로 전환"
+            )
+            self.edgeGeneration += 1
+            self.edgeTask?.cancel()
+            self.edgeTask = nil
+            self.edgeWatchdogTask = nil
+            if singleShot, let text, let configuration {
+                self.onEdgeFallback?(L("Edge 음성이 늦어 Apple 음성으로 읽어요"))
+                self.speakAppleText(text, configuration: configuration)
+            } else {
+                self.fallbackToApple(message: L("Edge 음성이 늦어 Apple 음성으로 전환"))
+            }
+        }
     }
 
     private func speakEdgeText(_ text: String, configuration: SpeechConfiguration) {
@@ -230,6 +290,15 @@ final class SpeechService: NSObject, ObservableObject {
         edgeSingleShot = true
         edgeCurrent = nil
         let generation = beginEdgeGeneration()
+        edgeSingleShotText = text
+        edgeSingleShotConfiguration = configuration
+        startEdgeWatchdog(
+            generation: generation,
+            singleShot: true,
+            text: text,
+            configuration: configuration
+        )
+        DebugLogger.info("SPEECH", "Edge 합성 시작 · gen=\(generation) · \(text.prefix(24))")
         edgeTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -242,6 +311,8 @@ final class SpeechService: NSObject, ObservableObject {
                 try self.playEdge(url: url, generation: generation, singleShot: true)
             } catch {
                 guard self.edgeGeneration == generation else { return }
+                self.edgeWatchdogTask?.cancel()
+                self.edgeWatchdogTask = nil
                 DebugLogger.warn(
                     "SPEECH",
                     "Edge 합성 실패, Apple 음성으로 전환 · \(error.localizedDescription)",
@@ -266,6 +337,12 @@ final class SpeechService: NSObject, ObservableObject {
         edgeSingleShot = false
         edgeCurrent = next
         let generation = beginEdgeGeneration()
+        startEdgeWatchdog(
+            generation: generation,
+            singleShot: false,
+            text: nil,
+            configuration: configuration
+        )
         edgeTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -278,6 +355,8 @@ final class SpeechService: NSObject, ObservableObject {
                 try self.playEdge(url: url, generation: generation, singleShot: false)
             } catch {
                 guard self.edgeGeneration == generation else { return }
+                self.edgeWatchdogTask?.cancel()
+                self.edgeWatchdogTask = nil
                 DebugLogger.warn(
                     "SPEECH",
                     "Edge 합성 실패, Apple 음성으로 전환 · \(error.localizedDescription)",
@@ -289,13 +368,48 @@ final class SpeechService: NSObject, ObservableObject {
     }
 
     private func playEdge(url: URL, generation: Int, singleShot: Bool) throws {
-        DebugLogger.info("SPEECH", "Edge MP3 재생 · \(url.lastPathComponent.prefix(10))")
+        DebugLogger.info("SPEECH", "Edge MP3 재생 · \(url.lastPathComponent.prefix(10)) · gen=\(generation)")
+        edgeWatchdogTask?.cancel()
+        edgeWatchdogTask = nil
         let player = try AVAudioPlayer(contentsOf: url)
         player.delegate = self
+        player.prepareToPlay()
         edgePlayer = player
         edgeSingleShot = singleShot
-        player.play()
+        let started = player.play()
         isSpeaking = true
+        DebugLogger.info(
+            "SPEECH",
+            "Edge play()=\(started) · duration=\(String(format: "%.1f", player.duration))s"
+        )
+        guard started else {
+            edgePlayer = nil
+            player.stop()
+            throw SpeechServiceError.playbackFailed
+        }
+        // play()가 true여도 출력 장치가 준비되지 않아 실제로 시작하지 않는 경우가 있다.
+        // 0.6초 뒤에도 재생 위치가 0이면 Apple 음성으로 넘어간다.
+        Task { @MainActor [weak self, weak player] in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard let self, let player, self.edgePlayer === player else { return }
+            DebugLogger.info(
+                "SPEECH",
+                "Edge 재생 확인 · isPlaying=\(player.isPlaying) · current=\(String(format: "%.2f", player.currentTime))s"
+            )
+            guard !player.isPlaying, player.currentTime < 0.05 else { return }
+            self.edgePlayer = nil
+            player.stop()
+            if self.edgeSingleShot,
+               let text = self.edgeSingleShotText,
+               let configuration = self.edgeSingleShotConfiguration {
+                self.edgeSingleShotText = nil
+                self.edgeSingleShotConfiguration = nil
+                self.onEdgeFallback?(L("오디오를 시작하지 못해 Apple 음성으로 읽어요"))
+                self.speakAppleText(text, configuration: configuration)
+            } else {
+                self.fallbackToApple(message: L("오디오를 시작하지 못했어요"))
+            }
+        }
     }
 
     private func fallbackToApple(message: String) {
@@ -316,9 +430,13 @@ final class SpeechService: NSObject, ObservableObject {
     private func finish() {
         edgeGeneration += 1
         edgeTask = nil
+        edgeWatchdogTask?.cancel()
+        edgeWatchdogTask = nil
         edgePlayer?.stop()
         edgePlayer = nil
         edgeCurrent = nil
+        edgeSingleShotText = nil
+        edgeSingleShotConfiguration = nil
         isSpeaking = false
         currentSentenceID = nil
         currentArticleID = nil
@@ -331,11 +449,15 @@ final class SpeechService: NSObject, ObservableObject {
         edgeGeneration += 1
         edgeTask?.cancel()
         edgeTask = nil
+        edgeWatchdogTask?.cancel()
+        edgeWatchdogTask = nil
         prefetchTask?.cancel()
         prefetchTask = nil
         edgePlayer?.stop()
         edgePlayer = nil
         edgeCurrent = nil
+        edgeSingleShotText = nil
+        edgeSingleShotConfiguration = nil
         activeUtterance = nil
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
@@ -370,6 +492,12 @@ final class SpeechService: NSObject, ObservableObject {
 }
 
 extension SpeechService: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Task { @MainActor in
+            DebugLogger.info("SPEECH", "Apple 발화 시작 · \(utterance.speechString.prefix(24))")
+        }
+    }
+
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor in
             guard self.activeUtterance === utterance else { return }
@@ -391,6 +519,16 @@ extension SpeechService: AVAudioPlayerDelegate {
         Task { @MainActor in
             guard self.edgePlayer === player else { return }
             self.edgePlayer = nil
+            DebugLogger.info("SPEECH", "Edge 재생 종료 · successfully=\(flag)")
+            if !flag, self.edgeSingleShot,
+               let text = self.edgeSingleShotText,
+               let configuration = self.edgeSingleShotConfiguration {
+                self.edgeSingleShotText = nil
+                self.edgeSingleShotConfiguration = nil
+                self.onEdgeFallback?(L("오디오를 끝까지 읽지 못했어요"))
+                self.speakAppleText(text, configuration: configuration)
+                return
+            }
             if self.edgeSingleShot {
                 self.finish()
             } else {
@@ -404,7 +542,15 @@ extension SpeechService: AVAudioPlayerDelegate {
             guard self.edgePlayer === player else { return }
             self.edgePlayer = nil
             let message = error?.localizedDescription ?? L("오디오를 읽지 못했습니다")
-            if self.edgeSingleShot {
+            DebugLogger.warn("SPEECH", "Edge 디코드 오류 · \(message)")
+            if self.edgeSingleShot,
+               let text = self.edgeSingleShotText,
+               let configuration = self.edgeSingleShotConfiguration {
+                self.edgeSingleShotText = nil
+                self.edgeSingleShotConfiguration = nil
+                self.onEdgeFallback?(message)
+                self.speakAppleText(text, configuration: configuration)
+            } else if self.edgeSingleShot {
                 self.finish()
             } else {
                 self.fallbackToApple(message: message)

@@ -134,6 +134,31 @@ final class AppSettingsTests: XCTestCase {
         settings.focusAware = true
         XCTAssertFalse(ExposurePolicy.canShow(settings: settings, isFocusMode: true))
     }
+
+    func testRecommendedDisplayDefaults() {
+        let settings = AppSettings.default
+        XCTAssertEqual(settings.japaneseDisplay, LanguageDisplay(showFurigana: true))
+        XCTAssertEqual(settings.englishDisplay, LanguageDisplay())
+        XCTAssertTrue(settings.display(for: .japanese).showFurigana)
+        XCTAssertFalse(settings.display(for: .japanese).showMeaning)
+        XCTAssertFalse(settings.display(for: .english).showGlossary)
+        XCTAssertFalse(settings.display(for: .english).showMeaning)
+    }
+
+    func testDisplayPerLanguageIsIndependent() {
+        var settings = AppSettings.default
+        var japanese = settings.display(for: .japanese)
+        japanese.showMeaning = true
+        settings.setDisplay(japanese, for: .japanese)
+        var english = settings.display(for: .english)
+        english.showGlossary = true
+        settings.setDisplay(english, for: .english)
+
+        XCTAssertTrue(settings.japaneseDisplay.showMeaning)
+        XCTAssertFalse(settings.japaneseDisplay.showGlossary)
+        XCTAssertTrue(settings.englishDisplay.showGlossary)
+        XCTAssertFalse(settings.englishDisplay.showMeaning)
+    }
 }
 
 final class ParsingTests: XCTestCase {
@@ -257,9 +282,10 @@ final class QuickHeadlineCompatibilityTests: XCTestCase {
         let settings = AppSettings.default
         let encoded = try JSONEncoder().encode(settings)
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
-        for key in ["englishCategories", "selectedLanguage", "enabledLanguages", "showGlossary",
+        for key in ["englishCategories", "selectedLanguage", "enabledLanguages",
+                    "japaneseDisplay", "englishDisplay",
                     "ttsEngine", "edgeJapaneseVoice", "edgeEnglishVoice", "edgeRate", "englishVoiceIdentifier",
-                    "floatingLanguageMode"] {
+                    "floatingLanguageMode", "showInDock", "launchAtLogin", "openMainWindowAtLaunch"] {
             object.removeValue(forKey: key)
         }
         let legacy = try JSONSerialization.data(withJSONObject: object)
@@ -267,8 +293,13 @@ final class QuickHeadlineCompatibilityTests: XCTestCase {
         XCTAssertEqual(decoded.categories, settings.categories)
         XCTAssertEqual(decoded.englishCategories, ["Travel", "Life", "Culture", "News"])
         XCTAssertEqual(decoded.selectedLanguage, .japanese)
+        XCTAssertEqual(decoded.japaneseDisplay, .recommendedJapanese)
+        XCTAssertEqual(decoded.englishDisplay, .recommendedEnglish)
         XCTAssertEqual(decoded.ttsEngine, .automatic)
         XCTAssertEqual(decoded.floatingLanguageMode, .rotation)
+        XCTAssertFalse(decoded.showInDock)
+        XCTAssertFalse(decoded.launchAtLogin)
+        XCTAssertFalse(decoded.openMainWindowAtLaunch)
     }
 
     func testLegacyExposureWithoutLanguageDecodes() throws {

@@ -12,6 +12,7 @@ final class ExposureScheduler: ObservableObject {
     private var timer: Timer?
     private var currentExposureID: UUID?
     private var lastShownAt: Date?
+    private var nextPrefetchTask: Task<Void, Never>?
     private let defaultsKey = "qh.nextExposureAt"
 
     init(model: AppModel) {
@@ -180,6 +181,24 @@ final class ExposureScheduler: ObservableObject {
 
         if model.settings.autoSpeak {
             model.autoReadFloatingTitle(article)
+            prefetchNextFloating()
+        }
+    }
+
+    /// 다음 카드의 제목을 미리 합성해 둔다. Edge 합성이 느릴 때도
+    /// 카드가 뜨는 순간 바로 읽을 수 있게 하는 것이 목적이다.
+    private func prefetchNextFloating(delay: TimeInterval = 20) {
+        nextPrefetchTask?.cancel()
+        nextPrefetchTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            guard self.model.settings.autoSpeak, !self.model.settings.isPaused() else { return }
+            guard let next = self.model.nextArticleForExposure() else { return }
+            self.model.prefetchSpeech(for: [next], limit: 1, language: next.language)
+            DebugLogger.info(
+                "SPEECH",
+                "다음 플로팅 미리 합성 · \(next.language.rawValue) · \(next.noteKey)"
+            )
         }
     }
 

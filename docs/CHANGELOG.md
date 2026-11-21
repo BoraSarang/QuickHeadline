@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 ### Added
+- macos 언어별 표시 형식 — 설정 → 읽기의 `도움 모드 · 일본어`/`도움 모드 · 영어`에서 후리가나·발음·핵심 단어·뜻을 언어별로 따로 켠다. 기본은 일본어 원문+후리가나, 영어 원문만. 켜면 기존 3줄 카드로 펼쳐지고, 피드·플로팅·메뉴바·리더 제목에 함께 적용
+- macos 리더 도움 보기 — 본문 상단 `도움 보기`로 문장 뜻·발음·glossary를 한 번에 펼친다. 접힌 상태에서는 원문만 보이고, 단어 탭은 그대로 유지. 도움을 펼칠 때만 해당 글의 본문 번역을 시작하고 준비 상태를 조용히 표시
+- macos 테스트 — 언어별 표시 기본값·독립 설정·레거시 설정 디코드 테스트 추가 (`swift test` 92개)
+- macos 일반 설정 앱 동작 — `Dock에 아이콘 보이기`(기본 Off), `로그인 시 자동 시작`(SMAppService, 기본 Off), `앱 시작 시 메인 창 열기`(기본 Off). 첫 실행 온보딩은 설정과 무관하게 메인 창을 표시
+- macos AI 호출 계측 — 실제로 나간 번역 요청을 종류(제목·본문·단어 뜻·단어·테스트)·개수·프로바이더·언어·시각으로 `translation-usage.json`에 기록. 설정 → 언어의 `AI 호출` 카드에서 오늘/최근 7일/시간별/누적을 보고 리포트를 복사
+- macos 테스트 — 요청 계측(종류·개수·프로바이더·언어)과 신규 설정 기본값·레거시 디코드 테스트 추가 (`swift test` 89개)
 - macos QuickHeadline 전환 — 앱·모듈·번들 ID를 `QuickHeadline` / `QuickHeadlineCore` / `com.borasarang.QuickHeadline`으로 변경. 첫 실행에서 `Application Support/QuickNihongo`와 `qn.*` 설정을 새 이름으로 1회 복사·이관하고 원본은 보존
 - macos 영어 콘텐츠 — 사이드바 `日本語`/`English` 전환, 영어 3줄(영어 / 핵심 단어 뜻 / 한국어 뜻), 문장당 최대 3개 glossary, 영어에서 글자 도감·후리가나 숨김, 언어별 카테고리·소스·설정
 - macos 영어 소스 — Guardian Travel / Life and Style / Culture, BBC News / Entertainment & Arts, NPR Culture의 검증된 RSS 6개 시드. BBC Travel/Worklife 404 피드 제외
@@ -32,6 +38,10 @@
 - macos T-002 목업 v0.3 — `05-menubar`, `06-floating`, `07-settings` 추가, `02-feed` 3줄 뉴스 목록·`03-reader` 문장 3줄·`index` 재작성
 
 ### Changed
+- macos 리더 표시 — 글을 열 때 본문 번역을 기다리지 않고 원문을 즉시 표시. 문장 뜻·발음·glossary는 `도움 보기`를 펼칠 때만 번역한다. 제목·피드·플로팅·메뉴바의 뜻·발음 기본값은 Off로 내리고, 언어별 설정으로 다시 켤 수 있다
+- macos 저장 성능 — 20MB `data.json`을 compact JSON으로 쓰고, 1.5초 coalesce + 백그라운드 직렬 저장으로 메인 스레드 블로킹 제거. 시작 경로의 동기 저장을 없애고 종료 시 flush. `[PERF] [STORE]` 로그로 로드·저장 시간 기록
+- macos 번역 캐시 — 시작 시 8천 개 번역을 `TranslationService` 액터에 복제하지 않고 `data.translations`를 직접 조회. Apple Translation 경로도 캐시를 먼저 확인해 중복 호출을 막음
+- macos 설정 정렬 — 모든 설정 페이지의 오른쪽 컨트롤을 260pt 공통 컬럼에 맞추고, 메뉴 피커를 고정 폭 `menuControl`로 교체. 언어·소스 행의 토글도 같은 오른쪽 끝에 정렬
 - macos 리더 본문 번역 — 글을 열 때 문장 뜻과 영어 glossary를 먼저 번역하고, 준비가 끝난 뒤 본문을 표시. 준비 중에는 제목 아래에 번역 카드를 보여 주며, 실패하면 기존처럼 `뜻 준비 중`으로 넘어감. 백그라운드 본문 번역은 하지 않음
 - macos 플로팅 언어 — 선택한 탭 언어 대신 영어↔일본어를 로테이션(영어 → 일본어 → 영어)하거나 무작위로 고른다. 마지막으로 띄운 글의 언어를 기준으로 다음 언어를 정하고, 제목 뜻이 준비된 글을 우선하며, 켜 둔 언어가 하나면 그 언어를 유지
 - macos 번역 호출 — 배경 번역은 제목만 처리하고, 문장 뜻·glossary는 독자가 글을 열 때 그 글만 번역. 원격 배치 12→24개, glossary 20→24개로 묶어 호출 수를 줄임. 호출마다 `[MODEL] 번역 요청 · 종류 N개` 계측 로그 추가
@@ -47,6 +57,10 @@
 - macos T-002 목업 리뷰 반영 — 피드 오늘의 문장 1줄, 리더 소스 배지 인라인, 도감 2열(좌: 가나+한자 / 우: 글자 상세+5% 미터), 다크 모드 목바 렌더 수정
 
 ### Fixed
+- macos 플로팅 자동 읽기 — Edge TTS 합성 프로세스가 웹소켓 응답 없이 매달리면 자동 읽기가 시작되지 않던 문제 수정. 8초 안에 재생이 시작되지 않으면 Apple 음성으로 전환하고, 15초 뒤 합성 프로세스를 종료한다(`E-MACOS-AUDIO-0105`). `play()` 실패·0.6초 무진행·디코드 오류도 Apple로 폴백. 시작 시 제목 5개 선합성은 30초 뒤로 미루고 다음 카드 1개만 미리 합성해 첫 카드의 합성 경쟁을 없앰. 글자 기록은 소리 시작 뒤로 미룸. 차가운 캐시 3회 연속 Edge 즉시 재생 확인
+- macos 메뉴 막대 전용 — `activateMainWindow`가 무조건 `.regular`로 바꿔 Dock 설정을 무시하던 문제 수정. `LSUIElement=true` + 설정에 따른 `activationPolicy`로 Dock 아이콘을 켜고 끈다
+- macos 메인 창 — 메뉴 막대에서 열 때 설정 창이 아닌 메인 창을 제목으로 찾고, 최소화된 창은 복원. 메뉴 막대 라벨에서 `openWindow`를 확보해 창이 숨겨진 채 시작해도 열 수 있음
+- macos 설정 창 — 메뉴 막대 전용 모드에서 설정 창이 다른 앱 뒤에 열리던 문제
 - macos 리더 음성 — 다른 글을 열거나 목록으로 돌아가면 읽던 음성을 멈추도록 `open`·`closeReader`에서 정지
 - macos NPR 본문 — 첫 `<article>`(오디오 모듈)만 집어 iframe 한 줄이 본문이 되던 문제를 `#storytext` 우선, 요약만 있으면 `transcript storytext` 사용으로 수정. 기존 짧은 NPR 글 7편은 캐시 HTML에서 1회 재추출(24문장)
 - macos Edge 폴백 알림 — Edge 합성에 실패해 Apple 음성으로 넘어갈 때 토스트로 알려 주도록 연결

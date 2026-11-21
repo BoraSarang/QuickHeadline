@@ -243,6 +243,13 @@ private struct FeedRow: View {
 
     private var percent: Double { model.percent(for: article) }
     private var unread: Bool { model.isUnread(article) }
+    private var display: LanguageDisplay { model.settings.display(for: article.language) }
+    private var showsMiddleLine: Bool {
+        switch article.language {
+        case .japanese: return display.showPronunciation
+        case .english: return display.showGlossary
+        }
+    }
 
     var body: some View {
         Button {
@@ -283,11 +290,10 @@ private struct FeedRow: View {
                         pronSize: 11.5,
                         meaningSize: 12.5,
                         spacing: 3,
-                        showFurigana: article.language == .japanese && model.settings.showFurigana,
+                        showFurigana: article.language == .japanese && display.showFurigana,
                         meaningPending: article.titleMeaning.isEmpty,
-                        showPronunciation: model.settings.showPronunciation
-                            && (article.language == .japanese || model.settings.showGlossary),
-                        showMeaning: model.settings.showMeaning
+                        showPronunciation: showsMiddleLine,
+                        showMeaning: display.showMeaning
                     )
                 }
 

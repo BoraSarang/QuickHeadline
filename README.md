@@ -1,10 +1,11 @@
 # QuickHeadline
 
 A quiet Japanese and English reading companion for the macOS menu bar. Every so
-often, one public story appears as a three-line card in the corner of your
-screen. Japanese stories show 日本語 / 한국어 발음 / 뜻. English stories show
-English / 핵심 단어 뜻 / 한국어 뜻. The card is read aloud once, then slips away.
-Open it if you are curious; let it pass if you are not.
+often, one public story appears as a headline card in the corner of your screen.
+The original is the default: Japanese stories show furigana, English stories stay
+in English. Readings, key words, and Korean meanings are a help mode you can turn
+on per language or expand inside the reader. The card is read aloud once, then
+slips away. Open it if you are curious; let it pass if you are not.
 
 No notifications, badges, streaks, scores, or study plans. Reading is the point.
 
@@ -18,16 +19,16 @@ No notifications, badges, streaks, scores, or study plans. Reading is the point.
    Entertainment & Arts, and NPR Culture.
 2. When something new is available, a non-activating card appears in the corner
    of the screen. The card alternates between English and Japanese sources
-   regardless of the selected tab (or picks randomly, if you prefer). The title
-   is shown in three lines and spoken once. The default online voice is Edge TTS
-   (Nanami for Japanese, Aria for English) with an MP3 cache; if `edge-tts` is
-   unavailable, the system voice takes over.
+   regardless of the selected tab (or picks randomly, if you prefer). The
+   original title is shown with Japanese furigana and spoken once. The default
+   online voice is Edge TTS (Nanami for Japanese, Aria for English) with an MP3
+   cache; if `edge-tts` is unavailable, the system voice takes over.
 3. Hovering pauses the hold timer. After 12 seconds (configurable) the card
    slides away. Nothing is sent to Notification Center.
-4. Clicking the card opens the story in the main window. Japanese text gets
-   furigana and a kana → Hangul reading. English text gets a short glossary for
-   each sentence. Sentences can be replayed, and the reader scrolls to follow
-   the sentence being spoken. Tapping a word shows its reading and meaning.
+4. Clicking the card opens the story in the main window. The original body
+   appears immediately. Tap **Show help** to expand sentence readings and
+   meanings, or tap a single word for its reading and meaning. Sentences can be
+   replayed, and the reader scrolls to follow the sentence being spoken.
 5. The Character book shows unique-character coverage against the 5% meter for
    Japanese. English reading does not use the character book or furigana.
 
@@ -39,8 +40,10 @@ stories are never deleted just because you have not read them.
 
 - Two content languages, one library. Switch between 日本語 and English in the
   sidebar; each language keeps its own sources, categories, and reading state.
-- Three lines everywhere: title cards, feed, reader, and word chips use the same
-  language-specific unit.
+- Original first, help on demand. Japanese defaults to original + furigana;
+  English defaults to the original only. Readings, key words, and meanings can
+  be enabled per language or expanded with **Show help** in the reader. The
+  three-line card remains available as a help mode.
 - Japanese readings come from a kana → Hangul table: long vowels as `-`,
   geminated consonants as a final consonant, `ん` as `ㄴ`, and particles `は`/`を`
   as `와`/`오`. Furigana is rendered with Core Text ruby annotations.
@@ -206,9 +209,10 @@ Releases or a direct install only.
 ## 한국어
 
 macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. 정해진 간격마다 공개
-글 하나가 화면 구석에 **3줄 카드**로 나타납니다. 일본어 글은
-`일본어 / 한국어 발음 / 뜻`, 영어 글은 `영어 / 핵심 단어 뜻 / 한국어 뜻`으로
-보여줍니다. 한 번 읽어준 뒤 사라집니다. 궁금하면 열고, 아니면 흘려보내면 됩니다.
+글 하나가 화면 구석에 **헤드라인 카드**로 나타납니다. 기본은 원문입니다.
+일본어 글은 후리가나까지, 영어 글은 원문 그대로 보여줍니다. 한국어 발음·핵심
+단어·뜻은 언어별 설정으로 켜거나 리더에서 **도움 보기**로 펼칩니다. 한 번
+읽어준 뒤 사라집니다. 궁금하면 열고, 아니면 흘려보내면 됩니다.
 
 알림 센터, 배지, 스트릭, 점수, 강제 알림은 없습니다. 읽는 것 자체가 목적입니다.
 
@@ -218,15 +222,16 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
    note.com 공개 피드, 영어는 Guardian Travel / Life and Style / Culture,
    BBC News / Entertainment & Arts, NPR Culture의 검증된 RSS 6개를 씁니다.
 2. 새 글이 있으면 포커스를 빼앗지 않는 카드가 화면 구석에 나타납니다. 카드는
-   선택한 탭과 상관없이 영어·일본어를 번갈아(또는 무작위로) 보여 줍니다. 제목이
-   3줄로 표시되고 한 번 읽어줍니다. 기본 온라인 음성은 Edge TTS(일본어 Nanami,
-   영어 Aria)이며 MP3로 캐시합니다. `edge-tts`가 없으면 시스템 음성으로 넘어갑니다.
+   선택한 탭과 상관없이 영어·일본어를 번갈아(또는 무작위로) 보여 줍니다. 원문
+   제목이 일본어 후리가나와 함께 표시되고 한 번 읽어줍니다. 기본 온라인 음성은
+   Edge TTS(일본어 Nanami, 영어 Aria)이며 MP3로 캐시합니다. `edge-tts`가 없으면
+   시스템 음성으로 넘어갑니다.
 3. 마우스를 올리면 유지 시간이 멈춥니다. 12초(설정 가능) 뒤 카드가 슬라이드로
    사라집니다. 알림 센터에는 아무것도 남지 않습니다.
-4. 카드를 클릭하면 메인 창에서 본문을 엽니다. 일본어에는 후리가나와 가나→한글
-   발음이 붙고, 영어에는 문장별 핵심 단어 뜻이 붙습니다. 문장을 다시 재생할 수
-   있으며, 읽어 주는 문장으로 화면이 자동 스크롤됩니다. 단어를 누르면 발음과 뜻을
-   보여줍니다.
+4. 카드를 클릭하면 메인 창에서 본문을 엽니다. **원문 본문이 바로 보입니다.**
+   상단의 **도움 보기**를 누르면 문장별 발음과 뜻이 펼쳐지고, 단어를 누르면 그
+   단어만 발음과 뜻을 확인할 수 있습니다. 문장을 다시 재생할 수 있으며, 읽어
+   주는 문장으로 화면이 자동 스크롤됩니다.
 5. 글자 도감은 일본어 전용입니다. 고유 글자 커버리지를 5% 미터로 확인합니다.
    5%는 성공이지 결승선이 아닙니다.
 
@@ -237,8 +242,9 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 
 - 두 콘텐츠 언어를 한 앱에서 씁니다. 사이드바에서 `日本語`와 `English`를
   전환하며, 언어별로 소스·카테고리·읽기 상태를 따로 관리합니다.
-- 제목 카드·피드·본문·단어 칩까지 같은 3줄 단위를 씁니다. 일본어에는 로마자를
-  쓰지 않고, 영어에는 문장별 핵심 단어를 최대 3개 보여줍니다.
+- 원문이 먼저, 도움은 필요할 때. 일본어는 원문+후리가나, 영어는 원문만
+  기본입니다. 발음·핵심 단어·뜻은 언어별 설정으로 켜거나 리더의 **도움 보기**로
+  펼칩니다. 3줄 카드는 도움 모드로 남아 있습니다.
 - 일본어 발음은 가나 → 한글 대응표로 만듭니다. 장음은 `-`, 촉음은 받침, `ん`은
   `ㄴ`, 조사 `は`/`を`는 `와`/`오`로 표기합니다. 후리가나는 Core Text 루비
   주석으로 렌더링합니다.

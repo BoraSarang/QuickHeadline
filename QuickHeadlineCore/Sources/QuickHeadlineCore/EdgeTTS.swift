@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Darwin
 
 /// Microsoft Edge 신경망 음성(edge-tts CLI) 지원.
 /// QuickTalk의 구현을 참고하되, QuickHeadline은 문장 단위 MP3를 캐시한다.
@@ -73,6 +74,7 @@ public enum EdgeTTS {
         ["--voice", voice,
          "--text", text,
          "--rate=\(rateArgument(ratePercent))",
+         "--no-progress",
          "--write-media", outputPath]
     }
 
@@ -88,6 +90,7 @@ public enum EdgeTTSError: Error, LocalizedError, Sendable {
     case emptyText
     case processFailed(String)
     case cacheFailed(String)
+    case timeout
 
     public var errorDescription: String? {
         switch self {
@@ -95,6 +98,7 @@ public enum EdgeTTSError: Error, LocalizedError, Sendable {
         case .emptyText: return "읽을 문장이 비어 있어요."
         case .processFailed(let message): return "Edge TTS 합성에 실패했어요. \(message)"
         case .cacheFailed(let message): return "음성 캐시를 저장하지 못했어요. \(message)"
+        case .timeout: return "Edge TTS 응답이 없어요."
         }
     }
 
@@ -104,7 +108,22 @@ public enum EdgeTTSError: Error, LocalizedError, Sendable {
         case .emptyText: return "E-MACOS-AUDIO-0102"
         case .processFailed: return "E-MACOS-AUDIO-0103"
         case .cacheFailed: return "E-MACOS-AUDIO-0104"
+        case .timeout: return "E-MACOS-AUDIO-0105"
         }
+    }
+}
+
+/// 합성 프로세스의 종료·타임아웃이 동시에 도착해도 한 번만 결과를 확정한다.
+private final class ProcessOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var claimed = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if claimed { return false }
+        claimed = true
+        return true
     }
 }
 
@@ -274,21 +293,39 @@ public actor EdgeTTSClient {
             let errorPipe = Pipe()
             process.standardError = errorPipe
             process.standardOutput = FileHandle.nullDevice
+            let once = ProcessOnce()
+            let finish: (Result<Void, EdgeTTSError>) -> Void = { outcome in
+                guard once.claim() else { return }
+                continuation.resume(returning: outcome)
+            }
             process.terminationHandler = { finished in
                 let data = errorPipe.fileHandleForReading.readDataToEndOfFile()
                 if finished.terminationStatus == 0 {
-                    continuation.resume(returning: .success(()))
+                    finish(.success(()))
                 } else {
                     let raw = String(data: data, encoding: .utf8)?
                         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     let message = raw.isEmpty ? "exit \(finished.terminationStatus)" : String(raw.prefix(200))
-                    continuation.resume(returning: .failure(.processFailed(message)))
+                    finish(.failure(.processFailed(message)))
                 }
             }
             do {
                 try process.run()
             } catch {
-                continuation.resume(returning: .failure(.processFailed(error.localizedDescription)))
+                finish(.failure(.processFailed(error.localizedDescription)))
+                return
+            }
+            // Edge 서비스가 응답하지 않으면 웹소켓이 열린 채로 영원히 기다릴 수 있다.
+            // 15초 뒤 프로세스를 끝내고 실패로 확정해 다음 재생이 막히지 않게 한다.
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 15) {
+                guard process.isRunning else { return }
+                process.terminate()
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1) {
+                    if process.isRunning {
+                        kill(process.processIdentifier, SIGKILL)
+                    }
+                }
+                finish(.failure(.timeout))
             }
         }
 

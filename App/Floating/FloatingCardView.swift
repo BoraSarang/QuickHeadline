@@ -35,8 +35,12 @@ struct FloatingCardView: View {
     private var secondsLeft: Int { max(0, Int(ceil(remaining))) }
     private var pronunciation: String { article.middleLineText }
     private var meaningPending: Bool { article.titleMeaning.isEmpty }
+    private var display: LanguageDisplay { settings.display(for: article.language) }
     private var showsMiddleLine: Bool {
-        settings.showPronunciation && (article.language == .japanese || settings.showGlossary)
+        switch article.language {
+        case .japanese: return display.showPronunciation
+        case .english: return display.showGlossary
+        }
     }
 
     var body: some View {
@@ -52,10 +56,10 @@ struct FloatingCardView: View {
                 pronSize: 13,
                 meaningSize: 13.5,
                 spacing: 4,
-                showFurigana: article.language == .japanese && settings.showFurigana,
+                showFurigana: article.language == .japanese && display.showFurigana,
                 meaningPending: meaningPending,
                 showPronunciation: showsMiddleLine,
-                showMeaning: settings.showMeaning,
+                showMeaning: display.showMeaning,
                 maxTitleLines: 3
             )
 

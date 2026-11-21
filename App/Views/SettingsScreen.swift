@@ -2,8 +2,23 @@ import SwiftUI
 import AppKit
 import QuickHeadlineCore
 
+/// 세그먼트 컨트롤을 설정 행의 오른쪽 컬럼 끝에 맞춘다.
+/// Picker는 고유 폭을 유지하고, 남는 공간은 앞쪽 Spacer가 가져간다.
+private struct TrailingSegmented: ViewModifier {
+    let width: CGFloat
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            content.fixedSize()
+        }
+        .frame(width: width, alignment: .trailing)
+    }
+}
+
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var usage = TranslationUsageStore.shared
 
     @State private var confirmingReset = false
     @State private var editingProvider: TranslationProvider?
@@ -13,8 +28,8 @@ struct SettingsScreen: View {
     @State private var routeModels: [String: [String]] = [:]
     @State private var loadingRouteLanguages: Set<ContentLanguage> = []
 
-    /// 오른쪽 컨트롤은 탭마다 같은 폭으로 맞춰 세로 정렬을 유지한다.
-    private let controlWidth: CGFloat = 220
+    /// 오른쪽 컨트롤은 모든 설정 페이지에서 같은 폭·같은 오른쪽 끝을 쓴다.
+    private let controlWidth: CGFloat = 260
 
     private var page: SettingsPage { model.settingsPage }
 
@@ -45,7 +60,11 @@ struct SettingsScreen: View {
         }
         .background(QNColor.bg)
         .frame(minWidth: 940, minHeight: 620)
-        .onAppear { edgeCache = EdgeTTSCache.info() }
+        .onAppear {
+            edgeCache = EdgeTTSCache.info()
+            // 메뉴 막대 전용(.accessory)일 때도 설정 창이 앞으로 오도록.
+            NSApp.activate(ignoringOtherApps: true)
+        }
         .alert(L("온보딩을 다시 볼까요?"), isPresented: $confirmingReset) {
             Button(L("취소"), role: .cancel) {}
             Button(L("다시 보기"), role: .destructive) {
@@ -138,7 +157,7 @@ struct SettingsScreen: View {
         case .language: return L("읽을 언어와 언어별 번역 엔진을 정해요.")
         case .exposure: return L("얼마나 자주, 어떤 언어로 보여줄지 정해요.")
         case .categories: return L("이 주제의 글만 모아요.")
-        case .reading: return L("3줄 표시와 읽어주기를 정해요.")
+        case .reading: return L("표시 형식과 읽어주기를 정해요.")
         case .collection: return L("새 글 확인과 보관 방식을 정해요.")
         case .sources: return L("공개 RSS와 기사만, 하나의 큐로 천천히 확인해요.")
         }
@@ -167,14 +186,42 @@ struct SettingsScreen: View {
                     infoRow(L("조용한 시간"), value: model.settings.quietHoursEnabled ? "\(hourLabel(model.settings.quietStartHour))–\(hourLabel(model.settings.quietEndHour))" : L("꺼짐"))
                     infoRow(L("수집"), value: model.isCollecting ? L("모으는 중") : L("다음 확인 %@", model.nextCollectionText))
                     infoRow(L("본문 캐시"), value: cacheSizeText)
+                    infoRow(L("AI 호출"), value: L("오늘 %d건", usage.todayTotals.calls))
                     infoRow(L("버전"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")
+                }
+            }
+
+            card(title: L("앱 동작"), detail: L("Dock·로그인·시작")) {
+                VStack(spacing: 6) {
+                    toggleRow(
+                        L("Dock에 아이콘 보이기"),
+                        detail: L("끄면 메뉴 막대에만 상주해요"),
+                        isOn: binding(\.showInDock)
+                    )
+                    toggleRow(
+                        L("로그인 시 자동 시작"),
+                        detail: L("Mac에 로그인하면 조용히 시작해요"),
+                        isOn: loginItemBinding
+                    )
+                    toggleRow(
+                        L("앱 시작 시 메인 창 열기"),
+                        detail: L("끄면 메뉴 막대에서만 시작해요"),
+                        isOn: binding(\.openMainWindowAtLaunch)
+                    )
+                    if let notice = model.loginItemNotice {
+                        Label(notice, systemImage: "exclamationmark.triangle.fill")
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.gold)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 4)
+                    }
                 }
             }
 
             card(title: L("조용한 기본값"), detail: L("알림·배지·점수·강제 알림 없음")) {
                 VStack(alignment: .leading, spacing: 6) {
                     bullet(L("메뉴바에만 상주해요. 앱 창을 닫아도 계속돼요."))
-                    bullet(L("새 글은 알림 센터가 아니라 화면 위 3줄 카드로만 나타나요."))
+                    bullet(L("새 글은 알림 센터가 아니라 화면 위 헤드라인 카드로만 나타나요."))
                     bullet(L("읽지 않아도 글을 삭제하지 않아요. 오래된 본문만 정리해요."))
                     bullet(L("글자는 재생하거나 단어를 누를 때만 자동으로 담겨요."))
                     bullet(L("note.com의 공개 RSS와 공개 기사만 읽어요. /api·/search는 쓰지 않아요."))
@@ -223,6 +270,13 @@ struct SettingsScreen: View {
         }
     }
 
+    private var loginItemBinding: Binding<Bool> {
+        Binding(
+            get: { model.settings.launchAtLogin },
+            set: { model.setLaunchAtLogin($0) }
+        )
+    }
+
     private var cacheSizeText: String {
         let manager = FileManager.default
         guard let dir = try? QNPaths.articlesDirectory(),
@@ -251,7 +305,7 @@ struct SettingsScreen: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: controlWidth)
+                        .modifier(TrailingSegmented(width: controlWidth))
                     }
 
                     labeledRow(L("유지 시간"), detail: L("이 시간이 지나면 슬라이드로 사라져요")) {
@@ -262,7 +316,7 @@ struct SettingsScreen: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: controlWidth)
+                        .modifier(TrailingSegmented(width: controlWidth))
                     }
 
                     TimelineView(.periodic(from: .now, by: 10)) { _ in
@@ -302,15 +356,19 @@ struct SettingsScreen: View {
             card(title: L("플로팅 카드"), detail: L("선택한 탭과 상관없이 영어·일본어")) {
                 VStack(alignment: .leading, spacing: 14) {
                     labeledRow(L("화면 위치"), detail: L("포커스를 빼앗지 않는 패널로 띄워요")) {
-                        Picker("", selection: binding(\.floatingCorner)) {
-                            Text(L("우측 상단")).tag("topRight")
-                            Text(L("우측 하단")).tag("bottomRight")
-                            Text(L("좌측 상단")).tag("topLeft")
-                            Text(L("좌측 하단")).tag("bottomLeft")
+                        menuControl(title: floatingCornerLabel(model.settings.floatingCorner)) {
+                            ForEach(floatingCornerValues, id: \.self) { value in
+                                Button {
+                                    binding(\.floatingCorner).wrappedValue = value
+                                } label: {
+                                    if value == model.settings.floatingCorner {
+                                        Label(floatingCornerLabel(value), systemImage: "checkmark")
+                                    } else {
+                                        Text(floatingCornerLabel(value))
+                                    }
+                                }
+                            }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .frame(width: controlWidth)
                     }
 
                     labeledRow(L("언어 방식"), detail: floatingLanguageDetail) {
@@ -320,7 +378,7 @@ struct SettingsScreen: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: controlWidth)
+                        .modifier(TrailingSegmented(width: controlWidth))
                     }
 
                     HStack(spacing: 6) {
@@ -340,26 +398,43 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 6) {
                     toggleRow(L("조용한 시간"), detail: quietDetail, isOn: binding(\.quietHoursEnabled))
                     if model.settings.quietHoursEnabled {
-                        HStack(spacing: 8) {
-                            Picker("", selection: binding(\.quietStartHour)) {
+                        HStack(spacing: 6) {
+                            menuControl(
+                                title: hourLabel(model.settings.quietStartHour),
+                                width: (controlWidth - 20) / 2
+                            ) {
                                 ForEach(0..<24, id: \.self) { hour in
-                                    Text(hourLabel(hour)).tag(hour)
+                                    Button {
+                                        binding(\.quietStartHour).wrappedValue = hour
+                                    } label: {
+                                        if hour == model.settings.quietStartHour {
+                                            Label(hourLabel(hour), systemImage: "checkmark")
+                                        } else {
+                                            Text(hourLabel(hour))
+                                        }
+                                    }
                                 }
                             }
-                            .labelsHidden()
-                            .frame(width: 92)
                             Text("–")
                                 .foregroundStyle(QNColor.muted)
-                            Picker("", selection: binding(\.quietEndHour)) {
+                            menuControl(
+                                title: hourLabel(model.settings.quietEndHour),
+                                width: (controlWidth - 20) / 2
+                            ) {
                                 ForEach(0..<24, id: \.self) { hour in
-                                    Text(hourLabel(hour)).tag(hour)
+                                    Button {
+                                        binding(\.quietEndHour).wrappedValue = hour
+                                    } label: {
+                                        if hour == model.settings.quietEndHour {
+                                            Label(hourLabel(hour), systemImage: "checkmark")
+                                        } else {
+                                            Text(hourLabel(hour))
+                                        }
+                                    }
                                 }
                             }
-                            .labelsHidden()
-                            .frame(width: 92)
-                            Spacer()
                         }
-                        .padding(.leading, 2)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.bottom, 4)
                     }
                     toggleRow(L("집중 모드"), detail: L("집중 모드가 켜져 있으면 건너뛰기"), isOn: focusBinding)
@@ -375,6 +450,17 @@ struct SettingsScreen: View {
         switch model.settings.floatingLanguageMode {
         case .rotation: return L("영어 → 일본어 → 영어 순서로")
         case .random: return L("영어·일본어 중 무작위로, 같은 언어가 연속되지 않게")
+        }
+    }
+
+    private let floatingCornerValues = ["topRight", "bottomRight", "topLeft", "bottomLeft"]
+
+    private func floatingCornerLabel(_ value: String) -> String {
+        switch value {
+        case "bottomRight": return L("우측 하단")
+        case "topLeft": return L("좌측 상단")
+        case "bottomLeft": return L("좌측 하단")
+        default: return L("우측 상단")
         }
     }
 
@@ -414,9 +500,12 @@ struct SettingsScreen: View {
                         .foregroundStyle(QNColor.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    VStack(spacing: 6) {
+                    VStack(spacing: 12) {
                         ForEach(model.availableLanguages, id: \.self) { language in
-                            routeRow(language)
+                            if language != model.availableLanguages.first {
+                                Divider().overlay(QNColor.line)
+                            }
+                            languageRouteSection(language)
                         }
                     }
 
@@ -516,6 +605,8 @@ struct SettingsScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+
+            aiUsageCard
         }
         .onAppear {
             for language in model.availableLanguages {
@@ -541,13 +632,99 @@ struct SettingsScreen: View {
 
     // MARK: - Language routes
 
-    private func routeRow(_ language: ContentLanguage) -> some View {
+    private var aiUsageCard: some View {
+        card(title: L("AI 호출"), detail: L("오늘 %d건 · %d개", usage.todayTotals.calls, usage.todayTotals.items)) {
+            VStack(alignment: .leading, spacing: 9) {
+                if usage.snapshot.byKind.isEmpty {
+                    Text(L("아직 호출 기록이 없어요."))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                } else {
+                    ForEach(usage.todayRows) { row in
+                        HStack(spacing: 8) {
+                            Text(usage.kindTitle(row.id))
+                                .font(QNFont.caption(11))
+                                .foregroundStyle(QNColor.textSoft)
+                            Spacer()
+                            Text(L("%d건 · %d개", row.calls, row.items))
+                                .font(QNFont.caption(10.5).monospacedDigit())
+                                .foregroundStyle(QNColor.faint)
+                        }
+                    }
+
+                    Divider().overlay(QNColor.line)
+                    HStack(spacing: 8) {
+                        Text(L("누적"))
+                            .font(QNFont.caption(11).weight(.semibold))
+                            .foregroundStyle(QNColor.muted)
+                        Spacer()
+                        Text(L("%d건 · %d개", usage.totalTotals.calls, usage.totalTotals.items))
+                            .font(QNFont.caption(10.5).monospacedDigit())
+                            .foregroundStyle(QNColor.textSoft)
+                    }
+
+                    if !usage.dayRows.isEmpty {
+                        Divider().overlay(QNColor.line)
+                        Text(L("최근 7일"))
+                            .font(QNFont.caption(10).weight(.semibold))
+                            .foregroundStyle(QNColor.muted)
+                        ForEach(usage.dayRows.prefix(3), id: \.day) { row in
+                            HStack(spacing: 8) {
+                                Text(row.day)
+                                    .font(.system(size: 10).monospacedDigit())
+                                    .foregroundStyle(QNColor.faint)
+                                Spacer()
+                                Text(L("%d건 · %d개", row.calls, row.items))
+                                    .font(QNFont.caption(10.5).monospacedDigit())
+                                    .foregroundStyle(QNColor.textSoft)
+                            }
+                        }
+                    }
+
+                    if !usage.hourRows.isEmpty {
+                        Divider().overlay(QNColor.line)
+                        Text(L("시간별"))
+                            .font(QNFont.caption(10).weight(.semibold))
+                            .foregroundStyle(QNColor.muted)
+                        ForEach(usage.hourRows.prefix(6), id: \.hour) { row in
+                            HStack(spacing: 8) {
+                                Text(row.hour)
+                                    .font(.system(size: 10).monospacedDigit())
+                                    .foregroundStyle(QNColor.faint)
+                                Spacer()
+                                Text(L("%d건 · %d개", row.calls, row.items))
+                                    .font(QNFont.caption(10.5).monospacedDigit())
+                                    .foregroundStyle(QNColor.textSoft)
+                            }
+                        }
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Button(L("리포트 복사")) {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(usage.report(), forType: .string)
+                        model.showToast(L("AI 호출 리포트를 복사했어요"))
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                    .disabled(usage.snapshot.byKind.isEmpty)
+                    Spacer()
+                    Text(L("제목·본문·단어 뜻·테스트"))
+                        .font(QNFont.caption(9.5))
+                        .foregroundStyle(QNColor.faint)
+                }
+                .padding(.top, 2)
+            }
+        }
+    }
+
+    private func languageRouteSection(_ language: ContentLanguage) -> some View {
         let route = model.translationProviders.route(for: language)
         let provider = model.translationProvider(for: language)
         let models = routeModels[language.rawValue] ?? []
         let isRemote = provider?.type != .appleFM
-        return VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
                 Text(language == .japanese ? "あ" : "A")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(QNColor.accentInk)
@@ -560,33 +737,14 @@ struct SettingsScreen: View {
                     Text(language == .japanese ? L("일본어") : L("영어"))
                         .font(QNFont.body(12.5).weight(.medium))
                         .foregroundStyle(QNColor.text)
-                    Text(provider.map(providerSubtitle) ?? L("사용할 프로바이더가 없어요"))
+                    Text(provider.map(routeProviderSubtitle) ?? L("사용할 프로바이더가 없어요"))
                         .font(QNFont.caption(10))
                         .foregroundStyle(QNColor.faint)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 Spacer(minLength: 8)
-                Picker("", selection: Binding(
-                    get: { provider?.id ?? "" },
-                    set: { id in
-                        model.setTranslationProvider(id, for: language)
-                        loadRouteModels(language)
-                    }
-                )) {
-                    ForEach(model.translationProviders.enabledProviders) { item in
-                        Text(item.name).tag(item.id)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(width: controlWidth)
-                .disabled(model.translationProviders.enabledProviders.isEmpty)
-            }
-
-            if isRemote, let provider {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
+                if isRemote {
                     Button {
                         loadRouteModels(language)
                     } label: {
@@ -596,29 +754,57 @@ struct SettingsScreen: View {
                             Image(systemName: "arrow.clockwise")
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(QNColor.muted)
+                                .frame(width: 22, height: 22)
+                                .contentShape(Rectangle())
                         }
                     }
                     .buttonStyle(.plain)
-                    .frame(width: 22, height: 22)
                     .help(L("모델 목록 새로고침"))
+                }
+            }
 
-                    Text(L("모델"))
-                        .font(QNFont.caption(10.5))
-                        .foregroundStyle(QNColor.muted)
-
-                    Picker("", selection: Binding(
-                        get: { route.model },
-                        set: { model.setTranslationModel($0, for: language) }
-                    )) {
-                        Text(provider.model.isEmpty ? L("프로바이더 기본값") : L("기본값 · %@", provider.model))
-                            .tag("")
-                        ForEach(modelOptions(models, current: route.model), id: \.self) { name in
-                            Text(name).tag(name)
+            labeledRow(L("엔진")) {
+                menuControl(title: provider?.name ?? L("사용할 프로바이더가 없어요")) {
+                    ForEach(model.translationProviders.enabledProviders) { item in
+                        Button {
+                            model.setTranslationProvider(item.id, for: language)
+                            loadRouteModels(language)
+                        } label: {
+                            if item.id == provider?.id {
+                                Label(item.name, systemImage: "checkmark")
+                            } else {
+                                Text(item.name)
+                            }
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: controlWidth - 34 - 8)
+                }
+                .disabled(model.translationProviders.enabledProviders.isEmpty)
+            }
+
+            if isRemote, let provider {
+                labeledRow(L("모델")) {
+                    menuControl(title: modelFieldTitle(route: route, provider: provider)) {
+                        Button {
+                            model.setTranslationModel("", for: language)
+                        } label: {
+                            if route.model.isEmpty {
+                                Label(defaultModelTitle(provider), systemImage: "checkmark")
+                            } else {
+                                Text(defaultModelTitle(provider))
+                            }
+                        }
+                        ForEach(modelOptions(models, current: route.model), id: \.self) { name in
+                            Button {
+                                model.setTranslationModel(name, for: language)
+                            } label: {
+                                if !route.model.isEmpty && name == route.model {
+                                    Label(name, systemImage: "checkmark")
+                                } else {
+                                    Text(name)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 HStack(spacing: 5) {
@@ -628,19 +814,34 @@ struct SettingsScreen: View {
                     Text(appleFallbackAvailable
                          ? L("연결에 실패하면 Apple Translation으로 대신 번역해요.")
                          : L("Apple Translation이 꺼져 있어 폴백 없이 멈출 수 있어요."))
-                        .font(QNFont.caption(9.5))
+                        .font(QNFont.caption(10))
                         .foregroundStyle(QNColor.faint)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
-                .padding(.leading, 34)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
-                .fill(QNColor.surface2.opacity(0.45))
-        )
+    }
+
+    private func routeProviderSubtitle(_ provider: TranslationProvider) -> String {
+        switch provider.type {
+        case .appleFM:
+            return L("온디바이스 · 무료 · 오프라인")
+        case .ollama, .openAICompatible:
+            return "\(provider.type.displayTitle) · \(provider.baseURL)"
+        }
+    }
+
+    private func defaultModelTitle(_ provider: TranslationProvider) -> String {
+        provider.model.isEmpty ? L("프로바이더 기본값") : L("기본값 · %@", provider.model)
+    }
+
+    private func modelFieldTitle(
+        route: TranslationProviderSettings.Route,
+        provider: TranslationProvider
+    ) -> String {
+        let override = route.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        return override.isEmpty ? defaultModelTitle(provider) : override
     }
 
     private var appleFallbackAvailable: Bool {
@@ -719,6 +920,7 @@ struct SettingsScreen: View {
             .toggleStyle(.switch)
             .controlSize(.mini)
             .disabled(enabled && model.availableLanguages.count <= 1)
+            .padding(.trailing, 6)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
@@ -837,29 +1039,41 @@ struct SettingsScreen: View {
 
     private var readingPage: some View {
         VStack(alignment: .leading, spacing: 14) {
-            card(title: L("3줄 표시"), detail: L("읽는 언어에 맞춰")) {
+            card(title: L("도움 모드 · 일본어"), detail: L("기본은 원문 + 후리가나")) {
                 VStack(alignment: .leading, spacing: 6) {
-                    toggleRow(L("후리가나"), detail: L("한자 위에 히라가나 읽기를 작게"), isOn: binding(\.showFurigana))
-                    toggleRow(L("한국어 발음"), detail: L("쿄-토데, 히토리타비처럼 한글로 읽는 법"), isOn: binding(\.showPronunciation))
-                    toggleRow(L("영어 핵심 단어"), detail: L("문장당 최대 3개 단어의 뜻을 함께 보여줘요"), isOn: binding(\.showGlossary))
-                    toggleRow(L("뜻"), detail: L("자연스러운 한국어로 한 줄"), isOn: binding(\.showMeaning))
+                    toggleRow(L("후리가나"), detail: L("한자 위에 히라가나 읽기를 작게"), isOn: binding(\.japaneseDisplay.showFurigana))
+                    toggleRow(L("한국어 발음"), detail: L("쿄-토데, 히토리타비처럼 한글로 읽는 법"), isOn: binding(\.japaneseDisplay.showPronunciation))
+                    toggleRow(L("뜻"), detail: L("자연스러운 한국어로 한 줄"), isOn: binding(\.japaneseDisplay.showMeaning))
                 }
-                HStack(spacing: 6) {
-                    Text("京都で、ひとり旅")
-                    Text("/")
-                        .foregroundStyle(QNColor.faint)
-                    Text("쿄-토데, 히토리타비")
-                        .foregroundStyle(QNColor.jade)
-                    Text("/")
-                        .foregroundStyle(QNColor.faint)
-                    Text("교토에서, 혼자 여행")
-                        .foregroundStyle(QNColor.muted)
-                }
-                .font(QNFont.caption(11.5))
-                .foregroundStyle(QNColor.textSoft)
-                .padding(.top, 10)
+                displayPreview(
+                    language: .japanese,
+                    title: "京都で、ひとり旅",
+                    pronunciation: "쿄-토데, 히토리타비",
+                    meaning: "교토에서, 혼자 여행"
+                )
+                Text(L("켜면 헤드라인 아래에 펼쳐져요. 리더에서는 도움 보기로 본문 뜻과 발음을 따로 펼칠 수 있어요."))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+                    .padding(.top, 5)
 
                 Text(L("발음은 기계 번역이 아니라 가나 → 한글 대응표로 만들어요. 장음은 -, 촉음은 받침으로 표기합니다."))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+                    .padding(.top, 2)
+            }
+
+            card(title: L("도움 모드 · 영어"), detail: L("기본은 원문만")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    toggleRow(L("핵심 단어"), detail: L("문장당 최대 3개 단어의 뜻을 함께 보여줘요"), isOn: binding(\.englishDisplay.showGlossary))
+                    toggleRow(L("뜻"), detail: L("자연스러운 한국어로 한 줄"), isOn: binding(\.englishDisplay.showMeaning))
+                }
+                displayPreview(
+                    language: .english,
+                    title: "A quiet walk through Kyoto",
+                    pronunciation: "quiet 조용한 · walk 산책",
+                    meaning: "교토를 조용히 걷는 길"
+                )
+                Text(L("영어는 원문만으로도 충분해요. 켜면 핵심 단어와 뜻이 함께 붙어요."))
                     .font(QNFont.caption(10))
                     .foregroundStyle(QNColor.faint)
                     .padding(.top, 5)
@@ -877,30 +1091,40 @@ struct SettingsScreen: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: controlWidth)
+                        .modifier(TrailingSegmented(width: controlWidth))
                     }
 
                     if model.settings.ttsEngine != .apple {
                         edgeStatusRow
                         labeledRow(L("일본어 목소리"), detail: L("Edge 온라인 음성")) {
-                            Picker("", selection: binding(\.edgeJapaneseVoice)) {
+                            menuControl(title: edgeVoiceTitle(.japanese)) {
                                 ForEach(EdgeTTS.voices(for: .japanese)) { voice in
-                                    Text(voice.displayName).tag(voice.id)
+                                    Button {
+                                        binding(\.edgeJapaneseVoice).wrappedValue = voice.id
+                                    } label: {
+                                        if voice.id == model.settings.edgeJapaneseVoice {
+                                            Label(voice.displayName, systemImage: "checkmark")
+                                        } else {
+                                            Text(voice.displayName)
+                                        }
+                                    }
                                 }
                             }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .frame(width: controlWidth)
                         }
                         labeledRow(L("영어 목소리"), detail: L("Edge 온라인 음성")) {
-                            Picker("", selection: binding(\.edgeEnglishVoice)) {
+                            menuControl(title: edgeVoiceTitle(.english)) {
                                 ForEach(EdgeTTS.voices(for: .english)) { voice in
-                                    Text(voice.displayName).tag(voice.id)
+                                    Button {
+                                        binding(\.edgeEnglishVoice).wrappedValue = voice.id
+                                    } label: {
+                                        if voice.id == model.settings.edgeEnglishVoice {
+                                            Label(voice.displayName, systemImage: "checkmark")
+                                        } else {
+                                            Text(voice.displayName)
+                                        }
+                                    }
                                 }
                             }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .frame(width: controlWidth)
                         }
                         labeledRow(L("Edge 속도"), detail: L("MP3로 캐시해 다시 쓰지 않아요")) {
                             Picker("", selection: binding(\.edgeRate)) {
@@ -910,20 +1134,25 @@ struct SettingsScreen: View {
                             }
                             .labelsHidden()
                             .pickerStyle(.segmented)
-                            .frame(width: controlWidth)
+                            .modifier(TrailingSegmented(width: controlWidth))
                         }
                     }
 
                     if model.settings.ttsEngine != .edge {
                         labeledRow(L("Apple 목소리"), detail: appleVoiceSubtitle) {
-                            Picker("", selection: appleVoiceBinding) {
+                            menuControl(title: appleVoiceTitle) {
                                 ForEach(model.speech.availableVoices(for: model.settings.selectedLanguage)) { voice in
-                                    Text(voice.name).tag(voice.id)
+                                    Button {
+                                        appleVoiceBinding.wrappedValue = voice.id
+                                    } label: {
+                                        if voice.id == appleVoiceBinding.wrappedValue {
+                                            Label(voice.name, systemImage: "checkmark")
+                                        } else {
+                                            Text(voice.name)
+                                        }
+                                    }
                                 }
                             }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .frame(width: controlWidth)
                         }
 
                         labeledRow(L("Apple 속도"), detail: L("처음에는 조금 느리게")) {
@@ -934,7 +1163,7 @@ struct SettingsScreen: View {
                             }
                             .labelsHidden()
                             .pickerStyle(.segmented)
-                            .frame(width: controlWidth)
+                            .modifier(TrailingSegmented(width: controlWidth))
                         }
                     }
 
@@ -1066,10 +1295,12 @@ struct SettingsScreen: View {
                 }
                 .buttonStyle(.plain)
                 .help(L("프로바이더 편집"))
+                .padding(.trailing, 6)
             } else {
                 Text(L("온디바이스"))
                     .font(QNFont.caption(9.5))
                     .foregroundStyle(QNColor.jade)
+                    .padding(.trailing, 6)
             }
         }
         .padding(.horizontal, 10)
@@ -1134,6 +1365,17 @@ struct SettingsScreen: View {
         return language == .japanese ? L("시스템의 일본어 음성") : L("시스템의 영어 음성")
     }
 
+    private func edgeVoiceTitle(_ language: ContentLanguage) -> String {
+        let id = language == .japanese ? model.settings.edgeJapaneseVoice : model.settings.edgeEnglishVoice
+        return EdgeTTS.voices.first(where: { $0.id == id })?.displayName ?? L("Edge 음성")
+    }
+
+    private var appleVoiceTitle: String {
+        let id = appleVoiceBinding.wrappedValue
+        return model.speech.availableVoices(for: model.settings.selectedLanguage)
+            .first(where: { $0.id == id })?.name ?? L("시스템 음성")
+    }
+
     private var appleVoiceBinding: Binding<String> {
         let language = model.settings.selectedLanguage
         return Binding(
@@ -1162,7 +1404,7 @@ struct SettingsScreen: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: controlWidth)
+                        .modifier(TrailingSegmented(width: controlWidth))
                     }
 
                     HStack(spacing: 8) {
@@ -1302,6 +1544,7 @@ struct SettingsScreen: View {
             .buttonStyle(.plain)
             .help(L("소스 삭제"))
             .accessibilityLabel(L("소스 삭제"))
+            .padding(.trailing, 6)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
@@ -1316,6 +1559,38 @@ struct SettingsScreen: View {
     }
 
     // MARK: - Components
+
+    private func displayPreview(
+        language: ContentLanguage,
+        title: String,
+        pronunciation: String,
+        meaning: String
+    ) -> some View {
+        let display = model.settings.display(for: language)
+        let showsMiddleLine = language == .japanese
+            ? display.showPronunciation
+            : display.showGlossary
+        return ThreeLineTitle(
+            japanese: title,
+            pronunciation: pronunciation,
+            meaning: meaning,
+            jpSize: 18,
+            pronSize: 11.5,
+            meaningSize: 11.5,
+            spacing: 3,
+            showFurigana: language == .japanese && display.showFurigana,
+            meaningPending: false,
+            showPronunciation: showsMiddleLine,
+            showMeaning: display.showMeaning
+        )
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.5))
+        )
+    }
 
     private func card<Content: View>(
         title: String,
@@ -1348,7 +1623,7 @@ struct SettingsScreen: View {
 
     private func labeledRow<Content: View>(
         _ title: String,
-        detail: String,
+        detail: String? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         HStack(alignment: .center, spacing: 12) {
@@ -1356,12 +1631,16 @@ struct SettingsScreen: View {
                 Text(title)
                     .font(QNFont.body(12).weight(.medium))
                     .foregroundStyle(QNColor.text)
-                Text(detail)
-                    .font(QNFont.caption(10))
-                    .foregroundStyle(QNColor.faint)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(QNFont.caption(10))
+                        .foregroundStyle(QNColor.faint)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 8)
             content()
+                .frame(width: controlWidth, alignment: .trailing)
         }
     }
 
@@ -1381,9 +1660,48 @@ struct SettingsScreen: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .frame(width: controlWidth, alignment: .trailing)
                 .accessibilityLabel(title)
         }
         .padding(.vertical, 4)
+    }
+
+    /// 설정 행 오른쪽 컬럼에 꼭 맞는 메뉴 필드. 기본 메뉴 피커는 내용 폭만큼만
+    /// 그려져 행마다 오른쪽 끝이 달라지므로, 라벨을 직접 그려 폭을 고정한다.
+    private func menuControl<Items: View>(
+        title: String,
+        width: CGFloat? = nil,
+        @ViewBuilder items: () -> Items
+    ) -> some View {
+        Menu {
+            items()
+        } label: {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(QNFont.body(11.5))
+                    .foregroundStyle(QNColor.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(QNColor.muted)
+            }
+            .padding(.horizontal, 8)
+            .frame(width: width ?? controlWidth, height: 24, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                    .fill(QNColor.surface2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
+                    .strokeBorder(QNColor.line.opacity(0.8), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .accessibilityLabel(title)
     }
 
     private func infoRow(_ title: String, value: String) -> some View {
@@ -1396,6 +1714,7 @@ struct SettingsScreen: View {
                 .font(QNFont.caption(11))
                 .foregroundStyle(QNColor.textSoft)
                 .lineLimit(1)
+                .frame(width: controlWidth, alignment: .trailing)
         }
     }
 

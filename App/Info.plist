@@ -30,7 +30,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>LSUIElement</key>
-	<false/>
+	<true/>
 	<key>NSFocusStatusUsageDescription</key>
 	<string>QuickHeadline checks Focus so it can stay quiet while you concentrate.</string>
 	<key>NSHumanReadableCopyright</key>

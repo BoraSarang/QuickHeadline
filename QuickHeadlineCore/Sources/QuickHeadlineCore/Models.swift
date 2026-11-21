@@ -359,14 +359,51 @@ public struct AppDataSet: Codable, Sendable {
     }
 }
 
+// MARK: - Display
+
+/// 언어별로 무엇을 함께 보여줄지 정한다. 기본은 원문이고, 나머지는
+/// 사용자가 켤 때만 헤드라인 아래에 붙는다.
+public struct LanguageDisplay: Codable, Equatable, Sendable {
+    public var showFurigana: Bool
+    public var showPronunciation: Bool
+    public var showMeaning: Bool
+    public var showGlossary: Bool
+
+    public init(
+        showFurigana: Bool = false,
+        showPronunciation: Bool = false,
+        showMeaning: Bool = false,
+        showGlossary: Bool = false
+    ) {
+        self.showFurigana = showFurigana
+        self.showPronunciation = showPronunciation
+        self.showMeaning = showMeaning
+        self.showGlossary = showGlossary
+    }
+
+    /// 일본어 기본: 원문 + 후리가나. 발음·뜻은 도움을 펼칠 때.
+    public static let recommendedJapanese = LanguageDisplay(showFurigana: true)
+    /// 영어 기본: 원문만. 핵심 단어·뜻은 도움을 펼칠 때.
+    public static let recommendedEnglish = LanguageDisplay()
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        showFurigana = try c.decodeIfPresent(Bool.self, forKey: .showFurigana) ?? false
+        showPronunciation = try c.decodeIfPresent(Bool.self, forKey: .showPronunciation) ?? false
+        showMeaning = try c.decodeIfPresent(Bool.self, forKey: .showMeaning) ?? false
+        showGlossary = try c.decodeIfPresent(Bool.self, forKey: .showGlossary) ?? false
+    }
+}
+
 // MARK: - Settings
 
 public struct AppSettings: Codable, Equatable, Sendable {
     public var intervalMinutes: Int
     public var holdSeconds: Int
-    public var showFurigana: Bool
-    public var showPronunciation: Bool
-    public var showMeaning: Bool
+    /// 일본어 표시 형식.
+    public var japaneseDisplay: LanguageDisplay
+    /// 영어 표시 형식.
+    public var englishDisplay: LanguageDisplay
     public var autoSpeak: Bool
     public var speechRate: Double
     public var voiceIdentifier: String?
@@ -393,21 +430,24 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var selectedLanguage: ContentLanguage
     /// 사용자가 켠 콘텐츠 언어.
     public var enabledLanguages: [ContentLanguage]
-    /// 영어 3줄의 가운데 줄(핵심 단어 뜻) 표시.
-    public var showGlossary: Bool
     public var ttsEngine: TTSEngine
     public var edgeJapaneseVoice: String
     public var edgeEnglishVoice: String
     /// Edge TTS 배속. 0.8 / 1.0 / 1.2.
     public var edgeRate: Double
     public var englishVoiceIdentifier: String?
+    /// Dock에 아이콘을 보일지. 기본은 메뉴 막대에만 상주한다.
+    public var showInDock: Bool
+    /// 로그인할 때 앱을 자동으로 시작할지.
+    public var launchAtLogin: Bool
+    /// 앱을 시작할 때 메인 창을 열지.
+    public var openMainWindowAtLaunch: Bool
 
     public init(
         intervalMinutes: Int = 30,
         holdSeconds: Int = 12,
-        showFurigana: Bool = true,
-        showPronunciation: Bool = true,
-        showMeaning: Bool = true,
+        japaneseDisplay: LanguageDisplay = .recommendedJapanese,
+        englishDisplay: LanguageDisplay = .recommendedEnglish,
         autoSpeak: Bool = true,
         speechRate: Double = 0.7,
         voiceIdentifier: String? = nil,
@@ -429,18 +469,19 @@ public struct AppSettings: Codable, Equatable, Sendable {
         englishCategories: [String] = ["Travel", "Life", "Culture", "News"],
         selectedLanguage: ContentLanguage = .japanese,
         enabledLanguages: [ContentLanguage] = [.japanese, .english],
-        showGlossary: Bool = true,
         ttsEngine: TTSEngine = .automatic,
         edgeJapaneseVoice: String = "ja-JP-NanamiNeural",
         edgeEnglishVoice: String = "en-US-AriaNeural",
         edgeRate: Double = 1.0,
-        englishVoiceIdentifier: String? = nil
+        englishVoiceIdentifier: String? = nil,
+        showInDock: Bool = false,
+        launchAtLogin: Bool = false,
+        openMainWindowAtLaunch: Bool = false
     ) {
         self.intervalMinutes = intervalMinutes
         self.holdSeconds = holdSeconds
-        self.showFurigana = showFurigana
-        self.showPronunciation = showPronunciation
-        self.showMeaning = showMeaning
+        self.japaneseDisplay = japaneseDisplay
+        self.englishDisplay = englishDisplay
         self.autoSpeak = autoSpeak
         self.speechRate = speechRate
         self.voiceIdentifier = voiceIdentifier
@@ -462,21 +503,22 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.englishCategories = englishCategories
         self.selectedLanguage = selectedLanguage
         self.enabledLanguages = enabledLanguages
-        self.showGlossary = showGlossary
         self.ttsEngine = ttsEngine
         self.edgeJapaneseVoice = edgeJapaneseVoice
         self.edgeEnglishVoice = edgeEnglishVoice
         self.edgeRate = edgeRate
         self.englishVoiceIdentifier = englishVoiceIdentifier
+        self.showInDock = showInDock
+        self.launchAtLogin = launchAtLogin
+        self.openMainWindowAtLaunch = openMainWindowAtLaunch
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         intervalMinutes = try c.decodeIfPresent(Int.self, forKey: .intervalMinutes) ?? 30
         holdSeconds = try c.decodeIfPresent(Int.self, forKey: .holdSeconds) ?? 12
-        showFurigana = try c.decodeIfPresent(Bool.self, forKey: .showFurigana) ?? true
-        showPronunciation = try c.decodeIfPresent(Bool.self, forKey: .showPronunciation) ?? true
-        showMeaning = try c.decodeIfPresent(Bool.self, forKey: .showMeaning) ?? true
+        japaneseDisplay = try c.decodeIfPresent(LanguageDisplay.self, forKey: .japaneseDisplay) ?? .recommendedJapanese
+        englishDisplay = try c.decodeIfPresent(LanguageDisplay.self, forKey: .englishDisplay) ?? .recommendedEnglish
         autoSpeak = try c.decodeIfPresent(Bool.self, forKey: .autoSpeak) ?? true
         speechRate = try c.decodeIfPresent(Double.self, forKey: .speechRate) ?? 0.7
         voiceIdentifier = try c.decodeIfPresent(String.self, forKey: .voiceIdentifier)
@@ -498,18 +540,35 @@ public struct AppSettings: Codable, Equatable, Sendable {
         englishCategories = try c.decodeIfPresent([String].self, forKey: .englishCategories) ?? ["Travel", "Life", "Culture", "News"]
         selectedLanguage = try c.decodeIfPresent(ContentLanguage.self, forKey: .selectedLanguage) ?? .japanese
         enabledLanguages = try c.decodeIfPresent([ContentLanguage].self, forKey: .enabledLanguages) ?? [.japanese, .english]
-        showGlossary = try c.decodeIfPresent(Bool.self, forKey: .showGlossary) ?? true
         ttsEngine = try c.decodeIfPresent(TTSEngine.self, forKey: .ttsEngine) ?? .automatic
         edgeJapaneseVoice = try c.decodeIfPresent(String.self, forKey: .edgeJapaneseVoice) ?? "ja-JP-NanamiNeural"
         edgeEnglishVoice = try c.decodeIfPresent(String.self, forKey: .edgeEnglishVoice) ?? "en-US-AriaNeural"
         edgeRate = try c.decodeIfPresent(Double.self, forKey: .edgeRate) ?? 1.0
         englishVoiceIdentifier = try c.decodeIfPresent(String.self, forKey: .englishVoiceIdentifier)
+        showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? false
+        launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
+        openMainWindowAtLaunch = try c.decodeIfPresent(Bool.self, forKey: .openMainWindowAtLaunch) ?? false
     }
 
     public static let `default` = AppSettings()
 
     public var interval: TimeInterval { TimeInterval(max(5, intervalMinutes) * 60) }
     public var hold: TimeInterval { TimeInterval(min(max(4, holdSeconds), 60)) }
+
+    /// 언어별 표시 형식. 기본값은 일본어 원문+후리가나, 영어 원문만.
+    public func display(for language: ContentLanguage) -> LanguageDisplay {
+        switch language {
+        case .japanese: return japaneseDisplay
+        case .english: return englishDisplay
+        }
+    }
+
+    public mutating func setDisplay(_ value: LanguageDisplay, for language: ContentLanguage) {
+        switch language {
+        case .japanese: japaneseDisplay = value
+        case .english: englishDisplay = value
+        }
+    }
 
     public func categories(for language: ContentLanguage) -> [String] {
         switch language {

@@ -14,6 +14,12 @@ struct QuickHeadlineApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+        // 첫 실행(온보딩 전)과 사용자가 켠 경우에만 메인 창을 자동으로 연다.
+        .defaultLaunchBehavior(
+            model.settings.hasOnboarded && !model.settings.openMainWindowAtLaunch
+                ? .suppressed
+                : .presented
+        )
 
         Settings {
             SettingsScreen()
@@ -52,17 +58,39 @@ struct QuickHeadlineApp: App {
             MenuBarPopoverView()
                 .environmentObject(model)
         } label: {
-            Image("MenuBarIcon")
-                .renderingMode(.template)
-                .accessibilityLabel("QuickHeadline")
+            MenuBarLabel(model: model)
         }
         .menuBarExtraStyle(.window)
     }
 }
 
+/// 메인 창이 숨겨진 채 시작해도 `openWindow`를 확보한다.
+/// 메뉴 막대 라벨은 앱 시작 시 항상 그려지므로 여기서 잡아 둔다.
+private struct MenuBarLabel: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image("MenuBarIcon")
+            .renderingMode(.template)
+            .accessibilityLabel("QuickHeadline")
+            .onAppear { model.openWindowAction = openWindow }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
+        let settings = AppModel.shared.settings
+        AppLifecycle.applyDockVisibility(show: settings.showInDock)
+        // 첫 실행 온보딩이나 "시작 시 메인 창" 설정이 켜져 있으면 창을 앞으로.
+        if !settings.hasOnboarded || settings.openMainWindowAtLaunch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NSApp.activate(ignoringOtherApps: true)
+                NSApp.windows
+                    .first(where: { $0.title == "QuickHeadline" })?
+                    .makeKeyAndOrderFront(nil)
+            }
+        }
         DebugLogger.info("APP", "applicationDidFinishLaunching")
     }
 
@@ -79,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         AppModel.shared.saveNow()
+        TranslationUsageStore.shared.flush()
         AppModel.shared.scheduler.stop()
         AppModel.shared.speech.stop()
     }

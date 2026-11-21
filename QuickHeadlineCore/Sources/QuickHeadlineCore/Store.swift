@@ -94,9 +94,11 @@ public enum JSONStore {
         }
     }
 
-    public static func save(_ data: AppDataSet, to url: URL) throws {
+    public static func save(_ data: AppDataSet, to url: URL, pretty: Bool = true) throws {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        // 20MB pretty JSON은 인코딩·쓰기 비용이 크다. 앱 저장은 compact로 쓰고
+        // 사람이 읽을 필요가 있을 때만 pretty를 켠다.
+        encoder.outputFormatting = pretty ? [.prettyPrinted, .sortedKeys] : [.sortedKeys]
         let payload = try encoder.encode(data)
         try payload.write(to: url, options: [.atomic])
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)

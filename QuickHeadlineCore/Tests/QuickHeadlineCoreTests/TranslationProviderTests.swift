@@ -330,4 +330,52 @@ final class TranslationProviderClientTests: XCTestCase {
         let models = try await client.fetchModels(provider: provider, apiKey: "")
         XCTAssertEqual(models, ["qwen2.5:latest"])
     }
+
+    func testTranslateReportsRequestInfo() async throws {
+        StubURLProtocol.handler = { _ in
+            let body = #"{"choices":[{"message":{"content":"{\"translations\":[\"안녕\",\"잘 가\",\"고마워\"]}"}}]}"#
+            return (200, Data(body.utf8))
+        }
+        let provider = TranslationProvider(name: "Local", type: .ollama,
+                                           baseURL: "http://localhost:11434", model: "qwen2.5")
+        let box = RequestInfoBox()
+        let reported = expectation(description: "request info")
+        let client = TranslationProviderClient(session: makeStubbedSession()) { info in
+            box.info = info
+            reported.fulfill()
+        }
+        _ = try await client.translate(
+            ["こんにちは", "さようなら", "ありがとう"],
+            language: .english,
+            provider: provider,
+            apiKey: "",
+            purpose: "body"
+        )
+        await fulfillment(of: [reported], timeout: 2)
+        let info = try XCTUnwrap(box.info)
+        XCTAssertEqual(info.kind, "body")
+        XCTAssertEqual(info.count, 3)
+        XCTAssertEqual(info.providerID, provider.id)
+        XCTAssertEqual(info.providerName, "Local")
+        XCTAssertEqual(info.providerType, .ollama)
+        XCTAssertEqual(info.language, .english)
+    }
+}
+
+private final class RequestInfoBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: TranslationRequestInfo?
+
+    var info: TranslationRequestInfo? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return storage
+        }
+        set {
+            lock.lock()
+            storage = newValue
+            lock.unlock()
+        }
+    }
 }

@@ -95,11 +95,13 @@ final class AppModel: ObservableObject {
     @Published var translationAvailable = true
     /// 원격 프로바이더가 실패해 Apple Translation으로 대신했을 때의 안내.
     @Published var translationNotice: String?
+    /// 로그인 항목 승인·실패 안내. 메인 창이 없어도 설정 화면에서 보이게 한다.
+    @Published var loginItemNotice: String?
     @Published var translationProviders: TranslationProviderSettings {
         didSet { TranslationProviderStore.save(translationProviders) }
     }
     @Published var isTranslating = false
-    /// 본문 번역을 기다리는 글. 리더가 문장을 보여 주기 전에 사용한다.
+    /// 본문 뜻·glossary를 준비 중인 글. 리더의 도움 상태에 쓴다.
     @Published private(set) var preparingArticleIDs: Set<UUID> = []
     @Published var toast: QNToast?
     @Published var recentlyNewCharacters: Set<String> = []
@@ -115,11 +117,25 @@ final class AppModel: ObservableObject {
     let focusMonitor = FocusMonitor()
     lazy var scheduler = ExposureScheduler(model: self)
 
-    private let providerClient = TranslationProviderClient { kind, count in
-        DebugLogger.info("MODEL", "번역 요청 · \(kind) \(count)개")
+    private let providerClient = TranslationProviderClient { info in
+        DebugLogger.info(
+            "MODEL",
+            "번역 요청 · \(info.kind) \(info.count)개 · \(info.providerName) · \(info.language.rawValue)"
+        )
+        Task { @MainActor in
+            TranslationUsageStore.shared.record(info)
+        }
     }
     private let client = NoteClient()
     private var saveTask: Task<Void, Never>?
+    /// 20MB 데이터 인코딩·쓰기를 메인 스레드 밖에서 하고, 진행 중이면 마지막
+    /// 스냅샷 하나로 합친다.
+    private let saveQueue = DispatchQueue(
+        label: "com.borasarang.QuickHeadline.save",
+        qos: .utility
+    )
+    private var saveInFlight = false
+    private var latestSnapshot: AppDataSet?
     private var collectTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
     private var translatingCount = 0
@@ -138,9 +154,14 @@ final class AppModel: ObservableObject {
     // MARK: - Init
 
     init() {
+        let loadStarted = Date()
         let loadedSettings = SettingsStore.load()
         let loadedProviders = TranslationProviderStore.load()
         var loadedData = JSONStore.load(from: (try? QNPaths.dataFile()) ?? URL(fileURLWithPath: "/dev/null"))
+        DebugLogger.perf(
+            "STORE",
+            "데이터 로드 · \(loadedData.articles.count)편 · \(Int(Date().timeIntervalSince(loadStarted) * 1000))ms"
+        )
 
         if loadedData.articles.isEmpty {
             loadedData.articles = SampleContent.makeArticles()
@@ -255,6 +276,12 @@ final class AppModel: ObservableObject {
         focusMonitor.startPolling()
         scheduler.start()
 
+        // 시스템 로그인 항목이 사용자에 의해 제거됐다면 설정도 실제 상태를 따른다.
+        let loginEnabled = AppLifecycle.isLaunchAtLoginEnabled
+        if settings.launchAtLogin != loginEnabled {
+            updateSettings { $0.launchAtLogin = loginEnabled }
+        }
+
         if settings.hasOnboarded {
             syncSources()
             reparseBrokenNPRArticlesIfNeeded()
@@ -269,7 +296,7 @@ final class AppModel: ObservableObject {
 
         Task { [weak self] in
             guard let self else { return }
-            await translator.seedCache(data.translations)
+            // `data.translations`가 이미 캐시다. 8천 개를 액터에 복제하지 않는다.
             let appleLanguages = settings.enabledLanguages.filter {
                 self.translationProviders.effectiveProvider(for: $0)?.type == .appleFM
             }
@@ -288,11 +315,25 @@ final class AppModel: ObservableObject {
             if translationAvailable && settings.hasOnboarded {
                 await translatePending(limit: 4)
             }
-            prefetchSpeech(for: data.sortedArticles)
+            // 첫 플로팅 카드부터 자동 읽기가 바로 나오도록 다음 카드의 제목을 먼저 합성한다.
+            // 피드 제목 5개를 곧바로 합성하면 첫 카드의 Edge 합성과 경쟁해 늦어질 수 있다.
+            if let next = nextArticleForExposure() {
+                speech.prefetch(
+                    texts: [next.title],
+                    configuration: speechConfiguration(for: next.language),
+                    limit: 1
+                )
+            }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                guard let self else { return }
+                self.prefetchSpeech(for: self.data.sortedArticles)
+            }
         }
 
         if settings.hasOnboarded {
-            saveNow()
+            // 시작 경로에서 20MB 저장을 기다리지 않는다.
+            persistInBackground()
         }
     }
 
@@ -579,19 +620,8 @@ final class AppModel: ObservableObject {
         }
         recordOpen(articleID: articleID)
         DebugLogger.info("READER", "글 열기 \(article.noteKey)")
-        // 문장 뜻과 glossary는 이 글을 열 때만 번역한다. 번역이 없으면
-        // 리더가 준비 화면을 먼저 보여 주고, 끝난 뒤 본문을 그린다.
-        if bodyTranslationPending(for: article) {
-            if preparingArticleIDs.insert(articleID).inserted {
-                DebugLogger.info("READER", "본문 번역 먼저 · \(article.noteKey)")
-                Task {
-                    await translateArticleOnDemand(articleID)
-                    preparingArticleIDs.remove(articleID)
-                }
-            }
-        } else if article.titleMeaning.isEmpty {
-            Task { await translateArticleOnDemand(articleID) }
-        }
+        // 본문은 항상 원문으로 바로 보여 준다. 문장 뜻과 glossary는
+        // 독자가 '도움 보기'를 펼칠 때만 준비한다.
         activateMainWindow()
         section = .feed
     }
@@ -607,20 +637,25 @@ final class AppModel: ObservableObject {
     }
 
     func activateMainWindow() {
-        NSApp.setActivationPolicy(.regular)
+        // Dock 아이콘 설정을 유지한 채 창만 앞으로 가져온다.
+        AppLifecycle.applyDockVisibility(show: settings.showInDock)
         NSApp.activate(ignoringOtherApps: true)
-        let candidates = NSApp.windows.filter {
-            !($0 is NSPanel) && $0.styleMask.contains(.titled) && $0.canBecomeMain
-        }
-        // The Settings scene is also a titled window; prefer the main window.
-        if let window = candidates.first(where: { $0.title == "QuickHeadline" }) ?? candidates.first {
+        // 설정 창과 구분해 메인 창만 앞으로 가져온다.
+        if let window = NSApp.windows.first(where: { $0.title == "QuickHeadline" }) {
+            if window.isMiniaturized {
+                window.deminiaturize(nil)
+            }
             window.makeKeyAndOrderFront(nil)
             return
         }
-        openWindowAction?(id: "main")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+        guard let openWindowAction else {
+            DebugLogger.warn("APP", "메인 창을 열 수 없어요 · openWindow 미준비", code: "E-MACOS-APP-0702")
+            return
+        }
+        openWindowAction(id: "main")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             NSApp.windows
-                .first(where: { !($0 is NSPanel) && $0.styleMask.contains(.titled) })?
+                .first(where: { $0.title == "QuickHeadline" })?
                 .makeKeyAndOrderFront(nil)
         }
     }
@@ -633,8 +668,37 @@ final class AppModel: ObservableObject {
         settings = copy
     }
 
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try AppLifecycle.setLaunchAtLogin(enabled)
+            updateSettings { $0.launchAtLogin = enabled }
+            if enabled, AppLifecycle.launchAtLoginNeedsApproval {
+                loginItemNotice = L("시스템 설정 → 일반 → 로그인 항목에서 QuickHeadline을 허용해 주세요.")
+                showToast(
+                    L("로그인 항목 승인이 필요해요"),
+                    detail: L("시스템 설정 → 일반 → 로그인 항목에서 QuickHeadline을 허용해 주세요.")
+                )
+            } else {
+                loginItemNotice = nil
+            }
+        } catch {
+            DebugLogger.error(
+                "APP",
+                "로그인 항목 설정 실패 · \(error.localizedDescription)",
+                code: "E-MACOS-APP-0701"
+            )
+            updateSettings { $0.launchAtLogin = AppLifecycle.isLaunchAtLoginEnabled }
+            loginItemNotice = L("시스템 설정의 로그인 항목을 확인해 주세요.")
+            showToast(
+                L("로그인 자동 시작을 바꾸지 못했어요"),
+                detail: L("시스템 설정의 로그인 항목을 확인해 주세요.")
+            )
+        }
+    }
+
     private func settingsChanged() {
         SettingsStore.save(settings)
+        AppLifecycle.applyDockVisibility(show: settings.showInDock)
         let signature = ContentLanguage.allCases
             .map { settings.categories(for: $0).joined(separator: ",") }
             .joined(separator: "|")
@@ -760,8 +824,8 @@ final class AppModel: ObservableObject {
         syncSources()
         ensureSeededCharacters()
         scheduler.resetAfterOnboarding()
-        saveNow()
-        showToast(L("소스를 준비했어요"), detail: L("새 글은 조용히, 3줄로 도착해요."))
+        persistInBackground()
+        showToast(L("소스를 준비했어요"), detail: L("새 글은 조용히, 헤드라인으로 도착해요."))
         DebugLogger.info("ONBOARD", "온보딩 완료 · \(languages.map(\.rawValue).joined(separator: ",")) · ja \(categories.joined(separator: ",")) · en \(englishCategories.joined(separator: ","))")
         Task { await refresh(force: true) }
     }
@@ -1140,7 +1204,8 @@ final class AppModel: ObservableObject {
                 [sample],
                 language: language,
                 provider: provider,
-                apiKey: apiKey(for: provider)
+                apiKey: apiKey(for: provider),
+                purpose: "test"
             )
             guard values.first?.isEmpty == false else {
                 return .failure(TranslationProviderError.emptyResponse)
@@ -1154,8 +1219,26 @@ final class AppModel: ObservableObject {
     /// Routes one batch through the provider assigned to this language.
     /// Apple Translation keeps its own cache; online providers rely on
     /// `data.translations` as cache.
-    private func translateTexts(_ texts: [String], language: ContentLanguage) async -> [String: String] {
+    private func translateTexts(
+        _ texts: [String],
+        language: ContentLanguage,
+        purpose: String = "other"
+    ) async -> [String: String] {
         guard let provider = translationProviders.effectiveProvider(for: language) else { return [:] }
+
+        // Apple·원격 모두 `data.translations`를 먼저 본다. 캐시된 문장은
+        // 엔진을 부르지 않으므로 호출 수와 메모리 사용이 함께 줄어든다.
+        var pending: [String] = []
+        var out: [String: String] = [:]
+        for text in texts {
+            if let value = TranslationCache.lookup(data.translations, text: text, language: language) {
+                out[text] = value
+            } else {
+                pending.append(text)
+            }
+        }
+        guard !pending.isEmpty else { return out }
+
         switch provider.type {
         case .appleFM:
             guard await translator.isAvailable(for: language) else {
@@ -1163,25 +1246,31 @@ final class AppModel: ObservableObject {
                 return [:]
             }
             translationAvailable = true
-            return await translator.translateBatch(texts, language: language, limit: texts.count)
+            TranslationUsageStore.shared.record(
+                kind: purpose,
+                count: pending.count,
+                provider: provider.name,
+                providerType: provider.type.rawValue,
+                language: language.rawValue
+            )
+            let batch = await translator.translateBatch(
+                pending,
+                language: language,
+                limit: pending.count
+            )
+            for (source, value) in batch {
+                out[source] = value
+            }
+            return out
         case .ollama, .openAICompatible:
             translationAvailable = true
-            let pending = texts.filter {
-                TranslationCache.lookup(data.translations, text: $0, language: language) == nil
-            }
-            var out: [String: String] = [:]
-            for key in texts {
-                if let value = TranslationCache.lookup(data.translations, text: key, language: language) {
-                    out[key] = value
-                }
-            }
-            guard !pending.isEmpty else { return out }
             do {
                 let values = try await providerClient.translate(
                     pending,
                     language: language,
                     provider: provider,
-                    apiKey: apiKey(for: provider)
+                    apiKey: apiKey(for: provider),
+                    purpose: purpose
                 )
                 for (index, key) in pending.enumerated() where index < values.count {
                     out[key] = values[index]
@@ -1198,6 +1287,13 @@ final class AppModel: ObservableObject {
                 // 한 번만 넘어간다. 사용자는 설정에서 안내를 본다.
                 if translationProviders.appleFallback(for: language) != nil,
                    await translator.isAvailable(for: language) {
+                    TranslationUsageStore.shared.record(
+                        kind: purpose,
+                        count: pending.count,
+                        provider: "Apple Translation",
+                        providerType: TranslationProviderType.appleFM.rawValue,
+                        language: language.rawValue
+                    )
                     let fallback = await translator.translateBatch(
                         pending,
                         language: language,
@@ -1282,6 +1378,13 @@ final class AppModel: ObservableObject {
             || translationProviders.effectiveProvider(for: .english)?.type == .appleFM,
            await translator.isAvailable(for: .english) {
             let terms = missing.map(\.term)
+            TranslationUsageStore.shared.record(
+                kind: "glossary",
+                count: terms.count,
+                provider: "Apple Translation",
+                providerType: TranslationProviderType.appleFM.rawValue,
+                language: ContentLanguage.english.rawValue
+            )
             let values = await translator.translateBatch(terms, language: .english, limit: terms.count)
             for term in terms {
                 if let value = values[term], !value.isEmpty {
@@ -1300,7 +1403,7 @@ final class AppModel: ObservableObject {
                 TranslationCache.lookup(data.translations, text: $0.title, language: language) == nil
             }
             guard !pending.isEmpty else { continue }
-            let result = await translateTexts(pending.map(\.title), language: language)
+            let result = await translateTexts(pending.map(\.title), language: language, purpose: "title")
             storeTranslations(result, language: language)
             for article in pending {
                 guard let value = result[article.title],
@@ -1311,7 +1414,7 @@ final class AppModel: ObservableObject {
     }
 
     /// 배경 번역은 제목만 처리한다. 피드·플로팅 카드에 바로 필요하고,
-    /// 문장 뜻과 glossary는 독자가 글을 열 때 `translateArticleOnDemand`가 맡는다.
+    /// 문장 뜻과 glossary는 독자가 '도움 보기'를 펼칠 때 `translateArticleOnDemand`가 맡는다.
     /// `full`은 설정의 "전체 다시 번역"처럼 사용자가 명시적으로 요청한 경우에만 쓴다.
     func translatePending(limit: Int = 6, full: Bool = false) async {
         guard !translationBatchRunning else { return }
@@ -1358,7 +1461,7 @@ final class AppModel: ObservableObject {
             TranslationCache.lookup(data.translations, text: $0, language: language) == nil
         }
         if !texts.isEmpty {
-            let result = await translateTexts(texts, language: language)
+            let result = await translateTexts(texts, language: language, purpose: "body")
             if !result.isEmpty {
                 storeTranslations(result, language: language)
             }
@@ -1399,6 +1502,18 @@ final class AppModel: ObservableObject {
         articleTranslationTasks[articleID] = nil
     }
 
+    /// 리더에서 도움을 펼칠 때만 호출한다. 번역이 이미 있으면 아무 일도 하지 않는다.
+    func prepareBodyTranslation(_ articleID: UUID) {
+        guard let article = article(with: articleID) else { return }
+        guard bodyTranslationPending(for: article) || article.titleMeaning.isEmpty else { return }
+        guard preparingArticleIDs.insert(articleID).inserted else { return }
+        DebugLogger.info("READER", "도움 번역 시작 · \(article.noteKey)")
+        Task {
+            await translateArticleOnDemand(articleID)
+            preparingArticleIDs.remove(articleID)
+        }
+    }
+
     private func performArticleTranslation(_ articleID: UUID) async {
         guard let article = data.articles.first(where: { $0.id == articleID }) else { return }
         guard article.titleMeaning.isEmpty || bodyTranslationPending(for: article) else { return }
@@ -1410,7 +1525,7 @@ final class AppModel: ObservableObject {
         DebugLogger.info("MODEL", "글 번역 완료 · \(article.noteKey)")
     }
 
-    /// 리더에 문장 뜻과 영어 3줄을 그리기 전에 번역이 더 필요한지.
+    /// 리더의 도움 보기에 문장 뜻과 영어 glossary를 그리려면 번역이 더 필요한지.
     /// 문장 뜻이 비었거나, 영어 문장·제목의 glossary 후보가 캐시에 없으면 true.
     func bodyTranslationPending(for article: Article) -> Bool {
         if article.sentences.contains(where: { $0.meaning.isEmpty }) { return true }
@@ -1643,11 +1758,14 @@ final class AppModel: ObservableObject {
 
     func autoReadFloatingTitle(_ article: Article) {
         guard settings.autoSpeak else { return }
-        recordCharacters(from: article.title, articleID: article.id, reason: .playback)
+        // 소리를 먼저 시작하고, 글자 기록은 다음 런루프로 미뤄 첫 재생 지연을 줄인다.
         speech.speakText(
             article.title,
             configuration: speechConfiguration(for: article.language)
         )
+        Task { @MainActor [weak self] in
+            self?.recordCharacters(from: article.title, articleID: article.id, reason: .playback)
+        }
     }
 
     /// 플로팅 카드의 "다시 읽기". 같은 제목을 두 번 세지 않도록 글자 기록은
@@ -1782,14 +1900,24 @@ final class AppModel: ObservableObject {
         if let cached = TranslationCache.lookup(data.translations, text: token.surface, language: language) {
             return cached
         }
-        let result = await translateTexts([token.surface], language: language)
+        let result = await translateTexts([token.surface], language: language, purpose: "word")
         if let translated = result[token.surface], !translated.isEmpty {
             storeTranslations([token.surface: translated], language: language)
             scheduleSave()
             return translated
         }
-        if let translated = await translator.translate(token.surface, language: language) {
-            data.translations[TranslationCache.key(token.surface, language: language)] = translated
+        if translationProviders.appleFallback(for: language) != nil,
+           await translator.isAvailable(for: language),
+           let translated = await translator.translate(token.surface, language: language) {
+            TranslationUsageStore.shared.record(
+                kind: "word",
+                count: 1,
+                provider: "Apple Translation",
+                providerType: TranslationProviderType.appleFM.rawValue,
+                language: language.rawValue
+            )
+            storeTranslations([token.surface: translated], language: language)
+            scheduleSave()
             return translated
         }
         return L("뜻 준비 중")
@@ -1822,20 +1950,68 @@ final class AppModel: ObservableObject {
     private func scheduleSave() {
         saveTask?.cancel()
         saveTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 600_000_000)
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
             guard !Task.isCancelled else { return }
-            self?.saveNow()
+            self?.persistInBackground()
         }
     }
 
-    func saveNow() {
-        guard let url = try? QNPaths.dataFile() else { return }
-        do {
-            try JSONStore.save(data, to: url)
-            SettingsStore.save(settings)
-        } catch {
-            DebugLogger.error("STORE", "데이터 저장 실패 · \(error.localizedDescription)", code: "E-MACOS-STORE-0601")
+    private func persistInBackground() {
+        latestSnapshot = data
+        guard !saveInFlight else { return }
+        drainSaveQueue()
+    }
+
+    /// 저장 큐가 비어 있을 때만 시작하고, 그 사이 들어온 변경은 마지막 하나로 합친다.
+    private func drainSaveQueue() {
+        guard let snapshot = latestSnapshot, let url = try? QNPaths.dataFile() else { return }
+        latestSnapshot = nil
+        saveInFlight = true
+        saveQueue.async { [weak self] in
+            let started = Date()
+            do {
+                try JSONStore.save(snapshot, to: url, pretty: false)
+                Self.logSave(started, url: url)
+            } catch {
+                DebugLogger.error(
+                    "STORE",
+                    "데이터 저장 실패 · \(error.localizedDescription)",
+                    code: "E-MACOS-STORE-0601"
+                )
+            }
+            Task { @MainActor in
+                self?.saveInFlight = false
+                self?.drainSaveQueue()
+            }
         }
+    }
+
+    nonisolated private static func logSave(_ started: Date, url: URL) {
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.doubleValue ?? 0
+        DebugLogger.perf("STORE", "저장 완료 · \(ms)ms · \(String(format: "%.1f", bytes / 1_048_576))MB")
+    }
+
+    /// 사용자가 명시적으로 저장하거나 앱을 종료할 때는 최신 스냅샷을 기다린다.
+    func saveNow() {
+        saveTask?.cancel()
+        latestSnapshot = nil
+        guard let url = try? QNPaths.dataFile() else { return }
+        let snapshot = data
+        saveQueue.sync {
+            let started = Date()
+            do {
+                try JSONStore.save(snapshot, to: url, pretty: false)
+                Self.logSave(started, url: url)
+            } catch {
+                DebugLogger.error(
+                    "STORE",
+                    "데이터 저장 실패 · \(error.localizedDescription)",
+                    code: "E-MACOS-STORE-0601"
+                )
+            }
+        }
+        SettingsStore.save(settings)
     }
 
     // MARK: - Helpers
