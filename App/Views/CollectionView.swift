@@ -30,18 +30,39 @@ struct CollectionView: View {
 
     @State private var tab: Tab = .kana
     @State private var showingKatakana = false
+    @State private var showingOtherGames = false
+    @State private var activeGame: CollectionGame?
+    @AppStorage("games.lastPlayed") private var lastPlayedGameRaw = ""
 
     private var overall: (percent: Double, collected: Int, known: Int) {
         model.overall()
     }
 
     var body: some View {
+        Group {
+            if let activeGame {
+                GameContainerView(game: activeGame) {
+                    withAnimation(.easeOut(duration: 0.18)) { self.activeGame = nil }
+                }
+                .transition(.opacity)
+            } else {
+                collectionBody
+            }
+        }
+        .background(QNColor.bg)
+        .animation(.easeOut(duration: 0.18), value: activeGame?.id)
+    }
+
+    private var collectionBody: some View {
         VStack(spacing: 0) {
             header
             divider
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     statsRow
+                    if model.canSeeGames {
+                        gameCard
+                    }
                     tabBar
                     switch tab {
                     case .kana: kanaSection
@@ -152,6 +173,187 @@ struct CollectionView: View {
             RoundedRectangle(cornerRadius: QN.rLG, style: .continuous)
                 .strokeBorder(QNColor.line, lineWidth: 1)
         )
+    }
+
+    // MARK: - Games
+
+    private var gameCard: some View {
+        let content = model.gameContent
+        let lastPlayed = GameMode(rawValue: lastPlayedGameRaw)
+        let recommended = content.recommendedMode(lastPlayed: lastPlayed)
+
+        return QNCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(L("한 판"))
+                        .font(QNFont.caption(10.5).weight(.semibold))
+                        .foregroundStyle(QNColor.accent)
+                        .textCase(.uppercase)
+                        .tracking(0.7)
+                    if let recommended {
+                        Text(gameMeta(recommended, content: content))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.faint)
+                    }
+                    Spacer()
+                }
+
+                if let recommended {
+                    Text(gameInvitation(recommended, content: content))
+                        .font(QNFont.title(16))
+                        .foregroundStyle(QNColor.text)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(alignment: .center, spacing: 10) {
+                        Text(gameDetail(recommended))
+                            .font(QNFont.caption(11))
+                            .foregroundStyle(QNColor.muted)
+                        Spacer()
+                        Button(L("놀기")) { start(recommended, content: content) }
+                            .buttonStyle(QNPrimaryButtonStyle())
+                    }
+                } else {
+                    Text(L("아직 놀 재료가 부족해요."))
+                        .font(QNFont.body(13))
+                        .foregroundStyle(QNColor.textSoft)
+                    Text(L("글을 읽거나 궁금한 단어를 누르면 여기에 짝이 생겨요."))
+                        .font(QNFont.caption(11))
+                        .foregroundStyle(QNColor.muted)
+                }
+
+                if content.availableModes.count > 1 {
+                    otherGames(content: content, recommended: recommended)
+                }
+            }
+        }
+    }
+
+    private func otherGames(content: GameContent, recommended: GameMode?) -> some View {
+        let others = GameMode.allCases.filter { $0 != recommended }
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeOut(duration: 0.16)) { showingOtherGames.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(L("다른 놀이"))
+                        .font(QNFont.caption(10.5).weight(.medium))
+                        .foregroundStyle(QNColor.muted)
+                    Spacer()
+                    Image(systemName: showingOtherGames ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(QNColor.faint)
+                }
+                .padding(.top, 2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if showingOtherGames {
+                VStack(spacing: 6) {
+                    ForEach(others) { mode in
+                        otherGameRow(mode, content: content)
+                    }
+                }
+                .padding(.top, 8)
+            }
+        }
+    }
+
+    private func otherGameRow(_ mode: GameMode, content: GameContent) -> some View {
+        let availability = content.availability(for: mode)
+        return HStack(spacing: 10) {
+            Image(systemName: gameSymbol(mode))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(availability.isAvailable ? QNColor.jade : QNColor.faint)
+                .frame(width: 22, height: 22)
+                .background(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(availability.isAvailable ? QNColor.jadeSoft : QNColor.surface2)
+                )
+            VStack(alignment: .leading, spacing: 1) {
+                Text(gameName(mode))
+                    .font(QNFont.body(12.5).weight(.medium))
+                    .foregroundStyle(availability.isAvailable ? QNColor.text : QNColor.muted)
+                Text(availability.isAvailable ? gameMeta(mode, content: content) : gameRequirement(mode))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+            }
+            Spacer()
+            if availability.isAvailable {
+                Button(L("놀기")) { start(mode, content: content) }
+                    .buttonStyle(QNSecondaryButtonStyle())
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.5))
+        )
+    }
+
+    private func gameName(_ mode: GameMode) -> String {
+        switch mode {
+        case .kanaMatch: return L("가나 짝")
+        case .wordMatch: return L("단어 짝")
+        case .sentenceScramble: return L("문장 조각")
+        }
+    }
+
+    private func gameSymbol(_ mode: GameMode) -> String {
+        switch mode {
+        case .kanaMatch: return "character.textbox"
+        case .wordMatch: return "bookmark"
+        case .sentenceScramble: return "text.badge.plus"
+        }
+    }
+
+    private func gameMeta(_ mode: GameMode, content: GameContent) -> String {
+        let availability = content.availability(for: mode)
+        switch mode {
+        case .kanaMatch:
+            return L("가나 짝 · %d쌍 · 1분", availability.pairCount)
+        case .wordMatch:
+            let language = availability.language ?? content.preferredLanguage
+            return L("%@ 단어 %d쌍 · 1분", language == .japanese ? L("일본어") : L("영어"), availability.pairCount)
+        case .sentenceScramble:
+            return L("문장 조각 · %d문장", availability.materialCount)
+        }
+    }
+
+    private func gameInvitation(_ mode: GameMode, content: GameContent) -> String {
+        switch mode {
+        case .kanaMatch:
+            return L("만난 글자 %d자로 짝을 맞춰 볼까요?", content.kanaPairs.count)
+        case .wordMatch:
+            let language = content.wordLanguage() ?? content.preferredLanguage
+            return L("내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?", language == .japanese ? L("일본어") : L("영어"))
+        case .sentenceScramble:
+            return L("읽던 문장을 다시 조각해 볼까요?")
+        }
+    }
+
+    private func gameDetail(_ mode: GameMode) -> String {
+        switch mode {
+        case .kanaMatch: return L("이미 만난 글자만 나와요.")
+        case .wordMatch: return L("궁금해서 누른 단어만 나와요.")
+        case .sentenceScramble: return L("읽은 글의 문장만 나와요.")
+        }
+    }
+
+    private func gameRequirement(_ mode: GameMode) -> String {
+        switch mode {
+        case .kanaMatch: return L("가나를 3자 이상 만나면 열려요.")
+        case .wordMatch: return L("궁금한 단어를 3개 이상 누르면 열려요.")
+        case .sentenceScramble: return L("글을 하나 읽으면 열려요.")
+        }
+    }
+
+    private func start(_ mode: GameMode, content: GameContent) {
+        lastPlayedGameRaw = mode.rawValue
+        withAnimation(.easeOut(duration: 0.18)) {
+            activeGame = CollectionGame(mode: mode, content: content)
+        }
     }
 
     // MARK: - Tabs

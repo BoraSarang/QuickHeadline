@@ -510,6 +510,23 @@ final class AppModel: ObservableObject {
         data.wordTaps.sorted { $0.tappedAt > $1.tappedAt }
     }
 
+    /// Material for the "한 판" games. Built only from what the reader has
+    /// already met: known kana, tapped words and sentences from opened stories.
+    var gameContent: GameContent {
+        GameContent(
+            knownCharacters: Array(data.knownCharacters.values),
+            wordTaps: data.wordTaps,
+            articles: articles,
+            openedArticleIDs: openedArticleIDs,
+            preferredLanguage: settings.selectedLanguage
+        )
+    }
+
+    /// The game card stays hidden until reading actually happened.
+    var canSeeGames: Bool {
+        !openedArticleIDs.isEmpty || data.wordTaps.count >= 3
+    }
+
     var topCategory: String {
         let counts = categoryCounts
         return counts.max { $0.value < $1.value }?.key ?? "—"

@@ -49,6 +49,22 @@
         }
       }
     },
+    "%@ 단어 %d쌍 · 1분": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ words · %d pairs · 1 min"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 단어 %d쌍 · 1분"
+          }
+        }
+      }
+    },
     "%@, %@, %@": {
       "localizations": {
         "en": {
@@ -257,6 +273,22 @@
         }
       }
     },
+    "%d개 조각": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d pieces"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 조각"
+          }
+        }
+      }
+    },
     "%d건 · %d개": {
       "localizations": {
         "en": {
@@ -397,6 +429,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d시간 전"
+          }
+        }
+      }
+    },
+    "%d쌍 남음": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d pairs left"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d쌍 남음"
+          }
+        }
+      }
+    },
+    "%d쌍을 다 맞췄어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %d pairs matched"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d쌍을 다 맞췄어요"
           }
         }
       }
@@ -961,6 +1025,38 @@
         }
       }
     },
+    "Edge 음성이 늦어 Apple 음성으로 읽어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge voice is slow, reading with Apple voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge 음성이 늦어 Apple 음성으로 읽어요"
+          }
+        }
+      }
+    },
+    "Edge 음성이 늦어 Apple 음성으로 전환": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge voice is slow, switching to Apple voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge 음성이 늦어 Apple 음성으로 전환"
+          }
+        }
+      }
+    },
     "Edge가 있으면 Edge, 없으면 Apple": {
       "localizations": {
         "en": {
@@ -1377,6 +1473,38 @@
         }
       }
     },
+    "「%@」에서 만났어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met in “%@”"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」에서 만났어요"
+          }
+        }
+      }
+    },
+    "「%@」에서 읽은 문장이에요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sentence from “%@”."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」에서 읽은 문장이에요."
+          }
+        }
+      }
+    },
     "가나": {
       "localizations": {
         "en": {
@@ -1405,6 +1533,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "가나 + 한자"
+          }
+        }
+      }
+    },
+    "가나 짝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kana pairs"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가나 짝"
+          }
+        }
+      }
+    },
+    "가나 짝 · %d쌍 · 1분": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kana pairs · %d pairs · 1 min"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가나 짝 · %d쌍 · 1분"
+          }
+        }
+      }
+    },
+    "가나를 3자 이상 만나면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens after you meet 3 kana."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가나를 3자 이상 만나면 열려요."
           }
         }
       }
@@ -1585,6 +1761,54 @@
         }
       }
     },
+    "궁금한 단어를 3개 이상 누르면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens after you tap 3 words."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "궁금한 단어를 3개 이상 누르면 열려요."
+          }
+        }
+      }
+    },
+    "궁금해서 누른 단어만 나와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only words you tapped appear."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "궁금해서 누른 단어만 나와요."
+          }
+        }
+      }
+    },
+    "그만두기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그만두기"
+          }
+        }
+      }
+    },
     "글 열기": {
       "localizations": {
         "en": {
@@ -1617,6 +1841,22 @@
         }
       }
     },
+    "글을 읽거나 궁금한 단어를 누르면 여기에 짝이 생겨요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a story or tap a word and pairs will appear here."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글을 읽거나 궁금한 단어를 누르면 여기에 짝이 생겨요."
+          }
+        }
+      }
+    },
     "글을 재생하거나 단어를 누르면 한자가 자동으로 담겨요.": {
       "localizations": {
         "en": {
@@ -1633,6 +1873,22 @@
         }
       }
     },
+    "글을 하나 읽고 오면 문장 조각을 만들 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read one story to build sentence pieces."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글을 하나 읽고 오면 문장 조각을 만들 수 있어요."
+          }
+        }
+      }
+    },
     "글을 하나 읽으면 여기에 커버리지가 쌓여요.": {
       "localizations": {
         "en": {
@@ -1645,6 +1901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "글을 하나 읽으면 여기에 커버리지가 쌓여요."
+          }
+        }
+      }
+    },
+    "글을 하나 읽으면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens after you read one story."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글을 하나 읽으면 열려요."
           }
         }
       }
@@ -1677,6 +1949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "글자는 재생하거나 단어를 누를 때만 자동으로 담겨요."
+          }
+        }
+      }
+    },
+    "글자와 읽기를 맞춰 보세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match each character with its reading."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글자와 읽기를 맞춰 보세요."
           }
         }
       }
@@ -1873,6 +2161,54 @@
         }
       }
     },
+    "내 문장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sentence"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 문장"
+          }
+        }
+      }
+    },
+    "내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match pairs from the %@ words you tapped?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?"
+          }
+        }
+      }
+    },
+    "내가 눌렀던 단어로 놀아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play with words you tapped."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내가 눌렀던 단어로 놀아요."
+          }
+        }
+      }
+    },
     "노출": {
       "localizations": {
         "en": {
@@ -1921,6 +2257,22 @@
         }
       }
     },
+    "놀기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "놀기"
+          }
+        }
+      }
+    },
     "누적": {
       "localizations": {
         "en": {
@@ -1933,6 +2285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "누적"
+          }
+        }
+      }
+    },
+    "다른 놀이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other games"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 놀이"
           }
         }
       }
@@ -1965,6 +2333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "다시 보기"
+          }
+        }
+      }
+    },
+    "다시 섞기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shuffle"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 섞기"
           }
         }
       }
@@ -2081,6 +2465,22 @@
         }
       }
     },
+    "다음 문장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next sentence"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 문장"
+          }
+        }
+      }
+    },
     "다음 소식": {
       "localizations": {
         "en": {
@@ -2193,6 +2593,22 @@
         }
       }
     },
+    "단어 짝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word pairs"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단어 짝"
+          }
+        }
+      }
+    },
     "단어를 누르면 그 단어만 · 도움 보기로 문장 전체": {
       "localizations": {
         "en": {
@@ -2205,6 +2621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "단어를 누르면 그 단어만 · 도움 보기로 문장 전체"
+          }
+        }
+      }
+    },
+    "단어와 뜻을 맞춰 보세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match each word with its meaning."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단어와 뜻을 맞춰 보세요."
           }
         }
       }
@@ -2301,6 +2733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "데이터"
+          }
+        }
+      }
+    },
+    "도감으로": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to collection"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도감으로"
           }
         }
       }
@@ -2721,6 +3169,38 @@
         }
       }
     },
+    "만난 글자 %d자로 짝을 맞춰 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match pairs from the %d characters you've met?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 글자 %d자로 짝을 맞춰 볼까요?"
+          }
+        }
+      }
+    },
+    "만난 글자로 짝을 맞춰요. 점수는 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match pairs from characters you've met. No score."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 글자로 짝을 맞춰요. 점수는 없어요."
+          }
+        }
+      }
+    },
     "만난 한자": {
       "localizations": {
         "en": {
@@ -2765,6 +3245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "만화·창작"
+          }
+        }
+      }
+    },
+    "맞춤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "맞춤"
           }
         }
       }
@@ -2909,6 +3405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "모든 기능"
+          }
+        }
+      }
+    },
+    "모든 조각을 올렸어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every piece is placed."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 조각을 올렸어요."
           }
         }
       }
@@ -3073,6 +3585,38 @@
         }
       }
     },
+    "문장 조각": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sentence pieces"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문장 조각"
+          }
+        }
+      }
+    },
+    "문장 조각 · %d문장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sentence pieces · %d sentences"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문장 조각 · %d문장"
+          }
+        }
+      }
+    },
     "문장당 최대 3개 단어의 뜻을 함께 보여줘요": {
       "localizations": {
         "en": {
@@ -3101,6 +3645,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "미리보기"
+          }
+        }
+      }
+    },
+    "발음": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "발음"
           }
         }
       }
@@ -3905,6 +4465,22 @@
         }
       }
     },
+    "선택함": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택함"
+          }
+        }
+      }
+    },
     "설정": {
       "localizations": {
         "en": {
@@ -4369,6 +4945,22 @@
         }
       }
     },
+    "아래 조각을 탭해 문장을 만들어 보세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap pieces below to build the sentence."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아래 조각을 탭해 문장을 만들어 보세요."
+          }
+        }
+      }
+    },
     "아직": {
       "localizations": {
         "en": {
@@ -4413,6 +5005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "아직 기록이 없어요."
+          }
+        }
+      }
+    },
+    "아직 놀 재료가 부족해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough play material yet."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 놀 재료가 부족해요."
           }
         }
       }
@@ -5185,6 +5793,54 @@
         }
       }
     },
+    "오디오를 끝까지 읽지 못했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the audio to the end"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오를 끝까지 읽지 못했어요"
+          }
+        }
+      }
+    },
+    "오디오를 시작하지 못해 Apple 음성으로 읽어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't start the audio, reading with Apple voice"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오를 시작하지 못해 Apple 음성으로 읽어요"
+          }
+        }
+      }
+    },
+    "오디오를 시작하지 못했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't start the audio"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오를 시작하지 못했어요"
+          }
+        }
+      }
+    },
     "오디오를 읽지 못했습니다": {
       "localizations": {
         "en": {
@@ -5197,6 +5853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "오디오를 읽지 못했습니다"
+          }
+        }
+      }
+    },
+    "오디오를 재생하지 못했어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't play the audio."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오를 재생하지 못했어요."
           }
         }
       }
@@ -5373,6 +6045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "우측 하단"
+          }
+        }
+      }
+    },
+    "원래 문장이에요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's the original sentence"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원래 문장이에요"
           }
         }
       }
@@ -5601,6 +6289,22 @@
         }
       }
     },
+    "이 문장의 도움말은 아직 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No help for this sentence yet."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문장의 도움말은 아직 없어요."
+          }
+        }
+      }
+    },
     "이 시간에는 플로팅을 띄우지 않아요": {
       "localizations": {
         "en": {
@@ -5729,6 +6433,22 @@
         }
       }
     },
+    "이미 만난 글자만 나와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only characters you've met appear."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 만난 글자만 나와요."
+          }
+        }
+      }
+    },
     "이미 추가한 소스예요.": {
       "localizations": {
         "en": {
@@ -5741,6 +6461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "이미 추가한 소스예요."
+          }
+        }
+      }
+    },
+    "이번 판에 만난 것들": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met this round"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 판에 만난 것들"
           }
         }
       }
@@ -5953,6 +6689,38 @@
         }
       }
     },
+    "읽던 문장을 다시 조각해 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuild a sentence you read?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 문장을 다시 조각해 볼까요?"
+          }
+        }
+      }
+    },
+    "읽던 문장을 원래 순서로 놓아 보세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put a sentence you read back in order."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 문장을 원래 순서로 놓아 보세요."
+          }
+        }
+      }
+    },
     "읽어주기": {
       "localizations": {
         "en": {
@@ -5965,6 +6733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "읽어주기"
+          }
+        }
+      }
+    },
+    "읽은 글의 문장만 나와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only sentences from stories you read appear."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽은 글의 문장만 나와요."
           }
         }
       }
@@ -6401,6 +7185,38 @@
         }
       }
     },
+    "점수도 타이머도 없어요. 다 맞히면 끝나요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No score, no timer. Finish when every pair is matched."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "점수도 타이머도 없어요. 다 맞히면 끝나요."
+          }
+        }
+      }
+    },
+    "점수도 타이머도 없어요. 한 문장씩 천천히.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No score, no timer. One sentence at a time."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "점수도 타이머도 없어요. 한 문장씩 천천히."
+          }
+        }
+      }
+    },
     "점수도, 스트릭도, 알림도 없어요. 읽은 글자는 재생하거나 단어를 누를 때만 조용히 담겨요.": {
       "localizations": {
         "en": {
@@ -6477,6 +7293,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "제목과 본문을 저장해 오프라인에서도 읽어요"
+          }
+        }
+      }
+    },
+    "조각": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pieces"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조각"
+          }
+        }
+      }
+    },
+    "조금 다르게 놓였어요. 다시 섞어 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A little out of order. Shuffle again?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조금 다르게 놓였어요. 다시 섞어 볼까요?"
           }
         }
       }
@@ -6945,6 +7793,22 @@
         }
       }
     },
+    "첫 조각 · %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First piece · %@…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 조각 · %@…"
+          }
+        }
+      }
+    },
     "최근 7일": {
       "localizations": {
         "en": {
@@ -7249,6 +8113,22 @@
         }
       }
     },
+    "탭하면 조각이 아래로 돌아가요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to return the piece."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭하면 조각이 아래로 돌아가요."
+          }
+        }
+      }
+    },
     "포커스를 빼앗지 않는 패널로 띄워요": {
       "localizations": {
         "en": {
@@ -7425,6 +8305,22 @@
         }
       }
     },
+    "한 번 더": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번 더"
+          }
+        }
+      }
+    },
     "한 번에 하나의 큐로, 1.5초 간격": {
       "localizations": {
         "en": {
@@ -7437,6 +8333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "한 번에 하나의 큐로, 1.5초 간격"
+          }
+        }
+      }
+    },
+    "한 판": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One round"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 판"
           }
         }
       }

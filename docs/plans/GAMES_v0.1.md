@@ -1,6 +1,6 @@
 # GAMES_v0.1 — 글자 도감 게임 기획
 
-> 버전: v0.1 (2026-11-21) · 상태: **기획 · 구현 전**
+> 버전: v0.1 (2026-11-21) · 상태: **MVP P0~P3 구현 · 화면 확인 대기**
 > 전제: QuickHeadline은 공부 앱이 아니다. 게임은 **이미 본 것만** 재료로 쓰는 이스터 에그다.
 > 관련: `docs/PRODUCT.md` §10, `docs/DESIGN.md` §3.3, `docs/TODO.md` T-013
 
@@ -169,6 +169,15 @@
 
 - 각 단계마다 `swift test`와 Debug 빌드. 게임 로직은 `QuickHeadlineCore`에 두어 UI 없이 테스트한다.
 - 문자열은 `Scripts/make-strings.py`에 en 번역을 추가한 뒤 생성한다.
+
+### 8.1 구현 노트 (2026-11-21)
+
+- **P0**: `QuickHeadlineCore/Sources/QuickHeadlineCore/GameContent.swift`가 `knownCharacters`·`wordTaps`·`articles`·`openedArticleIDs`를 받아 가나/단어/문장 후보와 `GameAvailability`를 만든다. `MatchGame.swift`의 `MatchSession`(짝 보드·선택·오답)과 `ScrambleGame.swift`의 `ScrambleSession`(조각 이동·확인·재섞기)은 UI 없이 테스트한다.
+- **P1~P3**: `App/Views/Games/`의 `GameContainerView`, `MatchBoardView`(가나·단어 공용), `SentenceScrambleView`. 진입 카드는 `CollectionView` 통계 카드 아래에 붙고, 글을 1편 읽거나 단어를 3개 누르기 전에는 보이지 않는다.
+- **보드 크기**: 가나 6쌍, 단어 5쌍. 가타카나는 10자 이상 만났을 때만 섞는다. 문장은 3~8토큰, 연 글의 문장만, 중복 제거, 최대 40개.
+- **추천**: 재료 수량이 가장 많은 모드. 그 모드가 직전에 한 모드면 다음 모드. `games.lastPlayed`만 `UserDefaults`에 남기고 `data.json`은 건드리지 않는다.
+- **검증**: `swift test` 107개 통과, Debug 빌드 성공, 문자열 534키 en/ko 누락 0.
+- **남은 결정**: 영어 모드에서는 사이드바의 글자 도감 탭이 숨겨져 단어 짝에 닿을 수 없다. 피드에 `한 판` 진입을 둘지, 영어에서도 도감 탭을 보일지 다음 단계에서 정한다. 한자는 읽기 데이터가 없어 계속 MVP 제외.
 
 ## 9. 열린 질문
 
