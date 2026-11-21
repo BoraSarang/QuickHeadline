@@ -172,7 +172,7 @@ struct HiddenFindView: View {
                         .buttonStyle(QNGamePrimaryButtonStyle())
                     Button(L("한 번 더")) { replay() }
                         .buttonStyle(QNGameSecondaryButtonStyle())
-                    Button(L("도감으로")) { onClose() }
+                    Button(L("한 판으로")) { onClose() }
                         .buttonStyle(QNGameSecondaryButtonStyle())
                     Spacer()
                 }

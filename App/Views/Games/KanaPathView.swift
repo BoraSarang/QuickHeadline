@@ -192,7 +192,7 @@ struct KanaPathView: View {
                 HStack(spacing: 8) {
                     Button(L("새 길")) { newPath() }
                         .buttonStyle(QNGamePrimaryButtonStyle())
-                    Button(L("도감으로")) { onClose() }
+                    Button(L("한 판으로")) { onClose() }
                         .buttonStyle(QNGameSecondaryButtonStyle())
                     Spacer()
                 }

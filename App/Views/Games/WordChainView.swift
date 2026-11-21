@@ -202,7 +202,7 @@ struct WordChainView: View {
                 HStack(spacing: 8) {
                     Button(L("한 번 더")) { replay() }
                         .buttonStyle(QNGamePrimaryButtonStyle())
-                    Button(L("도감으로")) { onClose() }
+                    Button(L("한 판으로")) { onClose() }
                         .buttonStyle(QNGameSecondaryButtonStyle())
                     Spacer()
                 }

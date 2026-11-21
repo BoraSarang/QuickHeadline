@@ -168,10 +168,10 @@ struct GameWindowView: View {
             Text(L("아직 고른 놀이가 없어요"))
                 .font(.system(size: 25, weight: .bold, design: .serif))
                 .foregroundStyle(QNGameColor.paper)
-            Text(L("글자 도감에서 한 판을 골라 주세요."))
+            Text(L("한 판에서 놀이를 골라 주세요."))
                 .font(QNFont.caption(12))
                 .foregroundStyle(QNGameColor.mist)
-            Button(L("도감으로")) { close() }
+            Button(L("한 판으로")) { close() }
                 .buttonStyle(QNGamePrimaryButtonStyle())
                 .padding(.top, 4)
         }

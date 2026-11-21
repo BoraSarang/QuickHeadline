@@ -2129,18 +2129,18 @@
         }
       }
     },
-    "글을 읽거나 궁금한 단어를 누르면 여기에 짝이 생겨요.": {
+    "글을 읽거나 궁금한 단어를 누르면 여기에 놀이가 생겨요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read a story or tap a word and pairs will appear here."
+            "value": "Read a story or tap a word and games will appear here."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "글을 읽거나 궁금한 단어를 누르면 여기에 짝이 생겨요."
+            "value": "글을 읽거나 궁금한 단어를 누르면 여기에 놀이가 생겨요."
           }
         }
       }
@@ -2269,22 +2269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "글자 도감"
-          }
-        }
-      }
-    },
-    "글자 도감에서 한 판을 골라 주세요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a round in the character book."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "글자 도감에서 한 판을 골라 주세요."
           }
         }
       }
@@ -2733,6 +2717,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "놀기"
+          }
+        }
+      }
+    },
+    "누른 단어 %d개 · 읽은 글 %d편": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d words tapped · %d stories read"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누른 단어 %d개 · 읽은 글 %d편"
           }
         }
       }
@@ -3341,22 +3341,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "데이터"
-          }
-        }
-      }
-    },
-    "도감으로": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to collection"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도감으로"
           }
         }
       }
@@ -6641,6 +6625,22 @@
         }
       }
     },
+    "오늘의 한 판": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's round"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘의 한 판"
+          }
+        }
+      }
+    },
     "오디오를 끝까지 읽지 못했어요": {
       "localizations": {
         "en": {
@@ -7313,6 +7313,22 @@
         }
       }
     },
+    "이미 만난 것만 재료로 써요. 점수와 타이머는 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only what you've already met is used. No scores or timers."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 만난 것만 재료로 써요. 점수와 타이머는 없어요."
+          }
+        }
+      }
+    },
     "이미 만난 글자만 나와요.": {
       "localizations": {
         "en": {
@@ -7741,6 +7757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "읽어주기"
+          }
+        }
+      }
+    },
+    "읽은 것과 누른 것만으로 조용히 놀아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play quietly with only what you've read and tapped."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽은 것과 누른 것만으로 조용히 놀아요."
           }
         }
       }
@@ -9437,6 +9469,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "한 판"
+          }
+        }
+      }
+    },
+    "한 판에서 놀이를 골라 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a game from One round."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 판에서 놀이를 골라 주세요."
+          }
+        }
+      }
+    },
+    "한 판으로": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to games"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 판으로"
           }
         }
       }

@@ -289,6 +289,41 @@ final class GameContentTests: XCTestCase {
         XCTAssertTrue(empty.availableModes.isEmpty)
     }
 
+    func testEnglishReaderGetsOnlyLanguageNeutralGames() {
+        let opened = article(
+            language: .english,
+            sentences: [
+                sentence(text: "I read a book today.", tokens: ["I", "read", "a", "book", "today"])
+            ]
+        )
+        let taps = ["quiet", "ocean", "morning"].enumerated().map { offset, word in
+            WordTap(
+                word: word,
+                reading: word,
+                meaning: "뜻\(offset)",
+                articleID: opened.id,
+                tappedAt: Date(timeIntervalSince1970: TimeInterval(offset)),
+                language: .english
+            )
+        }
+        let content = GameContent(
+            knownCharacters: [],
+            wordTaps: taps,
+            articles: [opened],
+            openedArticleIDs: [opened.id],
+            preferredLanguage: .english
+        )
+
+        XCTAssertFalse(content.availability(for: .kanaMatch).isAvailable)
+        XCTAssertFalse(content.availability(for: .kanaPath).isAvailable)
+        XCTAssertFalse(content.availability(for: .kanaListen).isAvailable)
+        XCTAssertTrue(content.availability(for: .wordMatch).isAvailable)
+        XCTAssertTrue(content.availability(for: .sentenceScramble).isAvailable)
+        XCTAssertTrue(content.availability(for: .sentenceWorkshop).isAvailable)
+        XCTAssertFalse(content.availableModes.contains(.kanaMatch))
+        XCTAssertFalse(content.availableModes.contains(.kanaListen))
+    }
+
     func testTwoKanaAreNotEnough() {
         let content = GameContent(
             knownCharacters: known(["あ", "い"]),

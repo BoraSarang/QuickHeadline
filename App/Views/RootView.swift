@@ -103,6 +103,8 @@ struct MainShellView: View {
         switch model.section {
         case .feed, .allArticles:
             FeedView()
+        case .games:
+            GamesView()
         case .collection:
             CollectionView()
         }
@@ -139,6 +141,15 @@ struct SidebarView: View {
                     count: model.articles.count,
                     emphasize: false
                 )
+                if model.canSeeGames {
+                    navRow(
+                        .games,
+                        title: L("한 판"),
+                        symbol: "puzzlepiece",
+                        count: 0,
+                        emphasize: false
+                    )
+                }
                 if model.settings.selectedLanguage.usesCharacterCoverage {
                     navRow(
                         .collection,

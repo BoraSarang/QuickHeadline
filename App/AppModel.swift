@@ -6,6 +6,7 @@ import QuickHeadlineCore
 enum SidebarSection: String, CaseIterable, Identifiable {
     case feed
     case allArticles
+    case games
     case collection
 
     var id: String { rawValue }
@@ -14,6 +15,7 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         switch self {
         case .feed: return L("새 소식")
         case .allArticles: return L("전체 글")
+        case .games: return L("한 판")
         case .collection: return L("글자 도감")
         }
     }
@@ -22,6 +24,7 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         switch self {
         case .feed: return "sparkles"
         case .allArticles: return "text.book.closed"
+        case .games: return "puzzlepiece"
         case .collection: return "character.book.closed"
         }
     }
