@@ -55,7 +55,7 @@ struct MatchBoardView: View {
             if let hintCard, let hint = hintCard.hint, !hint.isEmpty {
                 Text(L("「%@」에서 만났어요", hint))
                     .font(QNFont.caption(10.5))
-                    .foregroundStyle(QNGameColor.inkFaint)
+                    .foregroundStyle(QNGameColor.inkMuted)
                     .transition(.opacity)
             }
         }

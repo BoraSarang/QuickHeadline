@@ -14,8 +14,8 @@ enum QNGameColor {
     static let paperLine = Color(hex: 0xD9C9A9)
     static let ink = Color(hex: 0x232A3D)
     static let inkSoft = Color(hex: 0x4A5168)
-    static let inkMuted = Color(hex: 0x7A8094)
-    static let inkFaint = Color(hex: 0x9B9CAA)
+    static let inkMuted = Color(hex: 0x606779)
+    static let inkFaint = Color(hex: 0x7C8295)
     static let vermilion = Color(hex: 0xD4483C)
     static let gold = Color(hex: 0xD9A84E)
     static let jade = Color(hex: 0x2E8C77)
@@ -219,7 +219,7 @@ struct GameBoardPanel<Content: View>: View {
             .padding(28)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background {
-                ZStack {
+                ZStack(alignment: .bottomTrailing) {
                     WashiPaper()
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -227,11 +227,9 @@ struct GameBoardPanel<Content: View>: View {
                     RoundedRectangle(cornerRadius: 17, style: .continuous)
                         .strokeBorder(QNGameColor.gold.opacity(0.32), lineWidth: 0.8)
                         .padding(7)
+                    HankoStamp(text: "遊", size: 150, color: QNGameColor.ink.opacity(0.045))
+                        .padding(22)
                 }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                HankoStamp(text: "遊", size: 150, color: QNGameColor.ink.opacity(0.045))
-                    .padding(22)
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .shadow(color: .black.opacity(0.45), radius: 28, y: 16)

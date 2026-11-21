@@ -46,7 +46,7 @@ struct SentenceScrambleView: View {
             if let first = session.tokens.first {
                 Text(L("첫 조각 · %@…", String(first.prefix(1))))
                     .font(QNFont.caption(10))
-                    .foregroundStyle(QNGameColor.inkFaint)
+                    .foregroundStyle(QNGameColor.inkMuted)
             }
 
             controls(session)
@@ -71,13 +71,13 @@ struct SentenceScrambleView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("내 문장"))
                 .font(QNFont.caption(10.5).weight(.medium))
-                .foregroundStyle(QNGameColor.inkFaint)
+                .foregroundStyle(QNGameColor.inkMuted)
 
             FlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                 if session.placed.isEmpty {
                     Text(L("아래 조각을 탭해 문장을 만들어 보세요."))
                         .font(QNFont.caption(12))
-                        .foregroundStyle(QNGameColor.inkFaint)
+                        .foregroundStyle(QNGameColor.inkMuted)
                         .padding(.vertical, 14)
                 }
                 ForEach(session.placed) { tile in
@@ -113,7 +113,7 @@ struct SentenceScrambleView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("조각"))
                 .font(QNFont.caption(10.5).weight(.medium))
-                .foregroundStyle(QNGameColor.inkFaint)
+                .foregroundStyle(QNGameColor.inkMuted)
 
             FlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                 ForEach(session.pool) { tile in
@@ -128,7 +128,7 @@ struct SentenceScrambleView: View {
                 if session.pool.isEmpty {
                     Text(L("모든 조각을 올렸어요."))
                         .font(QNFont.caption(11))
-                        .foregroundStyle(QNGameColor.inkFaint)
+                        .foregroundStyle(QNGameColor.inkMuted)
                         .padding(.vertical, 8)
                 }
             }
@@ -227,7 +227,7 @@ struct SentenceScrambleView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(L("발음"))
                             .font(QNFont.caption(10).weight(.medium))
-                            .foregroundStyle(QNGameColor.inkFaint)
+                            .foregroundStyle(QNGameColor.inkMuted)
                             .frame(width: 34, alignment: .leading)
                         Text(puzzle.reading)
                             .font(QNFont.pron(12))
@@ -238,7 +238,7 @@ struct SentenceScrambleView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(L("뜻"))
                             .font(QNFont.caption(10).weight(.medium))
-                            .foregroundStyle(QNGameColor.inkFaint)
+                            .foregroundStyle(QNGameColor.inkMuted)
                             .frame(width: 34, alignment: .leading)
                         Text(puzzle.meaning)
                             .font(QNFont.meaning(12.5))
@@ -252,7 +252,7 @@ struct SentenceScrambleView: View {
                 }
                 Text(L("「%@」에서 읽은 문장이에요.", puzzle.articleTitle))
                     .font(QNFont.caption(10))
-                    .foregroundStyle(QNGameColor.inkFaint)
+                    .foregroundStyle(QNGameColor.inkMuted)
             }
         }
     }
