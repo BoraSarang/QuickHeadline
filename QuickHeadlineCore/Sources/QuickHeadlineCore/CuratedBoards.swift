@@ -45,6 +45,8 @@ public enum CuratedKind: String, Codable, Sendable {
     case kanaPath
     case wordMatch
     case scramble
+    /// Six word pairs turned face down. Used by the weekly collection.
+    case memory
 
     public var mode: GameMode {
         switch self {
@@ -53,6 +55,7 @@ public enum CuratedKind: String, Codable, Sendable {
         case .kanaPath: return .kanaPath
         case .wordMatch: return .wordMatch
         case .scramble: return .sentenceScramble
+        case .memory: return .memory
         }
     }
 }
@@ -132,6 +135,12 @@ public struct CuratedBoard: Identifiable, Hashable, Sendable {
                 tappedAt: Date(timeIntervalSince1970: 0)
             )
         }
+    }
+
+    /// Six theme words as memory pairs. The weekly memory board passes its own
+    /// words here, so the board does not need a second content type.
+    public var memoryPairs: [MemoryPair] {
+        words.map { MemoryPair(term: $0.word, answer: $0.meaning, hint: $0.reading) }
     }
 
     public var sentencePuzzles: [SentencePuzzle] {

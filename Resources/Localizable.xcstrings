@@ -609,6 +609,22 @@
         }
       }
     },
+    "%d월 %d일 주": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week of %d/%d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d월 %d일 주"
+          }
+        }
+      }
+    },
     "%d일": {
       "localizations": {
         "en": {
@@ -669,6 +685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d자 이음"
+          }
+        }
+      }
+    },
+    "%d장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d saved"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d장"
           }
         }
       }
@@ -1777,6 +1809,38 @@
         }
       }
     },
+    "栞 한 장을 받았어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You kept a bookmark"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "栞 한 장을 받았어요"
+          }
+        }
+      }
+    },
+    "栞帖": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmarks"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "栞帖"
+          }
+        }
+      }
+    },
     "短編集 · %d / %d": {
       "localizations": {
         "en": {
@@ -1857,6 +1921,38 @@
         }
       }
     },
+    "가나 빙고": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kana bingo"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가나 빙고"
+          }
+        }
+      }
+    },
+    "가나 빙고 · %d칸": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kana bingo · %d cells"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가나 빙고 · %d칸"
+          }
+        }
+      }
+    },
     "가나 짝": {
       "localizations": {
         "en": {
@@ -1885,6 +1981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "가나 짝 · %d쌍"
+          }
+        }
+      }
+    },
+    "가나를 25자 이상 만나면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meet 25 kana or more to open this."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가나를 25자 이상 만나면 열려요."
           }
         }
       }
@@ -2289,6 +2401,22 @@
         }
       }
     },
+    "글을 조금 더 읽으면 여기에 짝이 생겨요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a little more and pairs will appear here."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글을 조금 더 읽으면 여기에 짝이 생겨요."
+          }
+        }
+      }
+    },
     "글을 하나 읽고 오면 문장 조각을 만들 수 있어요.": {
       "localizations": {
         "en": {
@@ -2509,6 +2637,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "기본은 원문만"
+          }
+        }
+      }
+    },
+    "기억 뒤집기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory flip"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기억 뒤집기"
+          }
+        }
+      }
+    },
+    "기억 뒤집기 · %d쌍": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory flip · %d pairs"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기억 뒤집기 · %d쌍"
+          }
+        }
+      }
+    },
+    "기억으로 다시 만난 것들": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met again by memory"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기억으로 다시 만난 것들"
           }
         }
       }
@@ -3505,6 +3681,54 @@
         }
       }
     },
+    "뒤집을 짝이 부족해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are not enough pairs to flip yet."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뒤집을 짝이 부족해요."
+          }
+        }
+      }
+    },
+    "뒤집힌 카드": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face-down card"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뒤집힌 카드"
+          }
+        }
+      }
+    },
+    "듣고 찾기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen and find"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "듣고 찾기"
+          }
+        }
+      }
+    },
     "듣기": {
       "localizations": {
         "en": {
@@ -3517,6 +3741,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "듣기"
+          }
+        }
+      }
+    },
+    "들은 글자를 모두 찾았어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You found every called kana."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들은 글자를 모두 찾았어요."
+          }
+        }
+      }
+    },
+    "들은 글자를 찾아 한 줄을 채워요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the called kana and fill a line."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들은 글자를 찾아 한 줄을 채워요."
+          }
+        }
+      }
+    },
+    "들은 글자를 한 줄로 채우면 한 판이 끝나요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the called kana and fill one line."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들은 글자를 한 줄로 채우면 한 판이 끝나요."
+          }
+        }
+      }
+    },
+    "들을 글자가 부족해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are not enough kana to listen for yet."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들을 글자가 부족해요."
           }
         }
       }
@@ -3841,6 +4129,22 @@
         }
       }
     },
+    "만난 글자나 단어가 3쌍 이상이면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meet three pairs of kana or words to open this."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 글자나 단어가 3쌍 이상이면 열려요."
+          }
+        }
+      }
+    },
     "만난 글자로 짝을 맞춰요. 점수는 없어요.": {
       "localizations": {
         "en": {
@@ -3885,6 +4189,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "만난 단어로 사슬을 이어 볼까요?"
+          }
+        }
+      }
+    },
+    "만난 짝 여섯을 뒤집어 기억해 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip six pairs you have met and remember them?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 짝 여섯을 뒤집어 기억해 볼까요?"
+          }
+        }
+      }
+    },
+    "만난 짝을 뒤집어 기억해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip the pairs you have met and remember them."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 짝을 뒤집어 기억해요."
           }
         }
       }
@@ -5453,6 +5789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정…"
+          }
+        }
+      }
+    },
+    "세 판을 끝내면 栞 한 장이 남아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish all three boards to keep a bookmark."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세 판을 끝내면 栞 한 장이 남아요."
           }
         }
       }
@@ -7713,6 +8065,38 @@
         }
       }
     },
+    "이번 주 도전": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주 도전"
+          }
+        }
+      }
+    },
+    "이번 주 도전 · %@ · %d / %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week · %@ · %d / %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주 도전 · %@ · %d / %d"
+          }
+        }
+      }
+    },
     "이번 판에 만난 것들": {
       "localizations": {
         "en": {
@@ -8157,6 +8541,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "읽던 문장을 원래 순서로 놓아 보세요."
+          }
+        }
+      }
+    },
+    "읽어 주는 글자를 5×5 칸에서 찾아볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen for a kana and find it on the 5×5 card?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽어 주는 글자를 5×5 칸에서 찾아볼까요?"
+          }
+        }
+      }
+    },
+    "읽어 주는 글자를 5×5 칸에서 찾아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen for a kana and find it on the 5×5 card."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽어 주는 글자를 5×5 칸에서 찾아요."
           }
         }
       }
@@ -9377,6 +9793,38 @@
         }
       }
     },
+    "짝을 뒤집어 맞추면 사라져요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched pairs turn over and stay open."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "짝을 뒤집어 맞추면 사라져요."
+          }
+        }
+      }
+    },
+    "짝을 찾아 두 장씩 뒤집어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn two cards at a time to find a pair."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "짝을 찾아 두 장씩 뒤집어요."
+          }
+        }
+      }
+    },
     "짧은 문장을 보내 뜻이 돌아오는지 확인해요. 결과는 저장하지 않아요.": {
       "localizations": {
         "en": {
@@ -10045,6 +10493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "한 번에 하나의 큐로, 1.5초 간격"
+          }
+        }
+      }
+    },
+    "한 줄을 채웠어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One line complete"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 줄을 채웠어요"
           }
         }
       }

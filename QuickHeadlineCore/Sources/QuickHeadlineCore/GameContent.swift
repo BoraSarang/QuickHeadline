@@ -13,6 +13,8 @@ public enum GameMode: String, CaseIterable, Codable, Sendable, Identifiable {
     case kanaListen
     case sentenceRecall
     case spotDiff
+    case memory
+    case kanaBingo
 
     public var id: String { rawValue }
 }
@@ -335,6 +337,29 @@ public struct GameContent: Sendable {
         }
     }
 
+    /// One kana per distinct sound, used by the 5×5 listening bingo.
+    public var kanaBingoKana: [String] {
+        kanaListenPairs.map(\.character)
+    }
+
+    /// Memory pairs. Japanese leads with kana ↔ reading because the reader has
+    /// already met those characters; English leads with word ↔ meaning. A
+    /// curated board can supply its own theme words instead.
+    public var memoryPairs: [MemoryPair] {
+        if preferredLanguage.usesCharacterCoverage {
+            let kana = kanaListenPairs
+            if kana.count >= MemoryGenerator.minimumPairs {
+                return kana.map { MemoryPair(term: $0.character, answer: $0.reading) }
+            }
+        }
+        let language = wordLanguage() ?? preferredLanguage
+        var seen = Set<String>()
+        return wordPairs(for: language).compactMap { pair in
+            guard !pair.meaning.isEmpty, seen.insert(pair.word).inserted else { return nil }
+            return MemoryPair(term: pair.word, answer: pair.meaning, hint: pair.reading)
+        }
+    }
+
     // MARK: Availability
 
     public func availability(for mode: GameMode) -> GameAvailability {
@@ -431,6 +456,24 @@ public struct GameContent: Sendable {
                 isAvailable: count >= 1,
                 language: .japanese
             )
+        case .memory:
+            let count = memoryPairs.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: min(MemoryGenerator.pairLimit, count),
+                isAvailable: count >= MemoryGenerator.minimumPairs,
+                language: preferredLanguage
+            )
+        case .kanaBingo:
+            let count = kanaBingoKana.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: KanaBingoGenerator.minimumKana,
+                isAvailable: count >= KanaBingoGenerator.minimumKana,
+                language: .japanese
+            )
         }
     }
 
@@ -455,7 +498,7 @@ public struct GameContent: Sendable {
     }
 
     private static let recommendationOrder: [GameMode] = [
-        .sentenceRecall, .spotDiff,
+        .sentenceRecall, .spotDiff, .memory, .kanaBingo,
         .kanaListen, .kanaPath, .hiddenFind, .sentenceWorkshop, .wordChain,
         .kanaMatch, .wordMatch, .sentenceScramble
     ]

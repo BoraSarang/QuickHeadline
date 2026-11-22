@@ -551,18 +551,31 @@ final class AppModel: ObservableObject {
         DailyChallenge.today(available: gameContent.availableModes)
     }
 
+    /// This week's three-board collection. The theme rotates by ISO week.
+    var weeklyChallenge: WeeklyChallenge {
+        WeeklyCatalog.challenge(for: Date())
+    }
+
     /// Called by a game screen when a round is finished. Gives a star and, if
-    /// this was the day's mode, stamps today. A curated board also gets marked
-    /// as cleared. A curated board never stamps the day: the daily card is its
-    /// own round even when the two share a mode.
-    func recordGameFinish(_ mode: GameMode, curated: CuratedBoard? = nil) {
-        let daily = curated == nil ? dailyChallenge : nil
-        GameProgressStore.shared.record(
+    /// this was the day's mode, stamps today. A curated or weekly board is
+    /// marked cleared instead of stamping the day. Finishing all three weekly
+    /// steps leaves one bookmark.
+    func recordGameFinish(
+        _ mode: GameMode,
+        clearedID: String? = nil,
+        weekly: WeeklyChallenge? = nil
+    ) {
+        let daily = clearedID == nil ? dailyChallenge : nil
+        let store = GameProgressStore.shared
+        store.record(
             mode: mode,
             dailyMode: daily?.mode,
             dateKey: DailyChallenge.dateKey(for: Date()),
-            clearedBoardID: curated?.id
+            clearedBoardID: clearedID
         )
+        if let weekly, weekly.isComplete(cleared: store.clearedBoards) {
+            store.addBookmark(weekly.bookmarkID)
+        }
     }
 
     /// The game card stays hidden until reading actually happened.

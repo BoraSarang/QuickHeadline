@@ -81,6 +81,17 @@ final class GameProgressStore: ObservableObject {
         progress.cleared.contains(boardID)
     }
 
+    /// A weekly collection leaves one bookmark. Adding it twice is a no-op.
+    func addBookmark(_ id: String) {
+        guard !progress.bookmarks.contains(id) else { return }
+        progress.bookmarks.append(id)
+        save()
+    }
+
+    var bookmarkedIDs: Set<String> { Set(progress.bookmarks) }
+
+    var bookmarks: [String] { progress.bookmarks }
+
     private func save() {
         guard let data = try? JSONEncoder().encode(progress) else { return }
         defaults.set(data, forKey: storageKey)

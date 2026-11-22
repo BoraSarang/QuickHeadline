@@ -7,9 +7,19 @@ struct CollectionGame: Identifiable {
     let id = UUID()
     let mode: GameMode
     let content: GameContent
-    /// When set, the round is one hand-made 短編集 board and the mode strip is
-    /// hidden: the board decides its own material.
+    /// When set, the round is one hand-made board and the mode strip is hidden:
+    /// the board decides its own material.
     var curated: CuratedBoard? = nil
+    /// When set, the board is one step of this week's three-board collection.
+    var weekly: WeeklyChallenge? = nil
+    var stepIndex: Int? = nil
+
+    /// What this round marks as finished. Weekly steps use a week-specific id,
+    /// so the same theme can be played again in a later week.
+    var clearedID: String? {
+        if let weekly, let stepIndex { return weekly.stepID(stepIndex) }
+        return curated?.id
+    }
 }
 
 /// One round on the washi board. The window frame, title and seal live in
@@ -107,6 +117,12 @@ struct GameContainerView: View {
                 onClose: onClose,
                 onFinish: onFinish
             )
+        case .memory:
+            MemoryView(
+                pairs: board.memoryPairs,
+                onClose: onClose,
+                onFinish: onFinish
+            )
         }
     }
 
@@ -175,6 +191,19 @@ struct GameContainerView: View {
         case .spotDiff:
             SpotDiffView(
                 puzzles: game.content.spotPuzzles,
+                onClose: onClose,
+                onFinish: onFinish
+            )
+        case .memory:
+            MemoryView(
+                pairs: game.content.memoryPairs,
+                onClose: onClose,
+                onFinish: onFinish
+            )
+        case .kanaBingo:
+            KanaBingoView(
+                kana: game.content.kanaBingoKana,
+                speak: speak,
                 onClose: onClose,
                 onFinish: onFinish
             )

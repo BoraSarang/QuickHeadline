@@ -41,7 +41,7 @@ struct GameWindowView: View {
         .background(QNGameColor.night)
         .preferredColorScheme(.dark)
         .onDisappear {
-            if model.activeGame?.mode == .kanaListen {
+            if let mode = model.activeGame?.mode, usesSpeech(mode) {
                 model.speech.stop()
             }
         }
@@ -92,7 +92,7 @@ struct GameWindowView: View {
         HStack(alignment: .center, spacing: 16) {
             HankoStamp(text: "遊", size: 48)
             VStack(alignment: .leading, spacing: 4) {
-                Text(game.curated.map { L("短編集 · %d장", $0.chapter) } ?? L("한 판"))
+                Text(eyebrow(for: game))
                     .font(QNFont.caption(9).weight(.semibold))
                     .tracking(3)
                     .foregroundStyle(QNGameColor.gold)
@@ -186,7 +186,7 @@ struct GameWindowView: View {
 
     private func switchMode(_ mode: GameMode, in game: CollectionGame) {
         guard mode != game.mode else { return }
-        if game.mode == .kanaListen {
+        if usesSpeech(game.mode) {
             model.speech.stop()
         }
         lastPlayedGameRaw = mode.rawValue
@@ -203,11 +203,29 @@ struct GameWindowView: View {
     }
 
     private func finish(_ game: CollectionGame) {
-        model.recordGameFinish(game.mode, curated: game.curated)
+        model.recordGameFinish(
+            game.mode,
+            clearedID: game.clearedID,
+            weekly: game.weekly
+        )
+    }
+
+    private func eyebrow(for game: CollectionGame) -> String {
+        if let weekly = game.weekly, let index = game.stepIndex {
+            return L("이번 주 도전 · %@ · %d / %d", weekly.theme.title, index + 1, weekly.stepCount)
+        }
+        if let board = game.curated {
+            return L("短編集 · %d장", board.chapter)
+        }
+        return L("한 판")
+    }
+
+    private func usesSpeech(_ mode: GameMode) -> Bool {
+        mode == .kanaListen || mode == .kanaBingo
     }
 
     private func close() {
-        if model.activeGame?.mode == .kanaListen {
+        if let mode = model.activeGame?.mode, usesSpeech(mode) {
             model.speech.stop()
         }
         dismissWindow(id: "game")
@@ -230,6 +248,8 @@ extension GameMode {
         case .kanaListen: return L("소리 글자")
         case .sentenceRecall: return L("어디서 봤더라")
         case .spotDiff: return L("틀린 글자")
+        case .memory: return L("기억 뒤집기")
+        case .kanaBingo: return L("가나 빙고")
         }
     }
 
@@ -245,6 +265,8 @@ extension GameMode {
         case .kanaListen: return L("읽어 주는 글자를 듣고 골라 보세요.")
         case .sentenceRecall: return L("읽었던 문장이 어느 글에서 나왔는지 떠올려요.")
         case .spotDiff: return L("읽던 문장에서 바뀐 글자 하나를 찾아요.")
+        case .memory: return L("만난 짝을 뒤집어 기억해요.")
+        case .kanaBingo: return L("읽어 주는 글자를 5×5 칸에서 찾아요.")
         }
     }
 
@@ -260,6 +282,8 @@ extension GameMode {
         case .kanaListen: return "speaker.wave.2"
         case .sentenceRecall: return "text.book.closed"
         case .spotDiff: return "character.cursor.ibeam"
+        case .memory: return "rectangle.on.rectangle"
+        case .kanaBingo: return "square.grid.5x5"
         }
     }
 }

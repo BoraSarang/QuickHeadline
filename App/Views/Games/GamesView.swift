@@ -18,6 +18,7 @@ struct GamesView: View {
             lastPlayed: GameMode(rawValue: lastPlayedGameRaw)
         )
         let challenge = model.dailyChallenge
+        let weekly = model.weeklyChallenge
 
         return VStack(spacing: 0) {
             header(content: content)
@@ -28,6 +29,8 @@ struct GamesView: View {
                         if let challenge {
                             dailyCard(challenge, content: content)
                         }
+                        weeklyCard(weekly, content: content)
+                        bookmarkSection
                         curatedSection(content: content)
                         recommendedCard(recommended, content: content)
                         if content.availableModes.count > 1 {
@@ -238,6 +241,196 @@ struct GamesView: View {
                 }
             }
         }
+    }
+
+    // MARK: - This week
+
+    private func weeklyCard(_ challenge: WeeklyChallenge, content: GameContent) -> some View {
+        let cleared = progress.clearedBoards
+        let done = challenge.completedCount(cleared: cleared)
+        let complete = challenge.isComplete(cleared: cleared)
+
+        return QNCard(padding: 18) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(L("이번 주 도전"))
+                        .font(QNFont.caption(10.5).weight(.semibold))
+                        .foregroundStyle(QNColor.accent)
+                        .textCase(.uppercase)
+                        .tracking(0.7)
+                    Text(challenge.theme.title)
+                        .font(QNFont.caption(10.5).weight(.medium))
+                        .foregroundStyle(QNColor.muted)
+                    Spacer()
+                    Text(L("%d / %d", done, challenge.stepCount))
+                        .font(QNFont.caption(10).weight(.medium).monospacedDigit())
+                        .foregroundStyle(complete ? QNColor.jade : QNColor.faint)
+                }
+
+                Text(challenge.theme.subtitle)
+                    .font(QNFont.title(17))
+                    .foregroundStyle(QNColor.text)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                    spacing: 8
+                ) {
+                    ForEach(challenge.steps.indices, id: \.self) { index in
+                        weeklyStepChip(
+                            challenge,
+                            index: index,
+                            cleared: cleared,
+                            content: content
+                        )
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    if complete {
+                        Label(L("栞 한 장을 받았어요"), systemImage: "bookmark.fill")
+                            .font(QNFont.caption(10.5).weight(.medium))
+                            .foregroundStyle(QNColor.jade)
+                            .labelStyle(.titleAndIcon)
+                    } else {
+                        Text(L("세 판을 끝내면 栞 한 장이 남아요."))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.faint)
+                    }
+                    Spacer()
+                    if let next = challenge.nextStepIndex(cleared: cleared) {
+                        Button(L("이어서")) {
+                            startWeekly(challenge, step: next, content: content)
+                        }
+                        .buttonStyle(QNSecondaryButtonStyle())
+                    } else if complete {
+                        Button(L("한 번 더")) {
+                            startWeekly(challenge, step: 0, content: content)
+                        }
+                        .buttonStyle(QNSecondaryButtonStyle())
+                    }
+                }
+            }
+        }
+    }
+
+    private func weeklyStepChip(
+        _ challenge: WeeklyChallenge,
+        index: Int,
+        cleared: Set<String>,
+        content: GameContent
+    ) -> some View {
+        let board = challenge.steps[index]
+        let done = cleared.contains(challenge.stepID(index))
+
+        return Button {
+            startWeekly(challenge, step: index, content: content)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Text("\(index + 1)")
+                        .font(QNFont.caption(9).weight(.bold).monospacedDigit())
+                        .foregroundStyle(QNColor.faint)
+                    Spacer()
+                    Image(systemName: done ? "checkmark.seal.fill" : "play.circle")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(done ? QNColor.jade : QNColor.accent)
+                }
+                Text(board.title)
+                    .font(QNFont.caption(11.5).weight(.medium))
+                    .foregroundStyle(QNColor.text)
+                    .lineLimit(1)
+                Text(board.subtitle)
+                    .font(QNFont.caption(9.5))
+                    .foregroundStyle(QNColor.faint)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(QNColor.surface.opacity(0.9))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(
+                        done ? QNColor.jade.opacity(0.35) : QNColor.line,
+                        lineWidth: 0.8
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .help(board.subtitle)
+        .accessibilityLabel(Text(L("%@ · %@", board.title, board.subtitle)))
+    }
+
+    // MARK: - Bookmark album
+
+    private var bookmarkSection: some View {
+        let bookmarks = progress.bookmarks
+            .compactMap { WeeklyCatalog.bookmark(for: $0) }
+            .sorted { $0.weekKey > $1.weekKey }
+
+        return Group {
+            if !bookmarks.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(L("栞帖"))
+                            .font(QNFont.caption(10.5).weight(.semibold))
+                            .foregroundStyle(QNColor.jade)
+                            .textCase(.uppercase)
+                            .tracking(0.7)
+                        Text(L("%d장", bookmarks.count))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.faint)
+                        Spacer()
+                    }
+
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(bookmarks) { bookmark in
+                                bookmarkCard(bookmark)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+        }
+    }
+
+    private func bookmarkCard(_ bookmark: CollectedBookmark) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: "bookmark.fill")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(QNColor.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(bookmark.theme.title)
+                    .font(QNFont.body(12.5).weight(.medium))
+                    .foregroundStyle(QNColor.text)
+                Text(weekLabel(bookmark.weekStart))
+                    .font(QNFont.caption(9.5))
+                    .foregroundStyle(QNColor.faint)
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.6))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .strokeBorder(QNColor.line, lineWidth: 0.8)
+        )
+        .accessibilityLabel(Text(L("%@ · %@", bookmark.theme.title, weekLabel(bookmark.weekStart))))
+    }
+
+    private func weekLabel(_ date: Date?) -> String {
+        guard let date else { return "" }
+        let components = Calendar.current.dateComponents([.month, .day], from: date)
+        return L("%d월 %d일 주", components.month ?? 1, components.day ?? 1)
     }
 
     // MARK: - Curated collection
@@ -532,6 +725,10 @@ struct GamesView: View {
             return L("어디서 봤더라 · %d문장", availability.materialCount)
         case .spotDiff:
             return L("틀린 글자 · %d문장", availability.materialCount)
+        case .memory:
+            return L("기억 뒤집기 · %d쌍", availability.pairCount)
+        case .kanaBingo:
+            return L("가나 빙고 · %d칸", availability.materialCount)
         }
     }
 
@@ -558,6 +755,10 @@ struct GamesView: View {
             return L("이 문장, 어느 글에서 읽었더라?")
         case .spotDiff:
             return L("읽던 문장에서 바뀐 글자 하나를 찾아볼까요?")
+        case .memory:
+            return L("만난 짝 여섯을 뒤집어 기억해 볼까요?")
+        case .kanaBingo:
+            return L("읽어 주는 글자를 5×5 칸에서 찾아볼까요?")
         }
     }
 
@@ -573,6 +774,8 @@ struct GamesView: View {
         case .kanaListen: return L("만난 가나를 소리로 들려줘요.")
         case .sentenceRecall: return L("읽은 글의 문장과 제목만 나와요.")
         case .spotDiff: return L("비슷하게 생긴 글자로 하나만 바꿔요.")
+        case .memory: return L("짝을 뒤집어 맞추면 사라져요.")
+        case .kanaBingo: return L("들은 글자를 찾아 한 줄을 채워요.")
         }
     }
 
@@ -588,6 +791,8 @@ struct GamesView: View {
         case .kanaListen: return L("가나를 6자 이상 만나면 열려요.")
         case .sentenceRecall: return L("글을 세 편 이상 읽으면 열려요.")
         case .spotDiff: return L("글을 하나 읽으면 열려요.")
+        case .memory: return L("만난 글자나 단어가 3쌍 이상이면 열려요.")
+        case .kanaBingo: return L("가나를 25자 이상 만나면 열려요.")
         }
     }
 
@@ -600,6 +805,19 @@ struct GamesView: View {
     private func startCurated(_ board: CuratedBoard, content: GameContent) {
         lastPlayedGameRaw = board.mode.rawValue
         model.activeGame = CollectionGame(mode: board.mode, content: content, curated: board)
+        openWindow(id: "game")
+    }
+
+    private func startWeekly(_ challenge: WeeklyChallenge, step index: Int, content: GameContent) {
+        let board = challenge.steps[index]
+        lastPlayedGameRaw = board.mode.rawValue
+        model.activeGame = CollectionGame(
+            mode: board.mode,
+            content: content,
+            curated: board,
+            weekly: challenge,
+            stepIndex: index
+        )
         openWindow(id: "game")
     }
 }
