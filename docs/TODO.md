@@ -3,6 +3,7 @@
 > 작업을 시작하면 T-번호 옆에 bd ID를 적는다.
 
 ## 진행 중
+- [ ] T-016 macos 플로팅 카드 크래시 수정 — 카드 NSPanel(482×281)이 `updateAnimatedWindowSize`와 프레임 애니메이션 사이에서 AppKit 제약 업데이트 루프(22회 한도 초과)에 걸려 SIGTRAP으로 종료되던 문제. `host.sizingOptions = []`로 SwiftUI의 창 크기 관리를 끄고, NSHostingView를 일반 NSView 컨테이너에 담고, `contentMinSize`/`contentMaxSize`를 고정. `swift test` 129개 0실패, Debug/Release 빌드 성공. 남은 일: 실사용에서 카드 자동 닫힘 시 크래시 없음 확인 · bd: qn-bj5
 - [ ] T-013 macos 글자 도감 게임 — 사용자가 본 가나·단어·문장만 재료로 쓰는 이스터 에그 게임. 기존 3모드 + 새 5모드(글자 길·숨은 글자·문장 공작소·단어 사슬·소리 글자) 구현·테스트(129개)·Debug/Release 빌드 완료. 읽은 뒤 사이드바에 나타나는 `한 판` 로비(추천 1개 + 다른 놀이 + 재료 요약) → 별도 게임창(`Window` id `game`), 밤색 배경·和紙 보드·紙牌 카드·判子, 헤더 아래 가로 스크롤 모드 스트립. 영어 진입은 `한 판` 섹션으로 해결. 남은 일: 실제 창에서 8모드·영어 로비 확인(특히 소리 글자 TTS·오답 흐림) · bd: qn-c84
 - [ ] T-011 macos 제품 콘셉트 정렬 — `docs/PRODUCT.md` v0.2. 언어별 표시 형식(일본어 원문+후리가나, 영어 원문만), 리더 `도움 보기`, 3줄 도움 모드 유지 구현·테스트(92개)·Debug 빌드 완료. 남은 일: 새 빌드에서 표시 설정·도움 보기 실제 확인 · bd: qn-bju
 - [ ] T-010 macos 일반 설정 앱 동작·AI 호출 계측·설정 정렬·저장 성능 — Dock/로그인/시작 창 설정, `translation-usage.json` 계측과 AI 호출 카드, 260pt 공통 정렬, compact+백그라운드 저장, 플로팅 자동 읽기 Edge 무응답 폴백(8초 watchdog·15초 타임아웃). 코드·테스트(92개)·Release 빌드·설치 완료. 남은 일: 새 빌드에서 설정 3종·정렬·AI 카드 실제 확인 · bd: qn-pra, qn-eac, qn-bzo, qn-4eo, qn-qpz

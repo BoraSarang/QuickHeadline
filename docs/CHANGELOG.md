@@ -3,6 +3,8 @@
 > 각 항목: platform 태그 + error_code(해당 시) + perf/cache 영향 1줄.
 
 ## [Unreleased]
+### Fixed
+- macos 플로팅 카드 크래시 — 카드 NSPanel이 프레임 애니메이션 중 SwiftUI `updateAnimatedWindowSize`와 재진입해 AppKit 제약 업데이트 패스가 한도를 넘고 `NSGenericException`/SIGTRAP으로 종료됐다(11-21 15:30, 11-22 20:07 2건). `NSHostingView.sizingOptions = []`로 SwiftUI의 창 크기 관리(contentMin/Max·preferredSize)를 끄고, 호스팅 뷰를 일반 `NSView` 컨테이너에 담고, 창 크기를 `contentMinSize`/`contentMaxSize`로 고정. perf 영향 없음(패널 생성 1회) · bd: qn-bj5
 ### Added
 - macos 한 판 섹션 — 읽은 뒤 사이드바에 `한 판` 항목이 나타나고, 오늘의 추천 1개와 `다른 놀이` 목록, 재료 요약(만난 글자·누른 단어·읽은 글)을 보여 주는 로비를 둔다. 일본어는 가나 놀이, 영어는 단어·문장 놀이로 재료에 맞게 열린다. 도감 안 게임 카드는 로비로 옮기고 완료 카드의 `도감으로`를 `한 판으로`로 바꿨다
 - macos 소리 글자 — 앱이 만난 가나를 두 번 읽어 주면 3×2 선택지에서 글자를 고른다. 동음(お/を, じ/ぢ)은 선택지에서 제외하고, 오답 타일은 흐려져 다시 고를 수 없다. Apple 일본어 음성(사용자가 고른 목소리) 사용, `다시 듣기` 지원, 정답 뒤에만 읽기 공개. 점수·타이머 없음

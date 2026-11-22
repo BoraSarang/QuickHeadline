@@ -47,15 +47,27 @@ final class FloatingPanelController {
         )
         .frame(width: cardWidth)
 
+        let panelWidth = cardWidth + shadowPadding * 2
         let host = NSHostingView(rootView: card.padding(shadowPadding))
+        // [HARD] SwiftUI가 창 크기(contentMin/Max·preferredSize)를 직접 관리하면
+        // 패널 프레임 애니메이션과 updateAnimatedWindowSize가 서로 재진입해
+        // AppKit 제약 업데이트 패스가 한도를 넘고 앱이 죽는다(qn-bj5).
+        // 카드 크기는 아래에서 우리가 정하고, SwiftUI에는 창 크기를 맡기지 않는다.
+        host.sizingOptions = []
         host.translatesAutoresizingMaskIntoConstraints = true
-        host.frame = NSRect(x: 0, y: 0, width: cardWidth + shadowPadding * 2, height: 340)
+        host.frame = NSRect(x: 0, y: 0, width: panelWidth, height: 340)
 
         let ideal = host.fittingSize
         let contentHeight = ideal.height >= 220 ? ideal.height : 300
-        let panelWidth = cardWidth + shadowPadding * 2
         let panelHeight = min(420, max(260, contentHeight))
         host.frame = NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight)
+
+        // NSHostingView를 창의 contentView로 바로 쓰지 않고 컨테이너에 담는다.
+        // contentView 교체·오토리사이즈가 창 제약 갱신과 얽히지 않게 하는 안전장치.
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight))
+        container.autoresizesSubviews = true
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
 
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight),
@@ -76,7 +88,10 @@ final class FloatingPanelController {
         panel.acceptsMouseMovedEvents = true
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
-        panel.contentView = host
+        panel.contentView = container
+        // 창 크기를 고정해 SwiftUI/AppKit이 서로 크기를 바꾸려는 여지를 없앤다(qn-bj5).
+        panel.contentMinSize = NSSize(width: panelWidth, height: panelHeight)
+        panel.contentMaxSize = NSSize(width: panelWidth, height: panelHeight)
 
         let finalFrame = targetFrame(
             width: panelWidth,
@@ -109,7 +124,7 @@ final class FloatingPanelController {
                 panel.animator().setFrame(finalFrame, display: true)
             }
         }
-        DebugLogger.info("EXPOSURE", "플로팅 패널 표시 · \(article.noteKey)")
+        DebugLogger.info("EXPOSURE", "플로팅 패널 표시 · \(article.noteKey) · \(Int(panelWidth))x\(Int(panelHeight))")
     }
 
     func dismiss(clicked: Bool) {
