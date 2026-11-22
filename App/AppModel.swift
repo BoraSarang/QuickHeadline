@@ -552,13 +552,16 @@ final class AppModel: ObservableObject {
     }
 
     /// Called by a game screen when a round is finished. Gives a star and, if
-    /// this was the day's mode, stamps today.
-    func recordGameFinish(_ mode: GameMode) {
-        let daily = dailyChallenge
+    /// this was the day's mode, stamps today. A curated board also gets marked
+    /// as cleared. A curated board never stamps the day: the daily card is its
+    /// own round even when the two share a mode.
+    func recordGameFinish(_ mode: GameMode, curated: CuratedBoard? = nil) {
+        let daily = curated == nil ? dailyChallenge : nil
         GameProgressStore.shared.record(
             mode: mode,
             dailyMode: daily?.mode,
-            dateKey: DailyChallenge.dateKey(for: Date())
+            dateKey: DailyChallenge.dateKey(for: Date()),
+            clearedBoardID: curated?.id
         )
     }
 

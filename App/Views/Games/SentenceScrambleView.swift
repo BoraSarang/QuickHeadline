@@ -4,21 +4,28 @@ import QuickHeadlineCore
 struct SentenceScrambleView: View {
     let puzzles: [SentencePuzzle]
     let variants: Bool
+    /// Curated boards finish after this many sentences. Free play passes `nil`
+    /// and every solved sentence is a finished round.
+    let goal: Int?
     let onClose: () -> Void
     let onFinish: () -> Void
 
     @State private var index: Int
     @State private var session: ScrambleSession?
     @State private var showHelp = false
+    @State private var solvedIDs: Set<UUID> = []
+    @State private var solvedCount = 0
 
     init(
         puzzles: [SentencePuzzle],
         variants: Bool = false,
+        goal: Int? = nil,
         onClose: @escaping () -> Void,
         onFinish: @escaping () -> Void = {}
     ) {
         self.puzzles = puzzles
         self.variants = variants
+        self.goal = goal
         self.onClose = onClose
         self.onFinish = onFinish
         let start = puzzles.isEmpty ? 0 : Int.random(in: 0..<puzzles.count)
@@ -47,6 +54,14 @@ struct SentenceScrambleView: View {
                     .font(QNFont.caption(12))
                     .foregroundStyle(QNGameColor.inkMuted)
                 Spacer()
+                if let goal {
+                    Text(L("%d / %d", min(solvedCount + 1, goal), goal))
+                        .font(QNFont.caption(10).weight(.medium))
+                        .foregroundStyle(QNGameColor.inkSoft)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(QNGameColor.paperShade))
+                }
                 Text(L("%d개 조각", session.tokens.count))
                     .font(QNFont.caption(10).weight(.medium))
                     .foregroundStyle(QNGameColor.inkSoft)
@@ -68,7 +83,6 @@ struct SentenceScrambleView: View {
 
             if session.checked, session.isCorrect {
                 completionCard(session)
-                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else if session.checked {
                 Text(variants
@@ -239,8 +253,10 @@ struct SentenceScrambleView: View {
                         .foregroundStyle(QNGameColor.inkSoft)
                 }
                 HStack(spacing: 8) {
-                    Button(L("다음 문장")) { nextPuzzle() }
-                        .buttonStyle(QNGamePrimaryButtonStyle())
+                    if !reachedGoal {
+                        Button(L("다음 문장")) { nextPuzzle() }
+                            .buttonStyle(QNGamePrimaryButtonStyle())
+                    }
                     Button(L("한 번 더")) { reshuffle() }
                         .buttonStyle(QNGameSecondaryButtonStyle())
                     Button(L("한 판으로")) { onClose() }
@@ -322,9 +338,21 @@ struct SentenceScrambleView: View {
         session?.returnTile(tile.id)
     }
 
+    private var reachedGoal: Bool {
+        guard let goal else { return false }
+        return solvedCount >= goal
+    }
+
     private func check() {
-        withAnimation(.easeOut(duration: 0.16)) {
-            _ = session?.check()
+        let solved = session?.check() ?? false
+        guard solved else { return }
+        if let id = session?.puzzle.sentenceID, solvedIDs.insert(id).inserted {
+            withAnimation(.easeOut(duration: 0.16)) {
+                solvedCount = solvedIDs.count
+            }
+        }
+        if goal == nil || solvedCount >= (goal ?? 0) {
+            onFinish()
         }
     }
 

@@ -1,6 +1,6 @@
 # GAMES_v0.2 — 오늘의 도전·정해진 판·수집
 
-> 버전: v0.2 (2026-11-22) · 상태: **1단계 구현 완료(검증 대기)**, 2~3단계 예정
+> 버전: v0.2 (2026-11-22) · 상태: **1·2단계 구현 완료(검증 대기)**, 3단계 예정
 > 앞 문서: `docs/plans/GAMES_v0.1.md` · 관련: `docs/TODO.md` T-017, bd `qn-rog`
 > 요청(사용자): "게임이 질린다. 정해진 판·컬렉션, 별 수집, 오늘의 도전·이번 주 도전, 오늘 뭐 찾기 같은 요소를 늘려 달라."
 
@@ -66,6 +66,15 @@ v0.1은 "점수·스트릭·알림·일일 목표 없음"이었다. v0.2는 **�
 - 별 사용처: 챕터 해금(별 5/10/15/20) · 栞 교환.
 - 저장: `games.progress.v1`에 `cleared: [boardID]`, `stars`.
 
+### 4.1 구현된 규칙 (2026-11-22)
+
+- 카탈로그는 코어 `CuratedBoards.swift`의 `CuratedCatalog`가 정본. 판은 기존 5가지 놀이(가나 짝·가나 듣기·가나 길·단어 짝·문장 공작소)로만 만든다 — 새 놀이를 또 늘리지 않는다.
+- 챕터 해금은 **별 누적**만 본다. 판 해금은 `챕터 열림 && 바로 앞 판 cleared`. 챕터 1의 첫 판은 별 0개에서도 열린다.
+- 판 하나는 "한 판"이다. 가나 듣기는 3글자, 문장 공작소는 문장 4개를 끝내야 완료. 완료하면 별 1개 + `cleared`에 판 id. 이미 깬 판을 다시 해도 별은 준다(재화).
+- 短編集 판은 오늘의 도장을 찍지 않는다. 오늘의 도전은 자기 카드로만 완료된다(같은 모드여도 분리).
+- `まぜこぜ` 챕터의 첫 판은 히라가나↔가타카나 짝(`scriptMatch`). 뜻이 같은 카드가 두 장 보이는 모호함을 피하려고 스크립트끼리 짝지었다.
+- 5챕터 30판: あいうえお(짝/듣기/길 ×2), かたかな(같은 구성), ことば(5단어 ×6), ぶん(4문장 ×6), まぜこぜ(스크립트 짝·단어 재방문·문장 재방문·섞인 듣기·섞인 길·마지막 5쌍).
+
 ## 5. 3단계 — 이번 주 도전 + 栞帖
 
 - 주제 하나(예: 「旅」)로 3판 묶음, 월~일. 완료하면 栞 1장(주차·테마).
@@ -80,20 +89,23 @@ v0.1은 "점수·스트릭·알림·일일 목표 없음"이었다. v0.2는 **�
 | `games.progress.v1` | UserDefaults | `stars`, `dailyStamps[dateKey] = mode`, `cleared[]`, `bookmarks[]` |
 | `data.json` | 기존 | 변경 없음 |
 
-- 코어는 UI 없이 테스트한다: `GameContent`(glossary 단어), `RecallGenerator`, `SpotGenerator`, `DailyChallenge`.
-- 세션 뷰는 완료 시 `GameProgressStore.shared.record(mode:)`를 한 번 호출한다. 오늘의 모드와 같으면 도장, 항상 별 +1.
+- 코어는 UI 없이 테스트한다: `GameContent`(glossary 단어), `RecallGenerator`, `SpotGenerator`, `DailyChallenge`, `CuratedCatalog`(판 구성·해금 순서).
+- 세션 뷰는 완료 시 `GameWindowView`가 `AppModel.recordGameFinish(mode, curated:)`를 한 번 호출한다. 오늘의 모드와 같으면 도장, 항상 별 +1, 정해진 판이면 `cleared` 추가.
+- 완료 판정은 판 단위다: 가나 듣기 `rounds`, 문장 공작소 `goal`. 같은 문제를 다시 풀어도 진행·별이 중복 계산되지 않도록 푼 대상 id를 세션 안에서 기억한다.
 
 ## 7. 화면
 
-- 로비(`GamesView`): 헤더 요약 오른쪽에 `별 N`, 그 아래 `오늘의 도전` 카드 → `이번 달 도장` 작은 격자 → 기존 추천/다른 놀이.
-- 게임창: 모드 스트립에 새 두 모드가 자동으로 붙는다. 헤더·보드 스타일은 v0.1 그대로.
+- 로비(`GamesView`): 헤더 요약 오른쪽에 `별 N`, 그 아래 `오늘의 도전` 카드 → `이번 달 도장` 작은 격자 → **정해진 판(短編集) 챕터 목록** → 기존 추천/다른 놀이.
+- 정해진 판: 챕터 행(진행 `n / 6`, 잠김이면 `별 N개를 모으면 열려요`)을 펼치면 3열 판 칩. 칩은 제목·한 줄 설명·잠금/완료 표시. 다음 판이 있는 챕터는 로비 진입 시 자동으로 펼친다.
+- 게임창: 모드 스트립에 새 두 모드가 자동으로 붙는다. 정해진 판은 모드 스트립을 숨기고 헤더를 `短編集 · N장` + 판 제목으로 바꾼다.
 - 새 뷰: `SentenceRecallView`(문장 카드 + 제목 4택), `SpotDiffView`(글자 칸 격자).
 
 ## 8. 검증
 
 - `swift test`: glossary 단어 우선순위·중복 제거, recall 선택지(정답 포함·중복 없음·최소 3편), spot 변형(1글자만 변경·인덱스 유효), daily 모드 순환(같은 날 같은 모드·다른 날 다른 모드) 테스트.
+- `CuratedCatalog`: 챕터 5×6=30, id 중복 없음, 챕터 안 index 연속, 별 문턱 0/5/10/15/20, 판 순차 해금, 다음 판 선택, 가나/단어/문장 재료가 실제 놀이로 성립(듣기·길 최소 글자, 단어 5쌍, 문장 토큰 결합), 히라가나↔가타카나 짝.
 - Debug/Release 빌드, 문자열 en/ko 누락 0.
-- 실사용 확인: 단어 짝 열림, 새 두 놀이 완료, 오늘 도전 도장·별 표시.
+- 실사용 확인: 단어 짝 열림, 새 두 놀이 완료, 오늘 도전 도장·별 표시, 短編集 챕터 1 열림·판 진행.
 
 ## 9. 열린 질문
 
@@ -110,3 +122,13 @@ v0.1은 "점수·스트릭·알림·일일 목표 없음"이었다. v0.2는 **�
 - `AppModel.gameContent`는 캐시한다(`data`·`settings` 변경 시 무효화).
 - 테스트 11개 추가(`GamesV02Tests`), 문자열 636키 en/ko 누락 0.
 - 실데이터(11-22): 연 글 15편·glossary 단어 192개·recall 문장 226개·spot 후보 188개 → 새 두 놀이와 단어 놀이 모두 해금.
+
+## 11. 2단계 구현 메모 (2026-11-22)
+
+- 새 코어: `CuratedBoards.swift` — `CuratedWord`/`CuratedSentence`/`CuratedBoard`/`CuratedChapter`/`CuratedCatalog`. 판은 `kana`·`words`·`sentences` 중 하나만 채우고 `kind`가 놀이를 고른다.
+- `CuratedBoard`가 기존 놀이 재료로 변환한다: `kanaPairs`(가나 짝/듣기/길), `wordPairs`(단어 짝), `sentencePuzzles`(문장 공작소), `scriptPairs`(히라가나↔가타카나). 문장 id는 판 id에서 만든 고정 UUID라 실행마다 같다.
+- 저장: `GameProgressStore.record(..., clearedBoardID:)`가 `cleared`를 추가. `AppModel.recordGameFinish(_:curated:)`가 판 완료를 전달하고, 短編集은 도장을 찍지 않는다.
+- 화면: `GamesView`에 챕터 목록(접기/펼치기, 3열 칩, `이어서`), `GameWindowView`는 `CollectionGame.curated`가 있으면 모드 스트립을 숨기고 短編集 헤더를 쓴다. `GameContainerView`가 판 종류별로 기존 뷰에 재료를 주입한다.
+- 판 단위 완료: `KanaListenView(rounds:)`는 서로 다른 3글자, `SentenceScrambleView(goal:)`는 4문장. 푼 대상 id를 기억해 재도전 시 별·진행이 중복되지 않는다.
+- 테스트 14개 추가(`CuratedBoardsTests`) → 전체 154개 0실패. 문자열 643키 en/ko 누락 0. Debug/Release 빌드 성공.
+- 실사용 확인 대기: 로비 `정해진 판` 챕터 1 → 첫 판(あいうえお) → 완료 후 별·다음 판 해금.

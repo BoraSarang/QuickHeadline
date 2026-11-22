@@ -53,10 +53,19 @@ final class GameProgressStore: ObservableObject {
     }
 
     /// Every finished round earns a star. Finishing the day's challenge also
-    /// stamps today, once. Returns true when the stamp was new.
+    /// stamps today, once. Finishing a curated board marks it cleared. Returns
+    /// true when the stamp was new.
     @discardableResult
-    func record(mode: GameMode, dailyMode: GameMode?, dateKey: String) -> Bool {
+    func record(
+        mode: GameMode,
+        dailyMode: GameMode?,
+        dateKey: String,
+        clearedBoardID: String? = nil
+    ) -> Bool {
         progress.stars += 1
+        if let clearedBoardID, !progress.cleared.contains(clearedBoardID) {
+            progress.cleared.append(clearedBoardID)
+        }
         var stamped = false
         if dailyMode == mode, progress.dailyStamps[dateKey] == nil {
             progress.dailyStamps[dateKey] = mode.rawValue
@@ -64,6 +73,12 @@ final class GameProgressStore: ObservableObject {
         }
         save()
         return stamped
+    }
+
+    var clearedBoards: Set<String> { Set(progress.cleared) }
+
+    func isCleared(_ boardID: String) -> Bool {
+        progress.cleared.contains(boardID)
     }
 
     private func save() {

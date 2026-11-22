@@ -7,11 +7,16 @@ import QuickHeadlineCore
 struct KanaListenView: View {
     let pairs: [KanaPair]
     let speak: (String) -> Void
+    /// How many kana this board asks for. One for a free-play round; three for a
+    /// curated listening board.
+    let rounds: Int
     let onClose: () -> Void
     let onFinish: () -> Void
 
     @State private var puzzle: KanaListenPuzzle?
     @State private var session: KanaListenSession?
+    @State private var solvedTargets: Set<String> = []
+    @State private var solvedCount = 0
     @State private var wrongChoice: String?
     @State private var shake: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,11 +24,13 @@ struct KanaListenView: View {
     init(
         pairs: [KanaPair],
         speak: @escaping (String) -> Void,
+        rounds: Int = 1,
         onClose: @escaping () -> Void,
         onFinish: @escaping () -> Void = {}
     ) {
         self.pairs = pairs
         self.speak = speak
+        self.rounds = max(1, rounds)
         self.onClose = onClose
         self.onFinish = onFinish
         let made = KanaListenGenerator.make(pairs: pairs)
@@ -66,7 +73,6 @@ struct KanaListenView: View {
 
             if session.isComplete {
                 completionCard(puzzle)
-                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
@@ -103,6 +109,15 @@ struct KanaListenView: View {
                 }
 
                 Spacer(minLength: 4)
+
+                if rounds > 1 {
+                    Text(L("%d / %d", min(solvedCount + 1, rounds), rounds))
+                        .font(QNFont.caption(10).weight(.medium))
+                        .foregroundStyle(QNGameColor.inkSoft)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(QNGameColor.paperShade))
+                }
 
                 if !session.isComplete {
                     Text(L("남은 %d개", session.remainingChoices.count))
@@ -229,8 +244,10 @@ struct KanaListenView: View {
                     HankoStamp(text: "見事", size: 46)
                 }
                 HStack(spacing: 8) {
-                    Button(L("다음 글자")) { nextPuzzle() }
-                        .buttonStyle(QNGamePrimaryButtonStyle())
+                    if solvedCount < rounds {
+                        Button(L("다음 글자")) { nextPuzzle() }
+                            .buttonStyle(QNGamePrimaryButtonStyle())
+                    }
                     Button(L("한 번 더")) { replayPuzzle() }
                         .buttonStyle(QNGameSecondaryButtonStyle())
                     Button(L("한 판으로")) { onClose() }
@@ -271,6 +288,11 @@ struct KanaListenView: View {
 
         guard case .wrong = outcome else {
             wrongChoice = nil
+            if case .correct = outcome, let target = puzzle?.target {
+                solvedTargets.insert(target)
+                solvedCount = solvedTargets.count
+                if solvedCount >= rounds { onFinish() }
+            }
             return
         }
 

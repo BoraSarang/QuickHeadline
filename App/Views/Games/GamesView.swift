@@ -8,6 +8,7 @@ struct GamesView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @State private var showingOtherGames = false
+    @State private var expandedChapter: Int? = 1
     @ObservedObject private var progress = GameProgressStore.shared
     @AppStorage("games.lastPlayed") private var lastPlayedGameRaw = ""
 
@@ -27,6 +28,7 @@ struct GamesView: View {
                         if let challenge {
                             dailyCard(challenge, content: content)
                         }
+                        curatedSection(content: content)
                         recommendedCard(recommended, content: content)
                         if content.availableModes.count > 1 {
                             otherGames(content: content, recommended: recommended)
@@ -42,6 +44,14 @@ struct GamesView: View {
             }
         }
         .background(QNColor.bg)
+        .onAppear {
+            if let next = CuratedCatalog.nextBoard(
+                cleared: progress.clearedBoards,
+                stars: progress.stars
+            ) {
+                expandedChapter = next.chapter
+            }
+        }
     }
 
     // MARK: - Header
@@ -230,6 +240,183 @@ struct GamesView: View {
         }
     }
 
+    // MARK: - Curated collection
+
+    private func curatedSection(content: GameContent) -> some View {
+        let cleared = progress.clearedBoards
+        let done = CuratedCatalog.clearedTotal(cleared)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(L("정해진 판"))
+                    .font(QNFont.caption(10.5).weight(.semibold))
+                    .foregroundStyle(QNColor.accent)
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                Text(L("短編集 · %d / %d", done, CuratedCatalog.boardCount))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.faint)
+                Spacer()
+                if let next = CuratedCatalog.nextBoard(cleared: cleared, stars: progress.stars) {
+                    Button(L("이어서")) { startCurated(next, content: content) }
+                        .buttonStyle(QNSecondaryButtonStyle())
+                }
+            }
+
+            VStack(spacing: 6) {
+                ForEach(CuratedCatalog.chapters) { chapter in
+                    chapterRow(chapter, content: content)
+                }
+            }
+        }
+    }
+
+    private func chapterRow(_ chapter: CuratedChapter, content: GameContent) -> some View {
+        let cleared = progress.clearedBoards
+        let boards = CuratedCatalog.boards(inChapter: chapter.number)
+        let open = CuratedCatalog.isChapterOpen(chapter, stars: progress.stars)
+        let done = CuratedCatalog.clearedCount(inChapter: chapter.number, cleared: cleared)
+        let complete = CuratedCatalog.isChapterComplete(chapter.number, cleared: cleared)
+        let expanded = expandedChapter == chapter.number
+
+        return VStack(spacing: 0) {
+            Button {
+                guard open else { return }
+                withAnimation(.easeOut(duration: 0.16)) {
+                    expandedChapter = expanded ? nil : chapter.number
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    chapterBadge(chapter, open: open, complete: complete)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(chapter.title)
+                            .font(QNFont.body(13).weight(.medium))
+                            .foregroundStyle(open ? QNColor.text : QNColor.muted)
+                        Text(open
+                            ? chapter.subtitle
+                            : L("별 %d개를 모으면 열려요", chapter.starRequirement))
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.faint)
+                    }
+                    Spacer()
+                    Text(L("%d / %d", done, boards.count))
+                        .font(QNFont.caption(10).weight(.medium).monospacedDigit())
+                        .foregroundStyle(complete ? QNColor.jade : QNColor.faint)
+                    if open {
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 8, weight: .semibold))
+                            .foregroundStyle(QNColor.faint)
+                    } else {
+                        Image(systemName: "lock")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(QNColor.faint)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(L("%@ · %d / %d", chapter.title, done, boards.count)))
+
+            if expanded, open {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                    spacing: 8
+                ) {
+                    ForEach(boards) { board in
+                        boardChip(board, content: content)
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.horizontal, 2)
+                .padding(.bottom, 2)
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.surface2.opacity(0.5))
+        )
+    }
+
+    private func chapterBadge(
+        _ chapter: CuratedChapter,
+        open: Bool,
+        complete: Bool
+    ) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(complete ? QNColor.jadeSoft : (open ? QNColor.accentSoft : QNColor.surface2))
+            if complete {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(QNColor.jade)
+            } else if open {
+                Text("\(chapter.number)")
+                    .font(QNFont.caption(10).weight(.bold).monospacedDigit())
+                    .foregroundStyle(QNColor.accent)
+            } else {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(QNColor.faint)
+            }
+        }
+        .frame(width: 26, height: 26)
+    }
+
+    private func boardChip(_ board: CuratedBoard, content: GameContent) -> some View {
+        let cleared = progress.isCleared(board.id)
+        let open = CuratedCatalog.isBoardOpen(
+            board,
+            cleared: progress.clearedBoards,
+            stars: progress.stars
+        )
+
+        return Button {
+            startCurated(board, content: content)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Text("\(board.index + 1)")
+                        .font(QNFont.caption(9).weight(.bold).monospacedDigit())
+                        .foregroundStyle(QNColor.faint)
+                    Spacer()
+                    Image(systemName: cleared
+                        ? "checkmark.seal.fill"
+                        : (open ? "play.circle" : "lock"))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(cleared ? QNColor.jade : (open ? QNColor.accent : QNColor.faint))
+                }
+                Text(board.title)
+                    .font(QNFont.caption(11.5).weight(.medium))
+                    .foregroundStyle(open ? QNColor.text : QNColor.muted)
+                    .lineLimit(1)
+                Text(board.subtitle)
+                    .font(QNFont.caption(9.5))
+                    .foregroundStyle(QNColor.faint)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(QNColor.surface.opacity(open ? 0.9 : 0.4))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(
+                        cleared ? QNColor.jade.opacity(0.35) : QNColor.line,
+                        lineWidth: 0.8
+                    )
+            )
+            .opacity(open ? 1 : 0.55)
+        }
+        .buttonStyle(.plain)
+        .disabled(!open)
+        .help(open ? board.subtitle : L("이전 판을 먼저 끝내면 열려요"))
+        .accessibilityLabel(Text(L("%@ · %@", board.title, board.subtitle)))
+    }
+
     // MARK: - Other games
 
     private func otherGames(content: GameContent, recommended: GameMode) -> some View {
@@ -407,6 +594,12 @@ struct GamesView: View {
     private func start(_ mode: GameMode, content: GameContent) {
         lastPlayedGameRaw = mode.rawValue
         model.activeGame = CollectionGame(mode: mode, content: content)
+        openWindow(id: "game")
+    }
+
+    private func startCurated(_ board: CuratedBoard, content: GameContent) {
+        lastPlayedGameRaw = board.mode.rawValue
+        model.activeGame = CollectionGame(mode: board.mode, content: content, curated: board)
         openWindow(id: "game")
     }
 }

@@ -14,7 +14,7 @@ struct GameWindowView: View {
             if let game = model.activeGame {
                 VStack(spacing: 0) {
                     header(game)
-                    if game.content.availableModes.count > 1 {
+                    if game.curated == nil, game.content.availableModes.count > 1 {
                         modeStrip(game)
                             .frame(maxWidth: 860)
                             .padding(.horizontal, 40)
@@ -25,7 +25,7 @@ struct GameWindowView: View {
                             game: game,
                             speak: speakKana,
                             onClose: { close() },
-                            onFinish: { model.recordGameFinish(game.mode) }
+                            onFinish: { finish(game) }
                         )
                     }
                     .frame(maxWidth: 860, maxHeight: .infinity)
@@ -92,14 +92,14 @@ struct GameWindowView: View {
         HStack(alignment: .center, spacing: 16) {
             HankoStamp(text: "遊", size: 48)
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("한 판"))
+                Text(game.curated.map { L("短編集 · %d장", $0.chapter) } ?? L("한 판"))
                     .font(QNFont.caption(9).weight(.semibold))
                     .tracking(3)
                     .foregroundStyle(QNGameColor.gold)
-                Text(game.mode.playTitle)
+                Text(game.curated?.title ?? game.mode.playTitle)
                     .font(.system(size: 31, weight: .bold, design: .serif))
                     .foregroundStyle(QNGameColor.paper)
-                Text(game.mode.playBlurb)
+                Text(game.curated?.subtitle ?? game.mode.playBlurb)
                     .font(QNFont.caption(11.5))
                     .foregroundStyle(QNGameColor.mist)
             }
@@ -200,6 +200,10 @@ struct GameWindowView: View {
         configuration.engine = .apple
         configuration.appleRate = min(configuration.appleRate, 0.6)
         model.speech.speakText(text, configuration: configuration)
+    }
+
+    private func finish(_ game: CollectionGame) {
+        model.recordGameFinish(game.mode, curated: game.curated)
     }
 
     private func close() {

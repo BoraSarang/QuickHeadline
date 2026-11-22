@@ -49,6 +49,22 @@
         }
       }
     },
+    "%@ · %d / %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %d / %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %d / %d"
+          }
+        }
+      }
+    },
     "%@ · 설정에서 프로바이더를 확인해 주세요.": {
       "localizations": {
         "en": {
@@ -1757,6 +1773,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」에서 읽은 문장이에요."
+          }
+        }
+      }
+    },
+    "短編集 · %d / %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short collection · %d / %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短編集 · %d / %d"
+          }
+        }
+      }
+    },
+    "短編集 · %d장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short collection · vol. %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短編集 · %d장"
           }
         }
       }
@@ -4721,6 +4769,22 @@
         }
       }
     },
+    "별 %d개를 모으면 열려요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens at %d stars"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "별 %d개를 모으면 열려요"
+          }
+        }
+      }
+    },
     "보관": {
       "localizations": {
         "en": {
@@ -7681,6 +7745,22 @@
         }
       }
     },
+    "이어서": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이어서"
+          }
+        }
+      }
+    },
     "이어지는 단어가 없어 여기서 끝났어요.": {
       "localizations": {
         "en": {
@@ -7709,6 +7789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "이전"
+          }
+        }
+      }
+    },
+    "이전 판을 먼저 끝내면 열려요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish the previous board first"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 판을 먼저 끝내면 열려요"
           }
         }
       }
@@ -8717,6 +8813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "정보"
+          }
+        }
+      }
+    },
+    "정해진 판": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curated boards"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정해진 판"
           }
         }
       }
