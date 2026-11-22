@@ -21,7 +21,12 @@ struct GameWindowView: View {
                             .padding(.bottom, 12)
                     }
                     GameBoardPanel {
-                        GameContainerView(game: game, speak: speakKana) { close() }
+                        GameContainerView(
+                            game: game,
+                            speak: speakKana,
+                            onClose: { close() },
+                            onFinish: { model.recordGameFinish(game.mode) }
+                        )
                     }
                     .frame(maxWidth: 860, maxHeight: .infinity)
                     .padding(.horizontal, 40)
@@ -219,19 +224,23 @@ extension GameMode {
         case .sentenceWorkshop: return L("문장 공작소")
         case .wordChain: return L("단어 사슬")
         case .kanaListen: return L("소리 글자")
+        case .sentenceRecall: return L("어디서 봤더라")
+        case .spotDiff: return L("틀린 글자")
         }
     }
 
     var playBlurb: String {
         switch self {
         case .kanaMatch: return L("만난 글자로 짝을 맞춰요. 점수는 없어요.")
-        case .wordMatch: return L("내가 눌렀던 단어로 놀아요.")
+        case .wordMatch: return L("읽던 글에서 만난 단어로 놀아요.")
         case .sentenceScramble: return L("읽던 문장을 원래 순서로 놓아 보세요.")
         case .kanaPath: return L("모음이나 자음이 같은 글자로 길을 이어요.")
         case .hiddenFind: return L("읽던 글 속에서 같은 글자를 찾아요.")
         case .sentenceWorkshop: return L("조각을 놓아 자연스러운 문장을 만들어요.")
         case .wordChain: return L("끝 글자로 시작하는 단어를 이어요.")
         case .kanaListen: return L("읽어 주는 글자를 듣고 골라 보세요.")
+        case .sentenceRecall: return L("읽었던 문장이 어느 글에서 나왔는지 떠올려요.")
+        case .spotDiff: return L("읽던 문장에서 바뀐 글자 하나를 찾아요.")
         }
     }
 
@@ -245,6 +254,8 @@ extension GameMode {
         case .sentenceWorkshop: return "text.append"
         case .wordChain: return "link"
         case .kanaListen: return "speaker.wave.2"
+        case .sentenceRecall: return "text.book.closed"
+        case .spotDiff: return "character.cursor.ibeam"
         }
     }
 }

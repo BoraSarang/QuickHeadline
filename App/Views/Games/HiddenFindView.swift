@@ -6,6 +6,7 @@ import QuickHeadlineCore
 struct HiddenFindView: View {
     let puzzles: [HiddenFindPuzzle]
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     @State private var index: Int
     @State private var session: HiddenFindSession?
@@ -13,9 +14,10 @@ struct HiddenFindView: View {
     @State private var shake: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(puzzles: [HiddenFindPuzzle], onClose: @escaping () -> Void) {
+    init(puzzles: [HiddenFindPuzzle], onClose: @escaping () -> Void, onFinish: @escaping () -> Void = {}) {
         self.puzzles = puzzles
         self.onClose = onClose
+        self.onFinish = onFinish
         let start = puzzles.isEmpty ? 0 : Int.random(in: 0..<puzzles.count)
         _index = State(initialValue: start)
         _session = State(initialValue: puzzles.isEmpty ? nil : HiddenFindSession(puzzle: puzzles[start]))
@@ -36,6 +38,7 @@ struct HiddenFindView: View {
             passageCard(session)
             if session.isComplete {
                 completionCard(session)
+                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }

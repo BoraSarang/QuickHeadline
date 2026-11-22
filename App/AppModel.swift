@@ -80,11 +80,17 @@ final class AppModel: ObservableObject {
     // MARK: - Published state
 
     @Published var data: AppDataSet {
-        didSet { scheduleSave() }
+        didSet {
+            gameContentCache = nil
+            scheduleSave()
+        }
     }
 
     @Published var settings: AppSettings {
-        didSet { settingsChanged() }
+        didSet {
+            gameContentCache = nil
+            settingsChanged()
+        }
     }
 
     @Published var section: SidebarSection = .feed
@@ -116,6 +122,9 @@ final class AppModel: ObservableObject {
     @Published var knownRevision = 0
     @Published var showingAddSource = false
     @Published var showingDebugPanel = false
+
+    /// Cached game material. Invalidated whenever reading data or settings change.
+    private var gameContentCache: GameContent?
 
     // MARK: - Services
 
@@ -522,14 +531,34 @@ final class AppModel: ObservableObject {
     }
 
     /// Material for the "한 판" games. Built only from what the reader has
-    /// already met: known kana, tapped words and sentences from opened stories.
+    /// already met: known kana, tapped words, glossary words and sentences
+    /// from opened stories. Cached because it now builds five puzzle sets.
     var gameContent: GameContent {
-        GameContent(
+        if let gameContentCache { return gameContentCache }
+        let content = GameContent(
             knownCharacters: Array(data.knownCharacters.values),
             wordTaps: data.wordTaps,
             articles: articles,
             openedArticleIDs: openedArticleIDs,
             preferredLanguage: settings.selectedLanguage
+        )
+        gameContentCache = content
+        return content
+    }
+
+    /// Today's round, picked from the modes the reader can actually play.
+    var dailyChallenge: DailyChallenge? {
+        DailyChallenge.today(available: gameContent.availableModes)
+    }
+
+    /// Called by a game screen when a round is finished. Gives a star and, if
+    /// this was the day's mode, stamps today.
+    func recordGameFinish(_ mode: GameMode) {
+        let daily = dailyChallenge
+        GameProgressStore.shared.record(
+            mode: mode,
+            dailyMode: daily?.mode,
+            dateKey: DailyChallenge.dateKey(for: Date())
         )
     }
 

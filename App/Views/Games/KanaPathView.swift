@@ -6,6 +6,7 @@ import QuickHeadlineCore
 struct KanaPathView: View {
     let kana: [String]
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     @State private var puzzle: KanaPathPuzzle?
     @State private var session: KanaPathSession?
@@ -13,9 +14,10 @@ struct KanaPathView: View {
     @State private var shake: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(kana: [String], onClose: @escaping () -> Void) {
+    init(kana: [String], onClose: @escaping () -> Void, onFinish: @escaping () -> Void = {}) {
         self.kana = kana
         self.onClose = onClose
+        self.onFinish = onFinish
         let made = KanaPathGenerator.make(kana: kana)
         _puzzle = State(initialValue: made)
         _session = State(initialValue: made.map(KanaPathSession.init))
@@ -60,6 +62,7 @@ struct KanaPathView: View {
 
             if session.isComplete {
                 completionCard(session)
+                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }

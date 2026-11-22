@@ -8,6 +8,7 @@ struct KanaListenView: View {
     let pairs: [KanaPair]
     let speak: (String) -> Void
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     @State private var puzzle: KanaListenPuzzle?
     @State private var session: KanaListenSession?
@@ -18,11 +19,13 @@ struct KanaListenView: View {
     init(
         pairs: [KanaPair],
         speak: @escaping (String) -> Void,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        onFinish: @escaping () -> Void = {}
     ) {
         self.pairs = pairs
         self.speak = speak
         self.onClose = onClose
+        self.onFinish = onFinish
         let made = KanaListenGenerator.make(pairs: pairs)
         _puzzle = State(initialValue: made)
         _session = State(initialValue: made.map(KanaListenSession.init))
@@ -63,6 +66,7 @@ struct KanaListenView: View {
 
             if session.isComplete {
                 completionCard(puzzle)
+                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }

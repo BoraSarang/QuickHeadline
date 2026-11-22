@@ -15,6 +15,7 @@ struct GameContainerView: View {
     let game: CollectionGame
     let speak: (String) -> Void
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     var body: some View {
         ScrollView {
@@ -32,30 +33,35 @@ struct GameContainerView: View {
                         },
                         limit: GameContent.kanaBoardLimit,
                         style: .kana,
-                        onClose: onClose
+                        onClose: onClose,
+                        onFinish: onFinish
                     )
                 case .wordMatch:
                     wordMatchView
                 case .sentenceScramble:
                     SentenceScrambleView(
                         puzzles: game.content.sentencePuzzles,
-                        onClose: onClose
+                        onClose: onClose,
+                        onFinish: onFinish
                     )
                 case .kanaPath:
                     KanaPathView(
                         kana: game.content.kanaPathKana,
-                        onClose: onClose
+                        onClose: onClose,
+                        onFinish: onFinish
                     )
                 case .hiddenFind:
                     HiddenFindView(
                         puzzles: game.content.hiddenFindPuzzles,
-                        onClose: onClose
+                        onClose: onClose,
+                        onFinish: onFinish
                     )
                 case .sentenceWorkshop:
                     SentenceScrambleView(
                         puzzles: game.content.sentencePuzzles,
                         variants: true,
-                        onClose: onClose
+                        onClose: onClose,
+                        onFinish: onFinish
                     )
                 case .wordChain:
                     wordChainView
@@ -63,7 +69,20 @@ struct GameContainerView: View {
                     KanaListenView(
                         pairs: game.content.kanaListenPairs,
                         speak: speak,
-                        onClose: onClose
+                        onClose: onClose,
+                        onFinish: onFinish
+                    )
+                case .sentenceRecall:
+                    SentenceRecallView(
+                        puzzles: game.content.recallPuzzles,
+                        onClose: onClose,
+                        onFinish: onFinish
+                    )
+                case .spotDiff:
+                    SpotDiffView(
+                        puzzles: game.content.spotPuzzles,
+                        onClose: onClose,
+                        onFinish: onFinish
                     )
                 }
             }
@@ -87,7 +106,8 @@ struct GameContainerView: View {
             },
             limit: GameContent.wordBoardLimit,
             style: .word(language),
-            onClose: onClose
+            onClose: onClose,
+            onFinish: onFinish
         )
     }
 
@@ -96,7 +116,8 @@ struct GameContainerView: View {
         return WordChainView(
             words: game.content.wordPairs(for: language),
             language: language,
-            onClose: onClose
+            onClose: onClose,
+            onFinish: onFinish
         )
     }
 }

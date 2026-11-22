@@ -7,16 +7,23 @@ struct WordChainView: View {
     let words: [WordPair]
     let language: ContentLanguage
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     @State private var session: WordChainSession?
     @State private var wrongID: String?
     @State private var shake: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(words: [WordPair], language: ContentLanguage, onClose: @escaping () -> Void) {
+    init(
+        words: [WordPair],
+        language: ContentLanguage,
+        onClose: @escaping () -> Void,
+        onFinish: @escaping () -> Void = {}
+    ) {
         self.words = words
         self.language = language
         self.onClose = onClose
+        self.onFinish = onFinish
         _session = State(initialValue: words.isEmpty ? nil : WordChainSession(words: words, limit: 8))
     }
 
@@ -35,6 +42,7 @@ struct WordChainView: View {
 
             if session.isComplete {
                 completionCard(session)
+                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else {
                 requiredLine(session)
@@ -215,7 +223,7 @@ struct WordChainView: View {
             Image(systemName: "link")
                 .font(.system(size: 22))
                 .foregroundStyle(QNGameColor.inkFaint)
-            Text(L("단어를 5개 이상 누르면 단어 사슬이 열려요."))
+            Text(L("글에서 만난 단어가 5개 이상이면 단어 사슬이 열려요."))
                 .font(QNFont.body(13).weight(.medium))
                 .foregroundStyle(QNGameColor.ink)
                 .multilineTextAlignment(.center)

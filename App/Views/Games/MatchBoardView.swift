@@ -13,6 +13,7 @@ struct MatchBoardView: View {
     let limit: Int
     let style: MatchBoardStyle
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     @State private var session: MatchSession
     @State private var wrongIDs: Set<String> = []
@@ -21,11 +22,18 @@ struct MatchBoardView: View {
     @State private var shake: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(pairs: [MatchPair], limit: Int, style: MatchBoardStyle, onClose: @escaping () -> Void) {
+    init(
+        pairs: [MatchPair],
+        limit: Int,
+        style: MatchBoardStyle,
+        onClose: @escaping () -> Void,
+        onFinish: @escaping () -> Void = {}
+    ) {
         self.pairs = pairs
         self.limit = limit
         self.style = style
         self.onClose = onClose
+        self.onFinish = onFinish
         _session = State(initialValue: MatchSession(pairs: pairs, limit: limit))
     }
 
@@ -39,6 +47,7 @@ struct MatchBoardView: View {
 
             if session.isComplete {
                 completionCard
+                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
 

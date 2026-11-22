@@ -5,6 +5,7 @@ struct SentenceScrambleView: View {
     let puzzles: [SentencePuzzle]
     let variants: Bool
     let onClose: () -> Void
+    let onFinish: () -> Void
 
     @State private var index: Int
     @State private var session: ScrambleSession?
@@ -13,11 +14,13 @@ struct SentenceScrambleView: View {
     init(
         puzzles: [SentencePuzzle],
         variants: Bool = false,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        onFinish: @escaping () -> Void = {}
     ) {
         self.puzzles = puzzles
         self.variants = variants
         self.onClose = onClose
+        self.onFinish = onFinish
         let start = puzzles.isEmpty ? 0 : Int.random(in: 0..<puzzles.count)
         _index = State(initialValue: start)
         _session = State(
@@ -65,6 +68,7 @@ struct SentenceScrambleView: View {
 
             if session.checked, session.isCorrect {
                 completionCard(session)
+                    .onAppear { onFinish() }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else if session.checked {
                 Text(variants

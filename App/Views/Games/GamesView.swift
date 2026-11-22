@@ -8,6 +8,7 @@ struct GamesView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openWindow) private var openWindow
     @State private var showingOtherGames = false
+    @ObservedObject private var progress = GameProgressStore.shared
     @AppStorage("games.lastPlayed") private var lastPlayedGameRaw = ""
 
     var body: some View {
@@ -15,6 +16,7 @@ struct GamesView: View {
         let recommended = content.recommendedMode(
             lastPlayed: GameMode(rawValue: lastPlayedGameRaw)
         )
+        let challenge = model.dailyChallenge
 
         return VStack(spacing: 0) {
             header(content: content)
@@ -22,6 +24,9 @@ struct GamesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let recommended {
+                        if let challenge {
+                            dailyCard(challenge, content: content)
+                        }
                         recommendedCard(recommended, content: content)
                         if content.availableModes.count > 1 {
                             otherGames(content: content, recommended: recommended)
@@ -53,9 +58,12 @@ struct GamesView: View {
                         .foregroundStyle(QNColor.muted)
                 }
                 Spacer()
-                Text(materialSummary(content: content))
-                    .font(QNFont.caption(10.5))
-                    .foregroundStyle(QNColor.faint)
+                HStack(spacing: 10) {
+                    starBadge
+                    Text(materialSummary(content: content))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                }
             }
         }
         .padding(.horizontal, 28)
@@ -67,18 +75,124 @@ struct GamesView: View {
         let words = content.wordPairs.count
         let read = model.openedArticleIDs.count
         if model.settings.selectedLanguage.usesCharacterCoverage {
-            return L(
-                "만난 글자 %d자 · 누른 단어 %d개 · 읽은 글 %d편",
-                model.knownCharacterCount,
-                words,
-                read
-            )
+            return L("만난 글자 %d자 · 만난 단어 %d개 · 읽은 글 %d편", model.knownCharacterCount, words, read)
         }
-        return L("누른 단어 %d개 · 읽은 글 %d편", words, read)
+        return L("만난 단어 %d개 · 읽은 글 %d편", words, read)
+    }
+
+    private var starBadge: some View {
+        Group {
+            if progress.stars > 0 {
+                HStack(spacing: 4) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(L("별 %d", progress.stars))
+                        .font(QNFont.caption(10.5).weight(.medium))
+                }
+                .foregroundStyle(QNColor.accent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule().fill(QNColor.accent.opacity(0.10))
+                )
+                .accessibilityLabel(Text(L("모은 별 %d개", progress.stars)))
+            }
+        }
     }
 
     private var divider: some View {
         Rectangle().fill(QNColor.line).frame(height: 1)
+    }
+
+    // MARK: - Today's challenge
+
+    private func dailyCard(_ challenge: DailyChallenge, content: GameContent) -> some View {
+        let stamped = progress.stamp(for: challenge.dateKey) != nil
+        return QNCard(padding: 18) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(L("오늘의 도전"))
+                        .font(QNFont.caption(10.5).weight(.semibold))
+                        .foregroundStyle(QNColor.jade)
+                        .textCase(.uppercase)
+                        .tracking(0.7)
+                    Text(challenge.mode.playTitle)
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                    Spacer()
+                    if stamped {
+                        Label(L("오늘 했어요"), systemImage: "checkmark.seal.fill")
+                            .font(QNFont.caption(10).weight(.medium))
+                            .foregroundStyle(QNColor.jade)
+                            .labelStyle(.titleAndIcon)
+                    }
+                }
+
+                Text(gameInvitation(challenge.mode, content: content))
+                    .font(QNFont.title(17))
+                    .foregroundStyle(QNColor.text)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                stampGrid(for: Date())
+
+                HStack {
+                    Spacer()
+                    Button(stamped ? L("한 번 더") : L("도전하기")) {
+                        start(challenge.mode, content: content)
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                }
+            }
+        }
+    }
+
+    /// The month's stamps as small dots. There is no streak count: a missed day
+    /// simply stays empty.
+    private func stampGrid(for date: Date) -> some View {
+        let calendar = Calendar.current
+        let dateKey = DailyChallenge.dateKey(for: date, calendar: calendar)
+        let prefix = String(dateKey.prefix(7))
+        let stamps = progress.stamps(inMonthOf: date, calendar: calendar)
+        let days = calendar.range(of: .day, in: .month, for: date)?.count ?? 30
+        let today = calendar.component(.day, from: date)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(L("이번 달 도장"))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.muted)
+                Spacer()
+                Text(L("%d개", stamps.count))
+                    .font(QNFont.caption(10))
+                    .foregroundStyle(QNColor.faint)
+            }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.fixed(14), spacing: 5), count: 7),
+                alignment: .leading,
+                spacing: 5
+            ) {
+                ForEach(1...days, id: \.self) { day in
+                    let key = String(format: "%@-%02d", prefix, day)
+                    let stamped = stamps[key] != nil
+                    stampDot(stamped: stamped, isToday: day == today)
+                        .accessibilityLabel(
+                            Text(stamped ? L("%d일 도장", day) : L("%d일", day))
+                        )
+                }
+            }
+        }
+    }
+
+    private func stampDot(stamped: Bool, isToday: Bool) -> some View {
+        Circle()
+            .fill(stamped ? QNColor.jade : QNColor.surface2)
+            .overlay(
+                Circle().strokeBorder(
+                    isToday ? QNColor.accent : QNColor.line,
+                    lineWidth: isToday ? 1.4 : 0.8
+                )
+            )
+            .frame(width: 12, height: 12)
     }
 
     // MARK: - Recommended
@@ -227,6 +341,10 @@ struct GamesView: View {
             return L("단어 사슬 · %d단어", availability.materialCount)
         case .kanaListen:
             return L("소리 글자 · %d자", availability.materialCount)
+        case .sentenceRecall:
+            return L("어디서 봤더라 · %d문장", availability.materialCount)
+        case .spotDiff:
+            return L("틀린 글자 · %d문장", availability.materialCount)
         }
     }
 
@@ -236,7 +354,7 @@ struct GamesView: View {
             return L("만난 글자 %d자로 짝을 맞춰 볼까요?", content.kanaPairs.count)
         case .wordMatch:
             let language = content.wordLanguage() ?? content.preferredLanguage
-            return L("내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?", language == .japanese ? L("일본어") : L("영어"))
+            return L("읽던 글에서 만난 %@ 단어로 짝을 맞춰 볼까요?", language == .japanese ? L("일본어") : L("영어"))
         case .sentenceScramble:
             return L("읽던 문장을 다시 조각해 볼까요?")
         case .kanaPath:
@@ -246,35 +364,43 @@ struct GamesView: View {
         case .sentenceWorkshop:
             return L("읽던 문장을 새로 조립해 볼까요?")
         case .wordChain:
-            return L("눌렀던 단어로 사슬을 이어 볼까요?")
+            return L("만난 단어로 사슬을 이어 볼까요?")
         case .kanaListen:
             return L("읽어 주는 글자를 듣고 맞춰 볼까요?")
+        case .sentenceRecall:
+            return L("이 문장, 어느 글에서 읽었더라?")
+        case .spotDiff:
+            return L("읽던 문장에서 바뀐 글자 하나를 찾아볼까요?")
         }
     }
 
     private func gameDetail(_ mode: GameMode) -> String {
         switch mode {
         case .kanaMatch: return L("이미 만난 글자만 나와요.")
-        case .wordMatch: return L("궁금해서 누른 단어만 나와요.")
+        case .wordMatch: return L("읽던 글에서 만난 단어만 나와요.")
         case .sentenceScramble: return L("읽은 글의 문장만 나와요.")
         case .kanaPath: return L("모음이나 자음이 같은 글자끼리 이어져요.")
         case .hiddenFind: return L("읽은 글의 본문만 나와요.")
         case .sentenceWorkshop: return L("순서가 여러 가지여도 괜찮아요.")
         case .wordChain: return L("끝 글자로 시작하는 단어만 이어져요.")
         case .kanaListen: return L("만난 가나를 소리로 들려줘요.")
+        case .sentenceRecall: return L("읽은 글의 문장과 제목만 나와요.")
+        case .spotDiff: return L("비슷하게 생긴 글자로 하나만 바꿔요.")
         }
     }
 
     private func gameRequirement(_ mode: GameMode) -> String {
         switch mode {
         case .kanaMatch: return L("가나를 3자 이상 만나면 열려요.")
-        case .wordMatch: return L("궁금한 단어를 3개 이상 누르면 열려요.")
+        case .wordMatch: return L("글에서 만난 단어가 3개 이상이면 열려요.")
         case .sentenceScramble: return L("글을 하나 읽으면 열려요.")
         case .kanaPath: return L("가나를 8자 이상 만나면 열려요.")
         case .hiddenFind: return L("글을 하나 읽으면 열려요.")
         case .sentenceWorkshop: return L("글을 하나 읽으면 열려요.")
-        case .wordChain: return L("단어를 5개 이상 누르고 사슬이 이어지면 열려요.")
+        case .wordChain: return L("글에서 만난 단어가 5개 이상이면 열려요.")
         case .kanaListen: return L("가나를 6자 이상 만나면 열려요.")
+        case .sentenceRecall: return L("글을 세 편 이상 읽으면 열려요.")
+        case .spotDiff: return L("글을 하나 읽으면 열려요.")
         }
     }
 

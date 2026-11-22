@@ -11,6 +11,8 @@ public enum GameMode: String, CaseIterable, Codable, Sendable, Identifiable {
     case sentenceWorkshop
     case wordChain
     case kanaListen
+    case sentenceRecall
+    case spotDiff
 
     public var id: String { rawValue }
 }
@@ -141,11 +143,14 @@ public struct GameContent: Sendable {
     public static let hiddenFindMinimumKana = 3
     public static let hiddenFindMinimumWords = 2
     public static let wordChainMinimum = 5
+    public static let glossaryWordLimit = 300
 
     public var kanaPairs: [KanaPair]
     public var wordPairs: [WordPair]
     public var sentencePuzzles: [SentencePuzzle]
     public var hiddenFindPuzzles: [HiddenFindPuzzle]
+    public var recallPuzzles: [RecallPuzzle]
+    public var spotPuzzles: [SpotPuzzle]
     public var preferredLanguage: ContentLanguage
 
     public init(
@@ -190,7 +195,7 @@ public struct GameContent: Sendable {
         )
 
         var seenWords = Set<String>()
-        self.wordPairs = wordTaps
+        var pairs: [WordPair] = wordTaps
             .sorted { $0.tappedAt > $1.tappedAt }
             .compactMap { tap in
                 let word = tap.word.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -207,6 +212,36 @@ public struct GameContent: Sendable {
                     sourceTitle: articleByID[tap.articleID]?.title
                 )
             }
+
+        // Glossary entries in stories the reader opened are already "words seen".
+        // Without this, the word games stay locked for readers who never tapped.
+        for article in articles
+            .filter({ openedArticleIDs.contains($0.id) })
+            .sorted(by: { $0.fetchedAt > $1.fetchedAt }) {
+            guard pairs.count < Self.glossaryWordLimit else { break }
+            for sentence in article.sentences {
+                guard pairs.count < Self.glossaryWordLimit else { break }
+                for entry in sentence.glossary {
+                    let word = entry.term.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let meaning = entry.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !word.isEmpty, !meaning.isEmpty else { continue }
+                    let key = article.language.rawValue + "|" + word
+                    guard seenWords.insert(key).inserted else { continue }
+                    let reading = sentence.tokens.first { $0.surface == word }?.reading ?? ""
+                    pairs.append(
+                        WordPair(
+                            word: word,
+                            reading: reading,
+                            meaning: meaning,
+                            language: article.language,
+                            tappedAt: article.fetchedAt,
+                            sourceTitle: article.title
+                        )
+                    )
+                }
+            }
+        }
+        self.wordPairs = pairs
 
         var seenSentences = Set<String>()
         var puzzles: [SentencePuzzle] = []
@@ -242,6 +277,14 @@ public struct GameContent: Sendable {
             if puzzles.count >= Self.sentencePuzzleLimit { break }
         }
         self.sentencePuzzles = puzzles
+        self.recallPuzzles = RecallGenerator.puzzles(
+            articles: articles,
+            openedArticleIDs: openedArticleIDs
+        )
+        self.spotPuzzles = SpotGenerator.puzzles(
+            articles: articles,
+            openedArticleIDs: openedArticleIDs
+        )
     }
 
     // MARK: Words
@@ -370,6 +413,24 @@ public struct GameContent: Sendable {
                 isAvailable: count >= KanaListenGenerator.minimumKana,
                 language: .japanese
             )
+        case .sentenceRecall:
+            let count = recallPuzzles.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: 1,
+                isAvailable: count >= 1,
+                language: nil
+            )
+        case .spotDiff:
+            let count = spotPuzzles.count
+            return GameAvailability(
+                mode: mode,
+                materialCount: count,
+                pairCount: 1,
+                isAvailable: count >= 1,
+                language: .japanese
+            )
         }
     }
 
@@ -394,6 +455,7 @@ public struct GameContent: Sendable {
     }
 
     private static let recommendationOrder: [GameMode] = [
+        .sentenceRecall, .spotDiff,
         .kanaListen, .kanaPath, .hiddenFind, .sentenceWorkshop, .wordChain,
         .kanaMatch, .wordMatch, .sentenceScramble
     ]

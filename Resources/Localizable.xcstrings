@@ -161,6 +161,22 @@
         }
       }
     },
+    "%d / %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d / %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d / %d"
+          }
+        }
+      }
+    },
     "%d / %d 찾음": {
       "localizations": {
         "en": {
@@ -573,6 +589,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d쌍을 다 맞췄어요"
+          }
+        }
+      }
+    },
+    "%d일": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %d"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d일"
+          }
+        }
+      }
+    },
+    "%d일 도장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %d stamped"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d일 도장"
           }
         }
       }
@@ -2049,38 +2097,6 @@
         }
       }
     },
-    "궁금한 단어를 3개 이상 누르면 열려요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens after you tap 3 words."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "궁금한 단어를 3개 이상 누르면 열려요."
-          }
-        }
-      }
-    },
-    "궁금해서 누른 단어만 나와요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only words you tapped appear."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "궁금해서 누른 단어만 나와요."
-          }
-        }
-      }
-    },
     "그만두기": {
       "localizations": {
         "en": {
@@ -2113,6 +2129,54 @@
         }
       }
     },
+    "글에서 만난 단어가 3개 이상이면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens once you've met 3 words in stories."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글에서 만난 단어가 3개 이상이면 열려요."
+          }
+        }
+      }
+    },
+    "글에서 만난 단어가 5개 이상이면 단어 사슬이 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the word chain once you've met 5 words in stories."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글에서 만난 단어가 5개 이상이면 단어 사슬이 열려요."
+          }
+        }
+      }
+    },
+    "글에서 만난 단어가 5개 이상이면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens once you've met 5 words in stories."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글에서 만난 단어가 5개 이상이면 열려요."
+          }
+        }
+      }
+    },
     "글을 가져오지 못했어요. 잠시 뒤 다시 시도할게요.": {
       "localizations": {
         "en": {
@@ -2125,6 +2189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "글을 가져오지 못했어요. 잠시 뒤 다시 시도할게요."
+          }
+        }
+      }
+    },
+    "글을 세 편 이상 읽으면 열려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens after reading 3 stories."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글을 세 편 이상 읽으면 열려요."
           }
         }
       }
@@ -2625,38 +2705,6 @@
         }
       }
     },
-    "내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Match pairs from the %@ words you tapped?"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내가 눌렀던 %@ 단어로 짝을 맞춰 볼까요?"
-          }
-        }
-      }
-    },
-    "내가 눌렀던 단어로 놀아요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Play with words you tapped."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "내가 눌렀던 단어로 놀아요."
-          }
-        }
-      }
-    },
     "노출": {
       "localizations": {
         "en": {
@@ -2721,22 +2769,6 @@
         }
       }
     },
-    "누른 단어 %d개 · 읽은 글 %d편": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d words tapped · %d stories read"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "누른 단어 %d개 · 읽은 글 %d편"
-          }
-        }
-      }
-    },
     "누적": {
       "localizations": {
         "en": {
@@ -2749,22 +2781,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "누적"
-          }
-        }
-      }
-    },
-    "눌렀던 단어로 사슬을 이어 볼까요?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shall we chain the words you tapped?"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "눌렀던 단어로 사슬을 이어 볼까요?"
           }
         }
       }
@@ -3169,38 +3185,6 @@
         }
       }
     },
-    "단어를 5개 이상 누르고 사슬이 이어지면 열려요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap 5 or more words that can chain to open this."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "단어를 5개 이상 누르고 사슬이 이어지면 열려요."
-          }
-        }
-      }
-    },
-    "단어를 5개 이상 누르면 단어 사슬이 열려요.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap 5 or more words to open the word chain."
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "단어를 5개 이상 누르면 단어 사슬이 열려요."
-          }
-        }
-      }
-    },
     "단어를 고르면 사슬이 시작돼요.": {
       "localizations": {
         "en": {
@@ -3405,6 +3389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "도움 접기"
+          }
+        }
+      }
+    },
+    "도전하기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the challenge"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도전하기"
           }
         }
       }
@@ -3745,6 +3745,22 @@
         }
       }
     },
+    "만난 글자 %d자 · 만난 단어 %d개 · 읽은 글 %d편": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d characters met · %d words met · %d stories read"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 글자 %d자 · 만난 단어 %d개 · 읽은 글 %d편"
+          }
+        }
+      }
+    },
     "만난 글자 %d자로 소리 길을 이어 볼까요?": {
       "localizations": {
         "en": {
@@ -3789,6 +3805,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "만난 글자로 짝을 맞춰요. 점수는 없어요."
+          }
+        }
+      }
+    },
+    "만난 단어 %d개 · 읽은 글 %d편": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d words met · %d stories read"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 단어 %d개 · 읽은 글 %d편"
+          }
+        }
+      }
+    },
+    "만난 단어로 사슬을 이어 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain the words you've met?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만난 단어로 사슬을 이어 볼까요?"
           }
         }
       }
@@ -4145,6 +4193,22 @@
         }
       }
     },
+    "모은 별 %d개": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d stars collected"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모은 별 %d개"
+          }
+        }
+      }
+    },
     "모음이나 자음이 같은 글자끼리 이어져요.": {
       "localizations": {
         "en": {
@@ -4349,6 +4413,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "미리보기"
+          }
+        }
+      }
+    },
+    "바뀐 글자 하나를 찾아보세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the one character that changed."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바뀐 글자 하나를 찾아보세요."
+          }
+        }
+      }
+    },
+    "바뀐 글자를 찾았어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You found the changed character"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바뀐 글자를 찾았어요"
           }
         }
       }
@@ -4609,6 +4705,22 @@
         }
       }
     },
+    "별 %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d stars"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "별 %d"
+          }
+        }
+      }
+    },
     "보관": {
       "localizations": {
         "en": {
@@ -4829,6 +4941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "불러오기"
+          }
+        }
+      }
+    },
+    "비슷하게 생긴 글자로 하나만 바꿔요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One look-alike character is swapped."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비슷하게 생긴 글자로 하나만 바꿔요."
           }
         }
       }
@@ -6161,6 +6289,38 @@
         }
       }
     },
+    "어디서 봤더라": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where did I read that"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어디서 봤더라"
+          }
+        }
+      }
+    },
+    "어디서 봤더라 · %d문장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where did I read that · %d sentences"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어디서 봤더라 · %d문장"
+          }
+        }
+      }
+    },
     "어제": {
       "localizations": {
         "en": {
@@ -6641,6 +6801,38 @@
         }
       }
     },
+    "오늘 했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done today"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘 했어요"
+          }
+        }
+      }
+    },
+    "오늘의 도전": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's challenge"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘의 도전"
+          }
+        }
+      }
+    },
     "오늘의 새 소식은 다 봤어요": {
       "localizations": {
         "en": {
@@ -6961,6 +7153,22 @@
         }
       }
     },
+    "원래는 「%@」였어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was 「%@」"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원래는 「%@」였어요"
+          }
+        }
+      }
+    },
     "유료·멤버십 글은 미리보기만 저장해요.": {
       "localizations": {
         "en": {
@@ -7201,6 +7409,38 @@
         }
       }
     },
+    "이 문장, 어느 글에서 읽었더라?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which story did you read this in?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문장, 어느 글에서 읽었더라?"
+          }
+        }
+      }
+    },
+    "이 문장은 어느 글에서 나왔을까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which story is this sentence from?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문장은 어느 글에서 나왔을까요?"
+          }
+        }
+      }
+    },
     "이 문장의 도움말은 아직 없어요.": {
       "localizations": {
         "en": {
@@ -7389,6 +7629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "이미 추가한 소스예요."
+          }
+        }
+      }
+    },
+    "이번 달 도장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month's stamps"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 달 도장"
           }
         }
       }
@@ -7681,6 +7937,86 @@
         }
       }
     },
+    "읽던 글에서 만난 %@ 단어로 짝을 맞춰 볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match pairs from the %@ words you met while reading?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 글에서 만난 %@ 단어로 짝을 맞춰 볼까요?"
+          }
+        }
+      }
+    },
+    "읽던 글에서 만난 단어로 놀아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play with words you met while reading."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 글에서 만난 단어로 놀아요."
+          }
+        }
+      }
+    },
+    "읽던 글에서 만난 단어만 나와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only words from stories you read."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 글에서 만난 단어만 나와요."
+          }
+        }
+      }
+    },
+    "읽던 문장에서 바뀐 글자 하나를 찾아볼까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spot the one changed character in a sentence you read?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 문장에서 바뀐 글자 하나를 찾아볼까요?"
+          }
+        }
+      }
+    },
+    "읽던 문장에서 바뀐 글자 하나를 찾아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find the one character that changed."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽던 문장에서 바뀐 글자 하나를 찾아요."
+          }
+        }
+      }
+    },
     "읽던 문장을 다시 조각해 볼까요?": {
       "localizations": {
         "en": {
@@ -7793,6 +8129,38 @@
         }
       }
     },
+    "읽었던 문장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sentence you read"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽었던 문장"
+          }
+        }
+      }
+    },
+    "읽었던 문장이 어느 글에서 나왔는지 떠올려요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recall which story a sentence came from."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽었던 문장이 어느 글에서 나왔는지 떠올려요."
+          }
+        }
+      }
+    },
     "읽은 것과 누른 것만으로 조용히 놀아요.": {
       "localizations": {
         "en": {
@@ -7805,6 +8173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "읽은 것과 누른 것만으로 조용히 놀아요."
+          }
+        }
+      }
+    },
+    "읽은 글의 문장과 제목만 나와요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only sentences and titles from stories you read."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽은 글의 문장과 제목만 나와요."
           }
         }
       }
@@ -9041,6 +9425,22 @@
         }
       }
     },
+    "출처를 찾았어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You found the source"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출처를 찾았어요"
+          }
+        }
+      }
+    },
     "취소": {
       "localizations": {
         "en": {
@@ -9277,6 +9677,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "탭하면 조각이 아래로 돌아가요."
+          }
+        }
+      }
+    },
+    "틀린 글자": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong character"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "틀린 글자"
+          }
+        }
+      }
+    },
+    "틀린 글자 · %d문장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong character · %d sentences"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "틀린 글자 · %d문장"
+          }
+        }
+      }
+    },
+    "틀림": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "틀림"
           }
         }
       }
