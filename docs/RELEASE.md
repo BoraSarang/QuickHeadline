@@ -2,9 +2,10 @@
 
 > 대상: QuickHeadline `0.2.0` (Apple Silicon, macOS 26+)
 > 배포 채널: **GitHub Releases 또는 직접 설치만** — 앱 스토어 배포 금지 [HARD]
-> 현재 상태: Release 빌드·테스트 통과, **ad-hoc 서명**, `origin`
-> `github.com/BoraSarang/QuickHeadline` 연결됨. Developer ID 인증서가 없어
-> 공증은 보류하고, `v*.*.*` 태그 푸시로 CI가 ZIP/DMG와 릴리스를 만든다.
+> 현재 상태: **v0.2.0 게시 완료(2026-12-07)** — ad-hoc 서명 ZIP/DMG/체크섬,
+> `github.com/BoraSarang/QuickHeadline` Releases. Developer ID 인증서가 없어
+> 공증은 보류한다. `v*.*.*` 태그 CI 릴리스가 정본이며, macOS arm64 러너
+> 용량 부족으로 큐에서 취소될 때는 §4의 로컬 대체 절차를 쓴다.
 
 ## 1. 현재 가능한 산출물
 
@@ -120,6 +121,38 @@ git push origin v0.2.0
   `notarytool` + `stapler`로 교체한다(2·3절 절차).
 - 앱은 `releases/latest`만 확인하고 인앱 설치하지 않는다
   (`docs/plans/PLAN_UPDATE.md`).
+
+### 4.1 macOS 러너 용량 부족 시 (로컬 대체 절차)
+
+GitHub 호스티드 macOS arm64 러너는 용량이 부족하면 잡을 15분가량 큐에 둔 뒤
+`The job was not acquired by Runner of type hosted`로 취소한다(v0.2.0에서 발생,
+재시도도 동일). 태그는 그대로 두고, 같은 커밋에서 로컬 Release 빌드로 산출물을
+만들어 릴리스만 직접 게시한다.
+
+```sh
+git checkout v0.2.0
+./Scripts/build.sh Release
+mkdir -p dist
+ditto -c -k --sequesterRsrc --keepParent \
+  build/Build/Products/Release/QuickHeadline.app \
+  dist/QuickHeadline-v0.2.0-macos.zip
+STAGE="$(mktemp -d)"
+cp -R build/Build/Products/Release/QuickHeadline.app "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname "QuickHeadline 0.2.0" -srcfolder "$STAGE" \
+  -ov -format UDZO dist/QuickHeadline-v0.2.0-macos.dmg
+rm -rf "$STAGE"
+shasum -a 256 dist/QuickHeadline-v0.2.0-macos.zip \
+  dist/QuickHeadline-v0.2.0-macos.dmg > dist/QuickHeadline-v0.2.0-macos.sha256
+gh release create v0.2.0 --verify-tag --title "QuickHeadline 0.2.0" \
+  --notes-file release-notes/v0.2.0.md \
+  dist/QuickHeadline-v0.2.0-macos.zip \
+  dist/QuickHeadline-v0.2.0-macos.dmg \
+  dist/QuickHeadline-v0.2.0-macos.sha256
+```
+
+이미 게시된 릴리스에 파일만 다시 올릴 때는
+`gh release upload v0.2.0 <asset> --clobber`를 쓴다.
 
 ## 5. 스모크 체크리스트
 
