@@ -68,6 +68,8 @@ struct FloatingCardView: View {
                 showPronunciation: showsMiddleLine,
                 showMeaning: display.showMeaning,
                 maxTitleLines: 3,
+                maxPronunciationLines: 2,
+                maxMeaningLines: 2,
                 spokenRange: titleSpokenRange
             )
 
@@ -75,14 +77,8 @@ struct FloatingCardView: View {
 
             metaRow
 
-            if hovering {
-                Text(L("호버 중 — 유지 시간이 멈췄어요"))
-                    .font(QNFont.caption(11))
-                    .foregroundStyle(QNColor.accent)
-                    .padding(.top, 8)
-                    .transition(.opacity)
-            }
-
+            // 호버 안내는 높이를 늘리지 않도록 아래 행의 남은 시간 자리에만 표시한다.
+            // (패널 높이는 표시 시점에 고정되므로 새 행을 넣으면 잘린다.)
             bottomRow
                 .padding(.top, 10)
         }
@@ -232,10 +228,19 @@ struct FloatingCardView: View {
             .help(L("처음부터 다시 읽어요"))
             .accessibilityLabel(L("다시 읽기"))
 
-            Text(L("%d초 남음", secondsLeft))
-                .font(QNFont.caption(11).weight(.medium))
-                .foregroundStyle(QNColor.muted)
-                .monospacedDigit()
+            Group {
+                if hovering {
+                    Text(L("일시정지"))
+                        .foregroundStyle(QNColor.accent)
+                } else {
+                    Text(L("%d초 남음", secondsLeft))
+                        .foregroundStyle(QNColor.muted)
+                        .monospacedDigit()
+                }
+            }
+            .font(QNFont.caption(11).weight(.medium))
+            .lineLimit(1)
+            .frame(minWidth: 54, alignment: .trailing)
         }
     }
 

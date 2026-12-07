@@ -300,6 +300,9 @@ struct ThreeLineTitle: View {
     var showPronunciation: Bool = true
     var showMeaning: Bool = true
     var maxTitleLines: Int? = nil
+    /// 발음·뜻 줄 수 상한. 플로팅 카드처럼 높이가 고정된 곳에서 넘침을 막는다.
+    var maxPronunciationLines: Int? = nil
+    var maxMeaningLines: Int? = nil
     /// 제목을 읽는 중일 때 현재 단어의 `japanese` 기준 UTF-16 범위.
     var spokenRange: NSRange? = nil
 
@@ -319,6 +322,8 @@ struct ThreeLineTitle: View {
                 Text(pronunciation)
                     .font(QNFont.pron(pronSize))
                     .foregroundStyle(QNColor.jade)
+                    .lineLimit(maxPronunciationLines)
+                    .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                     .accessibilityLabel(L("발음 %@", pronunciation))
@@ -327,6 +332,8 @@ struct ThreeLineTitle: View {
                 Text(meaningPending ? meaningPendingLabel : meaning)
                     .font(QNFont.meaning(meaningSize))
                     .foregroundStyle(meaningPending ? QNColor.faint : QNColor.textSoft)
+                    .lineLimit(maxMeaningLines)
+                    .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }

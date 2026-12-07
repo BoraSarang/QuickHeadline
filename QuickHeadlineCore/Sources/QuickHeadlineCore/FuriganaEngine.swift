@@ -102,9 +102,36 @@ public enum FuriganaEngine {
             return [RubyRun(text: text, ruby: nil, offset: 0)]
         }
         let tokens = tokenize(text, language: language)
+        let ns = text as NSString
         var runs: [RubyRun] = []
-        var offset = 0
+        var cursor = 0
+
+        // 토크나이저는 공백을 토큰으로 내놓지 않는다. 원문과 1:1로 이어지도록
+        // 토큰 사이의 간격(공백·줄바꿈)을 그대로 복사하고, offset은 UTF-16 기준으로 센다.
+        // (제목 하이라이트 범위가 음성 UTF-16 범위와 같은 좌표계를 써야 한다.)
+        func appendGap(until location: Int) {
+            guard location > cursor else { return }
+            let gap = ns.substring(with: NSRange(location: cursor, length: location - cursor))
+            runs.append(RubyRun(text: gap, ruby: nil, offset: cursor))
+            cursor = location
+        }
+
+        func appendPiece(_ piece: String, ruby: String?) {
+            guard !piece.isEmpty else { return }
+            runs.append(RubyRun(text: piece, ruby: ruby, offset: cursor))
+            cursor += (piece as NSString).length
+        }
+
         for token in tokens {
+            guard cursor < ns.length else { break }
+            let remaining = NSRange(location: cursor, length: ns.length - cursor)
+            var found = ns.range(of: token.surface, options: [], range: remaining)
+            if found.location == NSNotFound {
+                found = ns.range(of: token.surface, options: [.caseInsensitive], range: remaining)
+            }
+            guard found.location != NSNotFound else { continue }
+            appendGap(until: found.location)
+
             let surfaceChars = Array(token.surface)
             let readingChars = Array(token.reading)
             let isKanaOnly = surfaceChars.allSatisfy { ch in
@@ -115,8 +142,7 @@ public enum FuriganaEngine {
             let isAscii = surfaceChars.allSatisfy { $0.isASCII }
 
             if isKanaOnly || isPunctuation || isAscii || token.reading == token.surface || readingChars.isEmpty {
-                runs.append(RubyRun(text: token.surface, ruby: nil, offset: offset))
-                offset += token.surface.count
+                appendPiece(token.surface, ruby: nil)
                 continue
             }
 
@@ -132,25 +158,18 @@ public enum FuriganaEngine {
                 let baseCount = surfaceChars.count - suffix
                 let base = String(surfaceChars[0..<baseCount])
                 let ruby = String(readingChars[0..<max(0, readingChars.count - suffix)])
-                if !base.isEmpty, !ruby.isEmpty, ruby != base {
-                    runs.append(RubyRun(text: base, ruby: ruby, offset: offset))
-                    offset += base.count
-                } else {
-                    runs.append(RubyRun(text: base, ruby: nil, offset: offset))
-                    offset += base.count
-                }
+                appendPiece(base, ruby: !ruby.isEmpty && ruby != base ? ruby : nil)
                 let tail = String(surfaceChars[baseCount...])
-                if !tail.isEmpty {
-                    runs.append(RubyRun(text: tail, ruby: nil, offset: offset))
-                    offset += tail.count
-                }
+                appendPiece(tail, ruby: nil)
             } else if token.reading != token.surface {
-                runs.append(RubyRun(text: token.surface, ruby: token.reading, offset: offset))
-                offset += token.surface.count
+                appendPiece(token.surface, ruby: token.reading)
             } else {
-                runs.append(RubyRun(text: token.surface, ruby: nil, offset: offset))
-                offset += token.surface.count
+                appendPiece(token.surface, ruby: nil)
             }
+        }
+        appendGap(until: ns.length)
+        if runs.isEmpty {
+            runs.append(RubyRun(text: text, ruby: nil, offset: 0))
         }
         return runs
     }

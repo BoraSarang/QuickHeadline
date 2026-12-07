@@ -80,6 +80,50 @@ final class SpeechCueTests: XCTestCase {
         XCTAssertEqual(ranges.map(\.location), [0, 4, 10])
     }
 
+    /// Edge 는 `はし` + `゙め`처럼 결합 문자를 단어 중간에서 쪼개 보내기도 한다.
+    func testCueMapperJoinsSplitCombiningMark() {
+        let text = "はじめ"
+        let cues = [
+            SpeechCue(start: 0, end: 0.4, text: "はし"),
+            SpeechCue(start: 0.4, end: 0.8, text: "\u{3099}め")
+        ]
+        let ranges = SpeechCueMapper.ranges(cues: cues, in: text)
+        let string = text as NSString
+        XCTAssertEqual(ranges.compactMap { $0 }.map { string.substring(with: $0) },
+                       ["はじ", "め"])
+    }
+
+    /// WordBoundary 표기가 청취음(`て`/`た`)으로 바뀌어도 원문 범위를 찾아야 한다.
+    func testCueMapperIgnoresVoicingMismatch() {
+        let text = "セールで家電を買いかけたら"
+        let cues = ["セール", "て", "家電", "を", "買い", "かけ", "たら"]
+            .enumerated()
+            .map { SpeechCue(start: Double($0.offset), end: Double($0.offset) + 0.5, text: $0.element) }
+        let ranges = SpeechCueMapper.ranges(cues: cues, in: text)
+        let string = text as NSString
+        XCTAssertEqual(ranges.compactMap { $0 }.map { string.substring(with: $0) },
+                       ["セール", "で", "家電", "を", "買い", "かけ", "たら"])
+    }
+
+    /// 작은 가나 표기 차이(`っ`/`つ`)도 같은 글자로 본다.
+    func testCueMapperFoldsSmallKana() {
+        let text = "ちょっと待って"
+        let cues = [SpeechCue(start: 0, end: 1, text: "ちよつと")]
+        let ranges = SpeechCueMapper.ranges(cues: cues, in: text)
+        XCTAssertEqual(ranges.first?.map { (text as NSString).substring(with: $0) }, "ちょっと")
+    }
+
+    func testTokenRangesNormalizeSplitCombiningMark() {
+        let text = "はじめ"
+        let tokens = [
+            Token(surface: "はし", reading: "はし"),
+            Token(surface: "\u{3099}め", reading: "め")
+        ]
+        let ranges = SpeechCueMapper.tokenRanges(in: text, tokens: tokens)
+        let string = text as NSString
+        XCTAssertEqual(ranges.map { string.substring(with: $0) }, ["はじ", "め"])
+    }
+
     func testTimingJSONDecodesSidecarShape() throws {
         let json = """
         {"cues":[{"start":0.12,"end":0.34,"text":"こんにちは"}]}
