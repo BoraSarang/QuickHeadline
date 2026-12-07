@@ -56,10 +56,16 @@ final class FloatingPanelController {
         host.sizingOptions = []
         host.translatesAutoresizingMaskIntoConstraints = true
         host.frame = NSRect(x: 0, y: 0, width: panelWidth, height: 340)
+        host.layoutSubtreeIfNeeded()
 
+        // 카드가 실제로 필요로 하는 높이를 그대로 쓴다. 예전 420 상한은 긴 제목·발음·뜻이
+        // 겹치면 하단 행을 잘라냈고, 호버 때 높이를 다시 재지 않아 더 심해졌다.
+        // 이제 호버 안내는 기존 행 안에서만 바뀌므로 표시 중 높이가 고정된다.
         let ideal = host.fittingSize
+        let screenLimit = (NSScreen.main?.visibleFrame.height ?? 900) - 80
+        let maxPanelHeight = min(560, screenLimit)
         let contentHeight = ideal.height >= 220 ? ideal.height : 300
-        let panelHeight = min(420, max(260, contentHeight))
+        let panelHeight = min(maxPanelHeight, max(300, contentHeight))
         host.frame = NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight)
 
         // NSHostingView를 창의 contentView로 바로 쓰지 않고 컨테이너에 담는다.

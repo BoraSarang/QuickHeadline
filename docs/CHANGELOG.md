@@ -4,9 +4,15 @@
 
 ## [Unreleased]
 ### Fixed
+- macos 도움 보기 — 도움 표시가 이미 켜진 상태에서 버튼을 눌러도 본문이 바뀌지 않던 문제. `helpOverride`로 설정보다 우선하는 표시 상태를 두고, 설정 변경·글 전환 시 초기화한다. 자동 스크롤 없음
+- macos 이 글 카드 폭 — 카드 제목이 짧으면 카드가 함께 좁아지던 문제. 제목에 `maxWidth: .infinity`를 두어 카드 폭을 유지한다
+- macos 플로팅 카드 호버 잘림 — 화면이 꽉 찬 상태에서 호버 안내가 새 행으로 추가되며 카드 하단이 창 밖으로 잘리던 문제. 안내를 남은 시간 자리(`일시정지`)로 옮기고 발음·뜻 줄 수를 제한하며, 패널 높이를 표시 시점의 `fittingSize`와 화면 높이(최대 560)로 계산한다. perf 영향 없음(표시 시점 1회) · bd: qn-hj7
+- macos 읽기 하이라이트 어긋남 — Edge `WordBoundary`가 `はし`+`゙め`처럼 결합 문자를 NFD로 쪼개고 `で`를 `て`로 적는 등 원문과 표기가 달라 cue 매칭이 자주 실패했다. `SpeechCueMapper`가 결합 문자·공백·문장부호를 무시하고 작은 가나를 접어 비교하며, 실패한 cue는 cursor를 전진시키지 않는다. `FuriganaEngine.rubyRuns`도 공백 run을 보존해 제목 좌표를 UTF-16으로 맞췄다 · bd: qn-hj7
 - macos 플로팅 카드 크래시 — 카드 NSPanel이 프레임 애니메이션 중 SwiftUI `updateAnimatedWindowSize`와 재진입해 AppKit 제약 업데이트 패스가 한도를 넘고 `NSGenericException`/SIGTRAP으로 종료됐다(11-21 15:30, 11-22 20:07 2건). `NSHostingView.sizingOptions = []`로 SwiftUI의 창 크기 관리(contentMin/Max·preferredSize)를 끄고, 호스팅 뷰를 일반 `NSView` 컨테이너에 담고, 창 크기를 `contentMinSize`/`contentMaxSize`로 고정. perf 영향 없음(패널 생성 1회) · bd: qn-bj5
 
 ### Added
+- macos 업데이트 확인 — GitHub `releases/latest`를 확인해 새 태그가 있으면 메뉴 막대와 설정에 표시하고, 릴리스 노트 시트와 `릴리스 페이지 열기`를 제공한다. 확인 주기(앱을 켤 때마다·하루에 한 번·일주일에 한 번·확인하지 않음)와 마지막 확인 시각을 저장하며, 인앱 설치·Sparkle은 쓰지 않는다. `v*.*.*` 태그로 ZIP/DMG를 만드는 GitHub Actions 릴리스 워크플로 추가 · bd: qn-9h4
+- macos 읽기 하이라이트 — 읽어 주는 소리와 본문을 맞춰 지금 읽는 단어에 금색 밑줄을 표시한다. 문장 카드·리더 상단 제목·플로팅 카드 제목에서 동작한다. Apple 음성은 `willSpeakRangeOfSpeechString`, Edge 음성은 `WordBoundary` 타이밍을 MP3 옆 JSON 사이드카로 캐시해 사용하며, 헬퍼가 없거나 구캐시면 기존 문장 하이라이트만 유지한다. 자동 스크롤·`data.json` 스키마 변경 없음 · bd: qn-hj7
 - macos 이번 주 도전 — `한 판` 로비에 ISO 주차로 도는 3판 묶음을 더했다. 테마 6개(旅·食·自然·言葉·夜·思い出)가 주마다 돌고, 한 테마는 기억 뒤집기·단어 짝·문장 조각 3판이다. 순서는 자유이며 셋을 모두 끝내면 그 주의 栞 1장이 남는다. 완료 기록은 `w-<주차>-<테마>-<번호>`라 같은 테마가 다시 와도 새 주차로 센다. 벌·스트릭·알림 없음
 - macos 栞帖 — 모은 栞을 로비 가로 카드로 보여 준다. 카드에는 테마와 그 주의 월요일 날짜가 남고, 주가 지나도 사라지지 않는다. 저장은 기존 `games.progress.v1`의 `bookmarks[]`
 - macos 기억 뒤집기 — 3~6쌍을 뒤집어 짝을 맞춘다. 일본어 자유 놀이는 아는 가나↔읽기(같은 소리 중복 제거), 영어는 단어↔뜻, 주간 판은 테마 단어 6쌍. 틀린 짝은 잠시 보였다가 조용히 뒤집히고 계속 고를 수 있다

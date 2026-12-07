@@ -442,6 +442,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var launchAtLogin: Bool
     /// 앱을 시작할 때 메인 창을 열지.
     public var openMainWindowAtLaunch: Bool
+    /// GitHub Releases를 얼마나 자주 확인할지.
+    public var updateCheckFrequency: UpdateCheckFrequency
 
     public init(
         intervalMinutes: Int = 30,
@@ -476,7 +478,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         englishVoiceIdentifier: String? = nil,
         showInDock: Bool = false,
         launchAtLogin: Bool = false,
-        openMainWindowAtLaunch: Bool = false
+        openMainWindowAtLaunch: Bool = false,
+        updateCheckFrequency: UpdateCheckFrequency = .weekly
     ) {
         self.intervalMinutes = intervalMinutes
         self.holdSeconds = holdSeconds
@@ -511,6 +514,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.showInDock = showInDock
         self.launchAtLogin = launchAtLogin
         self.openMainWindowAtLaunch = openMainWindowAtLaunch
+        self.updateCheckFrequency = updateCheckFrequency
     }
 
     public init(from decoder: Decoder) throws {
@@ -548,6 +552,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? false
         launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
         openMainWindowAtLaunch = try c.decodeIfPresent(Bool.self, forKey: .openMainWindowAtLaunch) ?? false
+        updateCheckFrequency = try c.decodeIfPresent(UpdateCheckFrequency.self, forKey: .updateCheckFrequency) ?? .weekly
     }
 
     public static let `default` = AppSettings()

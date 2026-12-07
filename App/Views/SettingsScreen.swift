@@ -21,6 +21,7 @@ struct SettingsScreen: View {
     @ObservedObject private var usage = TranslationUsageStore.shared
 
     @State private var confirmingReset = false
+    @State private var showingUpdateSheet = false
     @State private var editingProvider: TranslationProvider?
     @State private var confirmingRetranslate = false
     @State private var retranslateLanguage: ContentLanguage?
@@ -72,6 +73,14 @@ struct SettingsScreen: View {
             }
         } message: {
             Text(L("모은 글과 글자는 그대로 남아요. 관심사와 노출 리듬만 다시 고릅니다."))
+        }
+        .sheet(isPresented: $showingUpdateSheet) {
+            if let update = model.availableUpdate {
+                UpdateNotesSheet(
+                    update: update,
+                    onOpenRelease: { model.openReleasePage(update) }
+                )
+            }
         }
     }
 
@@ -187,9 +196,10 @@ struct SettingsScreen: View {
                     infoRow(L("수집"), value: model.isCollecting ? L("모으는 중") : L("다음 확인 %@", model.nextCollectionText))
                     infoRow(L("본문 캐시"), value: cacheSizeText)
                     infoRow(L("AI 호출"), value: L("오늘 %d건", usage.todayTotals.calls))
-                    infoRow(L("버전"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")
                 }
             }
+
+            updateCard
 
             card(title: L("앱 동작"), detail: L("Dock·로그인·시작")) {
                 VStack(spacing: 6) {
@@ -267,6 +277,97 @@ struct SettingsScreen: View {
                         .foregroundStyle(QNColor.faint)
                 }
             }
+        }
+    }
+
+    // MARK: - Update
+
+    private var updateCard: some View {
+        card(title: L("업데이트"), detail: L("GitHub Releases")) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Text("QuickHeadline \(model.currentVersion)")
+                        .font(QNFont.body(12))
+                        .foregroundStyle(QNColor.textSoft)
+                    Spacer(minLength: 8)
+                    updateStatusView
+                }
+
+                labeledRow(
+                    L("확인 주기"),
+                    detail: L("새 버전이 있으면 메뉴 막대에 표시해요")
+                ) {
+                    menuControl(title: updateFrequencyLabel(model.settings.updateCheckFrequency)) {
+                        ForEach(UpdateCheckFrequency.allCases) { frequency in
+                            Button {
+                                model.updateSettings { $0.updateCheckFrequency = frequency }
+                            } label: {
+                                if model.settings.updateCheckFrequency == frequency {
+                                    Label(updateFrequencyLabel(frequency), systemImage: "checkmark")
+                                } else {
+                                    Text(updateFrequencyLabel(frequency))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HStack {
+                    Button(L("지금 확인")) {
+                        Task { await model.checkForUpdate() }
+                    }
+                    .buttonStyle(QNSecondaryButtonStyle())
+                    .disabled(model.updateState == .checking)
+
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var updateStatusView: some View {
+        switch model.updateState {
+        case .idle:
+            Text(L("아직 확인하지 않았어요"))
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.faint)
+        case .checking:
+            HStack(spacing: 5) {
+                ProgressView()
+                    .controlSize(.small)
+                    .scaleEffect(0.7)
+                Text(L("확인 중…"))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.muted)
+            }
+        case .upToDate:
+            Label(L("최신 버전을 쓰고 있어요"), systemImage: "checkmark.circle.fill")
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.jade)
+        case .updateAvailable(let update):
+            Button {
+                showingUpdateSheet = true
+            } label: {
+                Label(L("%@ 사용 가능", update.version), systemImage: "arrow.down.circle.fill")
+                    .font(QNFont.caption(10.5).weight(.semibold))
+                    .foregroundStyle(QNColor.gold)
+            }
+            .buttonStyle(.plain)
+        case .unavailable(let message):
+            Label(message, systemImage: "exclamationmark.triangle")
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.muted)
+                .lineLimit(2)
+        }
+    }
+
+    private func updateFrequencyLabel(_ frequency: UpdateCheckFrequency) -> String {
+        switch frequency {
+        case .atLaunch: return L("앱을 켤 때마다")
+        case .daily: return L("하루에 한 번")
+        case .weekly: return L("일주일에 한 번")
+        case .never: return L("확인하지 않음")
         }
     }
 

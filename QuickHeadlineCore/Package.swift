@@ -8,7 +8,10 @@ let package = Package(
         .library(name: "QuickHeadlineCore", targets: ["QuickHeadlineCore"])
     ],
     targets: [
-        .target(name: "QuickHeadlineCore"),
+        .target(
+            name: "QuickHeadlineCore",
+            resources: [.copy("Resources/edge_tts_helper.py")]
+        ),
         .testTarget(name: "QuickHeadlineCoreTests", dependencies: ["QuickHeadlineCore"])
     ],
     swiftLanguageModes: [.v5]

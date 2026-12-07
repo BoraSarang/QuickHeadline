@@ -28,7 +28,8 @@ No notifications, badges, streaks, scores, or study plans. Reading is the point.
 4. Clicking the card opens the story in the main window. The original body
    appears immediately. Tap **Show help** to expand sentence readings and
    meanings, or tap a single word for its reading and meaning. Sentences can be
-   replayed, and the reader scrolls to follow the sentence being spoken.
+   replayed; the reader scrolls to follow the sentence being spoken, and the
+   word being read is underlined in gold.
 5. The Character book shows unique-character coverage against the 5% meter for
    Japanese. English reading does not use the character book or furigana.
 
@@ -58,8 +59,22 @@ stories are never deleted just because you have not read them.
 - Edge TTS with a local MP3 cache, prefetching, 0.8× / 1.0× / 1.2× rates, and
   automatic Apple voice fallback. Cache size can be checked and cleared in
   Settings → Reading → Voice.
+- Read-aloud that follows the text. Apple voices report the spoken range
+  directly; Edge TTS returns word timings that are cached as a JSON sidecar
+  next to the MP3. The word being read is underlined in gold in the sentence
+  card, the reader's title, and the floating card title. The page keeps its own
+  scroll position — only sentence changes move the reader.
+- A character book and a quiet game shelf. The character book tracks unique
+  characters against the 5% meter for Japanese. After you have read something,
+  `한 판` appears in the sidebar with short games built only from characters,
+  words, and sentences you have already met — kana path, hidden character, word
+  chain, listening, memory, bingo, and more. No scores, streaks, or reminders.
 - Local-first storage: JSON in Application Support, story bodies cached on disk,
   no account, server, analytics, or telemetry.
+- Update check through GitHub Releases: the app looks at `releases/latest`
+  (every launch, daily, weekly, or never), shows release notes in a sheet, and
+  opens the release page in your browser. There is no in-app installer; a new
+  version appears in the menu bar until you install it yourself.
 - Seven settings pages: General, Language, Exposure, Categories, Reading,
   Collection, Sources.
 - Seeded categories per language (Japanese: Travel, Daily life, Food, Essay,
@@ -152,7 +167,7 @@ String Catalog stay in sync with the source.
 | API keys | `~/Library/Application Support/QuickHeadline/secrets.json` (0600) |
 | Stories, character history, word taps | `~/Library/Application Support/QuickHeadline/data.json` |
 | Cached story bodies | `~/Library/Application Support/QuickHeadline/articles/` |
-| Edge TTS MP3 cache | `~/Library/Application Support/QuickHeadline/tts/` |
+| Edge TTS MP3 cache and word timings | `~/Library/Application Support/QuickHeadline/tts/` |
 | Debug log (in memory) | Settings → General → Debug log, secrets masked |
 
 On first launch the app copies the old `QuickNihongo` Application Support folder
@@ -231,7 +246,7 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 4. 카드를 클릭하면 메인 창에서 본문을 엽니다. **원문 본문이 바로 보입니다.**
    상단의 **도움 보기**를 누르면 문장별 발음과 뜻이 펼쳐지고, 단어를 누르면 그
    단어만 발음과 뜻을 확인할 수 있습니다. 문장을 다시 재생할 수 있으며, 읽어
-   주는 문장으로 화면이 자동 스크롤됩니다.
+   주는 문장으로 화면이 자동 스크롤되고 지금 읽는 단어에는 금색 밑줄이 따라옵니다.
 5. 글자 도감은 일본어 전용입니다. 고유 글자 커버리지를 5% 미터로 확인합니다.
    5%는 성공이지 결승선이 아닙니다.
 
@@ -258,8 +273,20 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 - Edge TTS MP3 캐시, 다음 문장 미리 합성, 0.8× / 1.0× / 1.2× 배속, Apple 음성
   자동 폴백을 지원합니다. 설정 → 읽기 → 음성에서 캐시 크기를 확인하고 비울 수
   있습니다.
+- 소리를 따라가는 하이라이트. Apple 음성은 발화 범위를 직접 알려 주고, Edge TTS는
+  단어 타이밍을 MP3 옆 JSON 사이드카로 캐시합니다. 지금 읽는 단어에 문장 카드·리더
+  제목·플로팅 카드 제목 모두 금색 밑줄이 붙습니다. 화면 스크롤은 문장이 바뀔 때만
+  움직이고 단어 하이라이트가 페이지를 끌고 가지 않습니다.
+- 글자 도감과 조용한 놀이 선반. 도감은 일본어 고유 글자 커버리지를 5% 미터로
+  보여 줍니다. 무언가를 읽고 나면 사이드바에 `한 판`이 나타나고, 이미 만난
+  글자·단어·문장만으로 가나 길·숨은 글자·단어 사슬·듣기·기억 뒤집기·빙고 같은
+  짧은 놀이를 할 수 있습니다. 점수·스트릭·알림은 없습니다.
 - 로컬 우선: Application Support의 JSON과 본문 캐시. 계정·서버·분석·텔레메트리
   없음.
+- GitHub Releases로 새 버전을 확인합니다. 앱을 켤 때마다·하루에 한 번·일주일에
+  한 번·확인하지 않음 중에서 고르고, 릴리스 노트는 시트로, 내려받기는 릴리스
+  페이지로 안내합니다. 인앱 설치 프로그램은 없으며, 직접 설치할 때까지 새 버전
+  표시가 메뉴 막대에 남습니다.
 - 설정 7개: 일반, 언어, 노출, 카테고리, 읽기, 수집, 소스.
 - 언어별 기본 카테고리(일본어: 여행, 일상, 음식, 에세이, 만화·창작, IT·일;
   영어: 여행, 라이프스타일, 문화, 뉴스)와 직접 추가한 RSS/글 주소를 지원합니다.
@@ -340,7 +367,7 @@ python3 Scripts/make-strings.py
 | API 키 | `~/Library/Application Support/QuickHeadline/secrets.json` (0600) |
 | 글·글자 기록·단어장 | `~/Library/Application Support/QuickHeadline/data.json` |
 | 본문 캐시 | `~/Library/Application Support/QuickHeadline/articles/` |
-| Edge TTS MP3 캐시 | `~/Library/Application Support/QuickHeadline/tts/` |
+| Edge TTS MP3 캐시·단어 타이밍 | `~/Library/Application Support/QuickHeadline/tts/` |
 | 디버그 로그(메모리) | 설정 → 일반 → 디버그 로그, 민감 정보 마스킹 |
 
 첫 실행에서 이전 `QuickNihongo` Application Support 폴더를 복사하고 `qn.*`

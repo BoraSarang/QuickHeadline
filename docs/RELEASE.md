@@ -2,14 +2,15 @@
 
 > 대상: QuickHeadline `0.1.0` (Apple Silicon, macOS 26+)
 > 배포 채널: **GitHub Releases 또는 직접 설치만** — 앱 스토어 배포 금지 [HARD]
-> 현재 상태: Release 빌드·테스트 통과, **adhoc 서명**. Developer ID 인증서와
-> Git 원격 저장소가 없어 서명·공증·게시는 보류.
+> 현재 상태: Release 빌드·테스트 통과, **ad-hoc 서명**, `origin`
+> `github.com/BoraSarang/QuickHeadline` 연결됨. Developer ID 인증서가 없어
+> 공증은 보류하고, `v*.*.*` 태그 푸시로 CI가 ZIP/DMG와 릴리스를 만든다.
 
 ## 1. 현재 가능한 산출물
 
 ```sh
 cd /Users/lee/Documents/Apps/QuickHeadline
-./build_and_run.sh release macos --no-run
+./Scripts/build.sh Release
 
 mkdir -p dist
 ditto -c -k --keepParent \
@@ -93,25 +94,25 @@ spctl -a -vvv -t install build/Build/Products/Release/QuickHeadline.app
 
 ## 4. GitHub Releases
 
-선행 조건: 공개 저장소와 `origin` 원격.
+정본은 `.github/workflows/release.yml`. `v*.*.*` 태그를 푸시하면 CI가
+`project.yml`의 `MARKETING_VERSION`과 태그를 대조한 뒤 테스트 → Release 빌드
+→ ad-hoc 서명 → ZIP/DMG → `gh release create`까지 수행한다.
 
 ```sh
-git remote add origin git@github.com:USER/QuickHeadline.git
-git push -u origin main
-
-gh release create v0.1.0 \
-  dist/QuickHeadline-0.1.0-macos-arm64.zip \
-  dist/QuickHeadline-0.1.0-macos-arm64.zip.sha256 \
-  --title 'QuickHeadline 0.1.0' \
-  --notes-file docs/CHANGELOG.md
+# 1) 버전 범프: project.yml MARKETING_VERSION / CURRENT_PROJECT_VERSION
+# 2) 릴리스 노트: release-notes/v0.2.0.md (없으면 자동 생성)
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-릴리스 노트에는 최소 다음을 적는다.
-
-- macOS 26+ / Apple Silicon
-- Edge TTS는 선택 사항(`pipx install edge-tts`), 없으면 Apple 음성
-- 데이터 위치 `~/Library/Application Support/QuickHeadline`
-- 구 `QuickNihongo` 데이터는 첫 실행에서 복사되며 원본은 보존
+- 릴리스 본문은 `release-notes/<tag>.md`가 있으면 그 파일, 없으면
+  `--generate-notes`. 노트에는 macOS 26+ / Apple Silicon, 첫 실행
+  **우클릭 → 열기**, Edge TTS 선택 사항을 적는다.
+- 산출물: `QuickHeadline-v0.2.0-macos.zip`, `QuickHeadline-v0.2.0-macos.dmg`.
+- Developer ID가 생기면 워크플로의 ad-hoc 서명 단계를 Developer ID +
+  `notarytool` + `stapler`로 교체한다(2·3절 절차).
+- 앱은 `releases/latest`만 확인하고 인앱 설치하지 않는다
+  (`docs/plans/PLAN_UPDATE.md`).
 
 ## 5. 스모크 체크리스트
 
@@ -119,7 +120,7 @@ gh release create v0.1.0 \
 
 - [x] `cd QuickHeadlineCore && swift test` — 77개 통과
 - [x] `Scripts/build.sh Debug` — BUILD SUCCEEDED
-- [x] `./build_and_run.sh release macos --no-run` — BUILD SUCCEEDED
+- [x] `./Scripts/build.sh Release` — BUILD SUCCEEDED
 - [x] Release 번들 버전·아키텍처·번들 ID 확인
 - [x] Edge 캐시 재사용: 같은 문장·목소리·배속 → 같은 MP3, 수정 시각 불변
 - [x] 배속 변경 → 새 MP3

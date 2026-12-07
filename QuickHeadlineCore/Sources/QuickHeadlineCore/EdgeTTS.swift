@@ -59,6 +59,41 @@ public enum EdgeTTS {
 
     public static var isInstalled: Bool { binaryPath() != nil }
 
+    /// 번들에 포함한 단어 타이밍 헬퍼. 없으면 문장 단위 하이라이트만 쓴다.
+    public static func helperPath() -> URL? {
+        Bundle.module.url(forResource: "edge_tts_helper", withExtension: "py")
+    }
+
+    /// edge-tts CLI의 shebang에서 같은 모듈이 설치된 인터프리터를 찾는다.
+    /// shebang이 `/usr/bin/env`면 PATH 해석이 필요하므로 건너뛰고 형제 경로를 본다.
+    public static func pythonPath() -> URL? {
+        if let binary = binaryPath(),
+           let handle = try? FileHandle(forReadingFrom: binary) {
+            defer { try? handle.close() }
+            if let data = try? handle.read(upToCount: 256),
+               let firstLine = String(data: data, encoding: .utf8)?
+                .split(separator: "\n", maxSplits: 1).first,
+               firstLine.hasPrefix("#!") {
+                let command = firstLine.dropFirst(2)
+                    .trimmingCharacters(in: .whitespaces)
+                if !command.contains("env") {
+                    let interpreter = command.split(separator: " ").last.map(String.init) ?? command
+                    if FileManager.default.isExecutableFile(atPath: interpreter) {
+                        return URL(fileURLWithPath: interpreter)
+                    }
+                }
+            }
+        }
+        guard let directory = binaryPath()?.deletingLastPathComponent() else { return nil }
+        for name in ["python3", "python"] {
+            let candidate = directory.appendingPathComponent(name)
+            if FileManager.default.isExecutableFile(atPath: candidate.path) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
     /// 0.8 / 1.0 / 1.2 배속 → -20% / 0% / +20%.
     public static func ratePercent(_ rate: Double) -> Int {
         let percent = (rate - 1.0) * 100
@@ -178,7 +213,7 @@ public enum EdgeTTSCache {
             options: [.skipsHiddenFiles]
         ) else { return false }
         var ok = true
-        for file in files where file.pathExtension.lowercased() == "mp3" {
+        for file in files where ["mp3", "json"].contains(file.pathExtension.lowercased()) {
             do { try fm.removeItem(at: file) } catch { ok = false }
         }
         return ok
@@ -202,6 +237,8 @@ public enum EdgeTTSCache {
             guard total > maxBytes else { break }
             if (try? FileManager.default.removeItem(at: entry.url)) != nil {
                 total -= entry.size
+                let timing = entry.url.deletingPathExtension().appendingPathExtension("json")
+                try? FileManager.default.removeItem(at: timing)
             }
         }
     }
@@ -234,6 +271,22 @@ public actor EdgeTTSClient {
         let key = EdgeTTS.cacheKey(text: text, voice: voice, ratePercent: ratePercent)
         let url = dir.appendingPathComponent(key).appendingPathExtension("mp3")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// 같은 캐시 키의 단어 타이밍 사이드카. 구버전 캐시에는 없을 수 있다.
+    public nonisolated func cues(text: String, voice: String, ratePercent: Int) -> [SpeechCue] {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty,
+              let dir = try? QNPaths.appSupport().appendingPathComponent("tts", isDirectory: true) else {
+            return []
+        }
+        let key = EdgeTTS.cacheKey(text: clean, voice: voice, ratePercent: ratePercent)
+        let url = dir.appendingPathComponent(key).appendingPathExtension("json")
+        guard let data = try? Data(contentsOf: url),
+              let timing = try? JSONDecoder().decode(SpeechTiming.self, from: data) else {
+            return []
+        }
+        return timing.cues
     }
 
     @discardableResult
@@ -276,20 +329,109 @@ public actor EdgeTTSClient {
         ratePercent: Int,
         target: URL
     ) async throws -> URL {
-        guard let binary = EdgeTTS.binaryPath() else { throw EdgeTTSError.notInstalled }
-        let temporary = target.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension("mp3")
+        let directory = target.deletingLastPathComponent()
+        let token = UUID().uuidString
+        let temporary = directory.appendingPathComponent(token).appendingPathExtension("mp3")
+        let temporaryTiming = directory.appendingPathComponent(token).appendingPathExtension("json")
+        let targetTiming = target.deletingPathExtension().appendingPathExtension("json")
 
-        let result = await withCheckedContinuation { (continuation: CheckedContinuation<Result<Void, EdgeTTSError>, Never>) in
-            let process = Process()
-            process.executableURL = binary
-            process.arguments = EdgeTTS.arguments(
+        let usedHelper = await synthesizeWithHelper(
+            text: text,
+            voice: voice,
+            ratePercent: ratePercent,
+            media: temporary,
+            timing: temporaryTiming
+        )
+        if !usedHelper {
+            try? FileManager.default.removeItem(at: temporaryTiming)
+            if let error = await synthesizeWithCLI(
                 text: text,
                 voice: voice,
                 ratePercent: ratePercent,
-                outputPath: temporary.path
+                output: temporary
+            ) {
+                try? FileManager.default.removeItem(at: temporary)
+                throw error
+            }
+        }
+
+        let size = (try? FileManager.default.attributesOfItem(atPath: temporary.path)[.size] as? Int) ?? 0
+        guard size > 0 else {
+            try? FileManager.default.removeItem(at: temporary)
+            try? FileManager.default.removeItem(at: temporaryTiming)
+            throw EdgeTTSError.processFailed("빈 파일")
+        }
+        do {
+            if FileManager.default.fileExists(atPath: target.path) {
+                try FileManager.default.removeItem(at: target)
+            }
+            try FileManager.default.moveItem(at: temporary, to: target)
+            if FileManager.default.fileExists(atPath: temporaryTiming.path) {
+                if FileManager.default.fileExists(atPath: targetTiming.path) {
+                    try FileManager.default.removeItem(at: targetTiming)
+                }
+                try FileManager.default.moveItem(at: temporaryTiming, to: targetTiming)
+            }
+            return target
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            try? FileManager.default.removeItem(at: temporaryTiming)
+            throw EdgeTTSError.cacheFailed(error.localizedDescription)
+        }
+    }
+
+    /// 번들 파이썬 헬퍼로 미디어와 단어 타이밍을 함께 만든다.
+    /// 헬퍼·인터프리터가 없거나 실패하면 CLI로 넘어가 문장 단위로 읽는다.
+    private nonisolated static func synthesizeWithHelper(
+        text: String,
+        voice: String,
+        ratePercent: Int,
+        media: URL,
+        timing: URL
+    ) async -> Bool {
+        guard let helper = EdgeTTS.helperPath(), let python = EdgeTTS.pythonPath() else {
+            return false
+        }
+        let arguments = [
+            helper.path,
+            "--text", text,
+            "--voice", voice,
+            "--rate", EdgeTTS.rateArgument(ratePercent),
+            "--media", media.path,
+            "--timing", timing.path
+        ]
+        guard case .success = await execute(python, arguments: arguments) else { return false }
+        return FileManager.default.fileExists(atPath: media.path)
+    }
+
+    private nonisolated static func synthesizeWithCLI(
+        text: String,
+        voice: String,
+        ratePercent: Int,
+        output: URL
+    ) async -> EdgeTTSError? {
+        guard let binary = EdgeTTS.binaryPath() else { return .notInstalled }
+        let result = await execute(
+            binary,
+            arguments: EdgeTTS.arguments(
+                text: text,
+                voice: voice,
+                ratePercent: ratePercent,
+                outputPath: output.path
             )
+        )
+        if case .failure(let error) = result { return error }
+        return nil
+    }
+
+    private nonisolated static func execute(
+        _ executable: URL,
+        arguments: [String]
+    ) async -> Result<Void, EdgeTTSError> {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Result<Void, EdgeTTSError>, Never>) in
+            let process = Process()
+            process.executableURL = executable
+            process.arguments = arguments
             let errorPipe = Pipe()
             process.standardError = errorPipe
             process.standardOutput = FileHandle.nullDevice
@@ -326,28 +468,6 @@ public actor EdgeTTSClient {
                     }
                 }
                 finish(.failure(.timeout))
-            }
-        }
-
-        switch result {
-        case .failure(let error):
-            try? FileManager.default.removeItem(at: temporary)
-            throw error
-        case .success:
-            let size = (try? FileManager.default.attributesOfItem(atPath: temporary.path)[.size] as? Int) ?? 0
-            guard size > 0 else {
-                try? FileManager.default.removeItem(at: temporary)
-                throw EdgeTTSError.processFailed("빈 파일")
-            }
-            do {
-                if FileManager.default.fileExists(atPath: target.path) {
-                    try FileManager.default.removeItem(at: target)
-                }
-                try FileManager.default.moveItem(at: temporary, to: target)
-                return target
-            } catch {
-                try? FileManager.default.removeItem(at: temporary)
-                throw EdgeTTSError.cacheFailed(error.localizedDescription)
             }
         }
     }

@@ -15,6 +15,8 @@ struct RubyText: NSViewRepresentable {
     var lineSpacing: CGFloat? = nil
     var alignment: NSTextAlignment = .left
     var maxLines: Int? = nil
+    /// 지금 읽는 단어의 `text` 기준 UTF-16 범위. 제목 읽기 동기화에 쓴다.
+    var highlightRange: NSRange? = nil
 
     func makeNSView(context: Context) -> RubyNSView {
         let view = RubyNSView()
@@ -30,7 +32,8 @@ struct RubyText: NSViewRepresentable {
             showRuby: showRuby,
             lineSpacing: lineSpacing ?? max(4, size * 0.32),
             alignment: alignment,
-            maxLines: maxLines
+            maxLines: maxLines,
+            highlightRange: highlightRange
         )
     }
 
@@ -59,7 +62,8 @@ final class RubyNSView: NSView {
         showRuby: Bool,
         lineSpacing: CGFloat,
         alignment: NSTextAlignment,
-        maxLines: Int?
+        maxLines: Int?,
+        highlightRange: NSRange? = nil
     ) {
         fontSize = size
         self.lineSpacing = lineSpacing
@@ -92,6 +96,30 @@ final class RubyNSView: NSView {
                 )
             }
             result.append(piece)
+        }
+        if let highlightRange, highlightRange.length > 0 {
+            let length = result.length
+            let start = min(max(0, highlightRange.location), length)
+            let end = min(length, max(start, highlightRange.location + highlightRange.length))
+            if end > start {
+                let range = NSRange(location: start, length: end - start)
+                let gold = NSColor(QNColor.gold)
+                result.addAttribute(
+                    .backgroundColor,
+                    value: gold.withAlphaComponent(0.20),
+                    range: range
+                )
+                result.addAttribute(
+                    .underlineStyle,
+                    value: NSUnderlineStyle.single.rawValue,
+                    range: range
+                )
+                result.addAttribute(
+                    .underlineColor,
+                    value: gold.withAlphaComponent(0.85),
+                    range: range
+                )
+            }
         }
         attributed = result
         invalidateIntrinsicContentSize()
@@ -272,6 +300,11 @@ struct ThreeLineTitle: View {
     var showPronunciation: Bool = true
     var showMeaning: Bool = true
     var maxTitleLines: Int? = nil
+    /// 발음·뜻 줄 수 상한. 플로팅 카드처럼 높이가 고정된 곳에서 넘침을 막는다.
+    var maxPronunciationLines: Int? = nil
+    var maxMeaningLines: Int? = nil
+    /// 제목을 읽는 중일 때 현재 단어의 `japanese` 기준 UTF-16 범위.
+    var spokenRange: NSRange? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
@@ -280,7 +313,8 @@ struct ThreeLineTitle: View {
                 size: jpSize,
                 weight: .semibold,
                 showRuby: showFurigana,
-                maxLines: maxTitleLines
+                maxLines: maxTitleLines,
+                highlightRange: spokenRange
             )
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(japanese)
@@ -288,6 +322,8 @@ struct ThreeLineTitle: View {
                 Text(pronunciation)
                     .font(QNFont.pron(pronSize))
                     .foregroundStyle(QNColor.jade)
+                    .lineLimit(maxPronunciationLines)
+                    .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                     .accessibilityLabel(L("발음 %@", pronunciation))
@@ -296,6 +332,8 @@ struct ThreeLineTitle: View {
                 Text(meaningPending ? meaningPendingLabel : meaning)
                     .font(QNFont.meaning(meaningSize))
                     .foregroundStyle(meaningPending ? QNColor.faint : QNColor.textSoft)
+                    .lineLimit(maxMeaningLines)
+                    .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
@@ -310,6 +348,7 @@ struct TokenChip: View {
     var size: CGFloat = 20
     var showFurigana: Bool = true
     var highlightNew: Bool = false
+    var highlightSpoken: Bool = false
     var onTap: (() -> Void)?
     @State private var hovering = false
 
@@ -358,6 +397,11 @@ struct TokenChip: View {
         token.surface.count == 1 && token.surface.rangeOfCharacter(from: .punctuationCharacters) != nil
     }
 
+    /// 읽는 중인 단어는 은은한 금색 배경으로 표시한다.
+    private var spokenFill: Color {
+        highlightSpoken ? QNColor.gold.opacity(0.20) : Color.clear
+    }
+
     var body: some View {
         if isPunctuation {
             Text(token.surface)
@@ -365,6 +409,12 @@ struct TokenChip: View {
                 .foregroundStyle(QNColor.text.opacity(0.8))
                 .padding(.top, showFurigana ? 15 : 0)
                 .padding(.horizontal, 0.5)
+                .background {
+                    // 배경만 넓혀 하이라이트가 켜질 때 글자가 밀리지 않게 한다.
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(spokenFill)
+                        .padding(.horizontal, -2.5)
+                }
         } else {
             Button(action: { onTap?() }) {
                 VStack(spacing: 1) {
@@ -382,10 +432,15 @@ struct TokenChip: View {
                 .padding(.vertical, 1)
                 .background(
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(hovering ? QNColor.surface2 : Color.clear)
+                        .fill(highlightSpoken ? spokenFill : (hovering ? QNColor.surface2 : Color.clear))
                 )
                 .overlay(alignment: .bottom) {
-                    if highlightNew {
+                    if highlightSpoken {
+                        Rectangle()
+                            .fill(QNColor.gold.opacity(0.85))
+                            .frame(height: 2)
+                            .offset(y: 2)
+                    } else if highlightNew {
                         Rectangle()
                             .fill(QNColor.gold.opacity(0.55))
                             .frame(height: 2)

@@ -31,6 +31,8 @@ struct MenuBarPopoverView: View {
         .onAppear {
             // 메인 창이 처음부터 숨겨진 경우에도 여기서 openWindow를 확보한다.
             model.openWindowAction = openWindow
+            // 설정한 주기가 지났으면 팝오버를 열 때 조용히 확인한다.
+            Task { await model.maybeAutoCheckForUpdate() }
         }
     }
 
@@ -229,6 +231,26 @@ struct MenuBarPopoverView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 2) {
+            if let update = model.availableUpdate {
+                Button {
+                    closePopover()
+                    UpdateSheetPresenter.shared.show(update: update) {
+                        model.openReleasePage(update)
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 8.5))
+                        Text(L("새 버전 %@ · 릴리스 노트 보기", update.version))
+                            .font(QNFont.caption(9).weight(.semibold))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(QNColor.gold)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 3)
+            }
             HStack(spacing: 4) {
                 Image(systemName: "bell.slash")
                     .font(.system(size: 8))

@@ -12,8 +12,9 @@ struct ReaderView: View {
     @State private var selectedToken: Token?
     @State private var wordMeaning: String?
     @State private var loadingMeaning = false
-    /// 리더에서 뜻·발음을 펼치는 도움 모드. 기본은 접힌 상태다.
-    @State private var helpExpanded = false
+    /// 리더에서만 도움(발음·뜻·핵심 단어)을 켜고 끄는 임시 상태.
+    /// nil이면 언어별 설정을 그대로 따르고, true/false면 설정보다 우선한다.
+    @State private var helpOverride: Bool?
 
     private var live: Article {
         model.article(with: article.id) ?? article
@@ -25,14 +26,21 @@ struct ReaderView: View {
 
     /// 가운데 줄: 일본어는 발음, 영어는 핵심 단어 뜻.
     private var showsMiddleLine: Bool {
+        if let helpOverride { return helpOverride }
         switch live.language {
-        case .japanese: return display.showPronunciation || helpExpanded
-        case .english: return display.showGlossary || helpExpanded
+        case .japanese: return display.showPronunciation
+        case .english: return display.showGlossary
         }
     }
 
     private var showsMeaning: Bool {
-        display.showMeaning || helpExpanded
+        helpOverride ?? display.showMeaning
+    }
+
+    /// 상단 버튼이 지금 도움을 펼친 상태인지. 설정으로 이미 켜 둔 경우도 포함한다.
+    /// 이 값이 있어야 설정이 전부 켜져 있어도 `도움 접기`로 실제 접을 수 있다.
+    private var showsBodyHelp: Bool {
+        showsMiddleLine || showsMeaning
     }
 
     private var showsFurigana: Bool {
@@ -41,8 +49,8 @@ struct ReaderView: View {
 
     /// 도움을 펼쳤거나, 사용자가 뜻/영어 glossary를 항상 켜 두었을 때 번역이 필요하다.
     private var wantsBodyHelp: Bool {
-        if display.showMeaning || helpExpanded { return true }
-        return live.language == .english && display.showGlossary
+        if showsMeaning { return true }
+        return live.language == .english && showsMiddleLine
     }
 
     private var sentences: [Sentence] {
@@ -88,6 +96,12 @@ struct ReaderView: View {
 
     private var isPlayingArticle: Bool {
         speech.isSpeaking && speech.currentArticleID == live.id
+    }
+
+    /// 제목을 읽는 중이면 현재 단어 범위, 아니면 nil.
+    private var titleSpokenRange: NSRange? {
+        guard speech.isSpeaking, speech.currentTitleArticleID == live.id else { return nil }
+        return speech.currentSpokenRange
     }
 
     var body: some View {
@@ -171,17 +185,21 @@ struct ReaderView: View {
         .onAppear {
             if wantsBodyHelp { model.prepareBodyTranslation(live.id) }
         }
-        .onChange(of: helpExpanded) { _, expanded in
-            if expanded { model.prepareBodyTranslation(live.id) }
+        .onChange(of: helpOverride) { _, override in
+            if override == true { model.prepareBodyTranslation(live.id) }
         }
-        .onChange(of: display) { _, _ in
-            if wantsBodyHelp { model.prepareBodyTranslation(live.id) }
+        .onChange(of: display) { _, newDisplay in
+            // 설정이 바뀌면 리더의 임시 도움 상태는 다시 설정에 맡긴다.
+            helpOverride = nil
+            let needsTranslation = newDisplay.showMeaning
+                || (live.language == .english && newDisplay.showGlossary)
+            if needsTranslation { model.prepareBodyTranslation(live.id) }
         }
         .onChange(of: live.id) {
             selectedToken = nil
             wordMeaning = nil
-            helpExpanded = false
-            // 새 글은 접힌 상태로 시작한다. 사용자가 뜻/glossary를 항상 켜 둔 경우만 준비.
+            helpOverride = nil
+            // 새 글은 설정을 따른다. 뜻/glossary를 항상 켜 둔 경우만 미리 준비.
             if display.showMeaning || (live.language == .english && display.showGlossary) {
                 model.prepareBodyTranslation(live.id)
             }
@@ -231,25 +249,26 @@ struct ReaderView: View {
                 QNPill(text: L("이 글 %.1f%%", stats.percent), color: QNColor.accent)
 
                 Button {
-                    helpExpanded.toggle()
+                    // 이미 펼쳐져 있으면(설정으로 켜 둔 경우 포함) 이번엔 접는다.
+                    helpOverride = !showsBodyHelp
                 } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: helpExpanded ? "text.bubble.fill" : "text.bubble")
+                        Image(systemName: showsBodyHelp ? "text.bubble.fill" : "text.bubble")
                             .font(.system(size: 10, weight: .semibold))
-                        Text(helpExpanded ? L("도움 접기") : L("도움 보기"))
+                        Text(showsBodyHelp ? L("도움 접기") : L("도움 보기"))
                             .font(QNFont.caption(10.5).weight(.medium))
                     }
-                    .foregroundStyle(helpExpanded ? QNColor.accent : QNColor.textSoft)
+                    .foregroundStyle(showsBodyHelp ? QNColor.accent : QNColor.textSoft)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(
                         RoundedRectangle(cornerRadius: QN.rSM, style: .continuous)
-                            .fill(helpExpanded ? QNColor.accent.opacity(0.10) : QNColor.surface2)
+                            .fill(showsBodyHelp ? QNColor.accent.opacity(0.10) : QNColor.surface2)
                     )
                 }
                 .buttonStyle(.plain)
                 .help(L("본문 뜻과 발음 펼치기"))
-                .accessibilityLabel(helpExpanded ? L("도움 접기") : L("도움 보기"))
+                .accessibilityLabel(showsBodyHelp ? L("도움 접기") : L("도움 보기"))
 
                 if live.language == .japanese {
                     Button {
@@ -339,7 +358,8 @@ struct ReaderView: View {
                 meaningPending: live.titleMeaning.isEmpty,
                 meaningPendingLabel: model.isPreparingArticle(live.id) ? L("번역 중…") : L("뜻 준비 중"),
                 showPronunciation: showsMiddleLine,
-                showMeaning: showsMeaning
+                showMeaning: showsMeaning,
+                spokenRange: titleSpokenRange
             )
         }
     }
@@ -509,6 +529,7 @@ struct ReaderView: View {
                     newCharacters: model.recentlyNewCharacters,
                     currentSentenceID: speech.currentSentenceID,
                     isSpeaking: speech.isSpeaking,
+                    spokenRange: speech.currentSentenceID == sentence.id ? speech.currentSpokenRange : nil,
                     onSelect: { select($0) },
                     onTogglePlay: {
                         if speech.currentSentenceID == sentence.id && speech.isSpeaking {
@@ -652,6 +673,7 @@ struct ReaderView: View {
                     Text(L("이 글"))
                         .font(QNFont.caption(11).weight(.semibold))
                         .foregroundStyle(QNColor.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 6) {
                         QNRing(value: stats.percent, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
@@ -748,6 +770,8 @@ private struct SentenceCard: View, Equatable {
     let newCharacters: Set<String>
     let currentSentenceID: UUID?
     let isSpeaking: Bool
+    /// 지금 읽는 단어의 `sentence.text` UTF-16 범위. 이 카드가 읽는 중일 때만 값이 있다.
+    let spokenRange: NSRange?
     let onSelect: (Token) -> Void
     let onTogglePlay: () -> Void
 
@@ -765,15 +789,31 @@ private struct SentenceCard: View, Equatable {
             && lhs.newCharacters == rhs.newCharacters
             && lhs.currentSentenceID == rhs.currentSentenceID
             && lhs.isSpeaking == rhs.isSpeaking
+            && lhs.spokenRange == rhs.spokenRange
     }
 
     private var isCurrent: Bool { currentSentenceID == sentence.id }
     private var isPlaying: Bool { isSpeaking && isCurrent }
 
+    /// 발화 범위와 겹치는 토큰 인덱스. 읽는 중이 아니면 빈 집합이다.
+    private var spokenTokenOffsets: Set<Int> {
+        guard isSpeaking, let spokenRange, spokenRange.length > 0 else { return [] }
+        let ranges = SpeechCueMapper.tokenRanges(in: sentence.text, tokens: sentence.tokens)
+        var offsets: Set<Int> = []
+        for (offset, range) in ranges.enumerated() {
+            guard range.length > 0 else { continue }
+            if NSIntersectionRange(range, spokenRange).length > 0 {
+                offsets.insert(offset)
+            }
+        }
+        return offsets
+    }
+
     var body: some View {
+        let spokenTokens = spokenTokenOffsets
         VStack(alignment: .leading, spacing: 8) {
             FlowLayout(horizontalSpacing: 1, verticalSpacing: 8) {
-                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { _, token in
+                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { offset, token in
                     TokenChip(
                         token: token,
                         size: 20,
@@ -781,6 +821,7 @@ private struct SentenceCard: View, Equatable {
                         highlightNew: language == .japanese && token.surface.unicodeScalars.contains { scalar in
                             newCharacters.contains(String(Character(scalar)))
                         },
+                        highlightSpoken: spokenTokens.contains(offset),
                         onTap: {
                             onSelect(token)
                         }
