@@ -97,6 +97,20 @@ public struct TranslationProviderClient {
         guard !cleaned.isEmpty else { return [] }
         guard provider.isConfigured else { throw TranslationProviderError.notConfigured }
 
+        // 웹 엔진은 API 키·모델 없이 문단을 직접 보낸다. 계측은 청크 요청 단위로 남긴다.
+        if let engine = provider.type.webEngine {
+            return try await WebTranslateClient.translate(cleaned, engine: engine) { count in
+                onRequest?(TranslationRequestInfo(
+                    kind: purpose,
+                    count: count,
+                    providerID: provider.id,
+                    providerName: provider.name,
+                    providerType: provider.type,
+                    language: language
+                ))
+            }
+        }
+
         var output: [String] = []
         // 로컬·소형 모델은 20개보다 10~12개에서 개수 오류가 적다.
         // 원격 모델은 한 글(제목+문장 22개)을 한 번에 보낼 수 있게 24개까지 묶는다.
@@ -194,6 +208,9 @@ public struct TranslationProviderClient {
     ) async throws -> [String] {
         guard provider.type != .appleFM else { throw TranslationProviderError.notConfigured }
         guard !items.isEmpty else { return [] }
+        // 웹 엔진은 문장 맥락을 반영한 단어 뜻을 만들 수 없다. 호출부가
+        // Apple Translation 대체 경로로 넘어가도록 설정 오류로 알린다.
+        guard provider.type.webEngine == nil else { throw TranslationProviderError.notConfigured }
         guard provider.isConfigured else { throw TranslationProviderError.notConfigured }
 
         var output: [String] = []

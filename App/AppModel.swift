@@ -1445,7 +1445,7 @@ final class AppModel: ObservableObject {
                 out[source] = value
             }
             return out
-        case .ollama, .openAICompatible:
+        case .ollama, .openAICompatible, .googleWeb, .edgeWeb, .papagoWeb:
             translationAvailable = true
             do {
                 let values = try await providerClient.translate(
@@ -1531,7 +1531,8 @@ final class AppModel: ObservableObject {
         guard !missing.isEmpty else { return output }
 
         if let provider = translationProviders.effectiveProvider(for: .english),
-           provider.type != .appleFM {
+           provider.type != .appleFM,
+           !provider.type.isWebEngine {
             do {
                 let values = try await providerClient.translateGlossary(
                     missing,
