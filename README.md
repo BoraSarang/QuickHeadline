@@ -85,14 +85,17 @@ stories are never deleted just because you have not read them.
 ## Translation providers
 
 Settings (⌘,) → Language → Translation by language assigns an engine to each
-content language. Apple's on-device model is the default. Two optional engines
-can be added under Providers on the same page:
+content language. Apple's on-device model is the default. Optional engines can
+be added under Providers on the same page:
 
 - **Ollama (local)** — run `ollama serve`, pull a model (`ollama pull qwen2.5`),
   then add a provider with `http://localhost:11434` and the model name. No API key.
 - **OpenAI-compatible (remote)** — any server exposing `POST /chat/completions`
   and `GET /models` (OpenAI, OpenRouter, LM Studio, vLLM, …). Enter the base URL
   including `/v1` and an API key.
+- **Google / Edge / Papago web (unofficial)** — no API key or model. Paragraphs
+  are sent to each service's unofficial web endpoint, so they may stop working
+  at any time. Word meanings fall back to Apple Translation.
 
 Each language row picks its provider and, for remote providers, a model from the
 server's model list (refresh with the arrow). "Test connection" verifies a
@@ -299,8 +302,7 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
 ### 번역 프로바이더
 
 설정(⌘,) → 언어 → 언어별 번역에서 콘텐츠 언어마다 엔진을 배정합니다. 기본값은
-Apple 온디바이스 모델입니다. 같은 페이지의 프로바이더 목록에서 두 가지를 더
-추가할 수 있습니다.
+Apple 온디바이스 모델입니다. 같은 페이지의 프로바이더 목록에서 더 추가할 수 있습니다.
 
 - **Ollama(로컬)** — `ollama serve`를 실행하고 모델을 받은 뒤
   (`ollama pull qwen2.5`), `http://localhost:11434`와 모델 이름으로 프로바이더를
@@ -308,6 +310,9 @@ Apple 온디바이스 모델입니다. 같은 페이지의 프로바이더 목�
 - **OpenAI 호환(원격)** — `POST /chat/completions`와 `GET /models`를 제공하는
   서버(OpenAI, OpenRouter, LM Studio, vLLM 등). `/v1`을 포함한 주소와 API 키를
   넣습니다.
+- **구글·엣지·파파고 웹(비공식)** — API 키와 모델이 필요 없습니다. 번역할 문단이
+  각 서비스의 비공식 웹 엔드포인트로 전송되며, 서비스 사정에 따라 언제든 막힐 수
+  있습니다. 단어 뜻은 Apple Translation으로 대체합니다.
 
 언어 행에서 프로바이더를 고르고, 원격 프로바이더는 서버의 모델 목록에서 모델을
 선택합니다(화살표로 새로고침). `연결 테스트`는 일본어 또는 영어 샘플로 응답을

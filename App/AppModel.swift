@@ -672,7 +672,12 @@ final class AppModel: ObservableObject {
     }
 
     func nextArticle(after article: Article) -> Article? {
-        let sorted = articles
+        // 리더는 피드에서 고른 글뿐 아니라 플로팅 카드·최근 글에서도 열린다.
+        // 이때 `articles`(현재 탭 언어)를 쓰면 읽는 글과 다른 언어의 다음 글이
+        // 나온다. 읽는 글의 언어를 기준으로 같은 언어 안에서만 넘긴다.
+        let sorted = data.sortedArticles.filter {
+            $0.language == article.language && !$0.titleMeaning.isEmpty
+        }
         guard let index = sorted.firstIndex(where: { $0.id == article.id }) else { return sorted.first }
         if index + 1 < sorted.count { return sorted[index + 1] }
         return nil
@@ -1440,7 +1445,7 @@ final class AppModel: ObservableObject {
                 out[source] = value
             }
             return out
-        case .ollama, .openAICompatible:
+        case .ollama, .openAICompatible, .googleWeb, .edgeWeb, .papagoWeb:
             translationAvailable = true
             do {
                 let values = try await providerClient.translate(
@@ -1526,7 +1531,8 @@ final class AppModel: ObservableObject {
         guard !missing.isEmpty else { return output }
 
         if let provider = translationProviders.effectiveProvider(for: .english),
-           provider.type != .appleFM {
+           provider.type != .appleFM,
+           !provider.type.isWebEngine {
             do {
                 let values = try await providerClient.translateGlossary(
                     missing,

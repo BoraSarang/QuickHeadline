@@ -6,12 +6,34 @@ public enum TranslationProviderType: String, Codable, CaseIterable, Identifiable
     case appleFM
     case ollama
     case openAICompatible
+    /// 비공식 웹 번역 엔드포인트. API 키·모델·주소 없이 문단을 직접 보낸다.
+    case googleWeb
+    case edgeWeb
+    case papagoWeb
 
     public var id: String { rawValue }
 
-    /// Local/system engines do not need a network address.
-    public var needsBaseURL: Bool { self != .appleFM }
-    public var needsModel: Bool { self != .appleFM }
+    /// 웹 번역 엔진 여부. 문단이 외부 서비스로 나가는 것을 UI에서 고지한다.
+    public var isWebEngine: Bool {
+        switch self {
+        case .googleWeb, .edgeWeb, .papagoWeb: return true
+        case .appleFM, .ollama, .openAICompatible: return false
+        }
+    }
+
+    /// Local/system/web engines do not need a network address.
+    public var needsBaseURL: Bool {
+        switch self {
+        case .ollama, .openAICompatible: return true
+        case .appleFM, .googleWeb, .edgeWeb, .papagoWeb: return false
+        }
+    }
+    public var needsModel: Bool {
+        switch self {
+        case .ollama, .openAICompatible: return true
+        case .appleFM, .googleWeb, .edgeWeb, .papagoWeb: return false
+        }
+    }
     /// Ollama normally runs without a key; OpenAI-compatible servers usually need one.
     public var needsAPIKey: Bool { self == .openAICompatible }
 }
@@ -81,7 +103,7 @@ public struct TranslationProvider: Codable, Identifiable, Equatable, Sendable {
     /// True when the provider has everything needed to build a request.
     public var isConfigured: Bool {
         switch type {
-        case .appleFM:
+        case .appleFM, .googleWeb, .edgeWeb, .papagoWeb:
             return true
         case .ollama, .openAICompatible:
             return TranslationEndpoint.chat(for: self) != nil
@@ -91,7 +113,15 @@ public struct TranslationProvider: Codable, Identifiable, Equatable, Sendable {
 
     /// Template used by the "add provider" menu.
     public static func newProvider(type: TranslationProviderType, existing: [TranslationProvider]) -> TranslationProvider {
-        let base = type == .ollama ? "Ollama (로컬)" : type == .openAICompatible ? "OpenAI 호환" : "Apple Translation"
+        let base: String
+        switch type {
+        case .appleFM: base = "Apple Translation"
+        case .ollama: base = "Ollama (로컬)"
+        case .openAICompatible: base = "OpenAI 호환"
+        case .googleWeb: base = "구글 웹 번역"
+        case .edgeWeb: base = "엣지 웹 번역"
+        case .papagoWeb: base = "파파고"
+        }
         var name = base
         var n = 2
         while existing.contains(where: { $0.name == name }) {
@@ -254,7 +284,10 @@ public enum TranslationProviderStore {
 public enum TranslationEndpoint {
     /// Accepts a base URL or a complete `/chat/completions` URL.
     public static func chat(for provider: TranslationProvider) -> URL? {
-        guard provider.type != .appleFM else { return nil }
+        switch provider.type {
+        case .ollama, .openAICompatible: break
+        case .appleFM, .googleWeb, .edgeWeb, .papagoWeb: return nil
+        }
         let base = normalized(provider.baseURL)
         guard !base.isEmpty else { return nil }
         if base.hasSuffix("/chat/completions") { return URL(string: base) }
@@ -267,7 +300,10 @@ public enum TranslationEndpoint {
 
     /// Ollama exposes `/api/tags`; OpenAI-compatible servers expose `/models`.
     public static func models(for provider: TranslationProvider) -> URL? {
-        guard provider.type != .appleFM else { return nil }
+        switch provider.type {
+        case .ollama, .openAICompatible: break
+        case .appleFM, .googleWeb, .edgeWeb, .papagoWeb: return nil
+        }
         let base = normalized(provider.baseURL)
         guard !base.isEmpty else { return nil }
         if base.hasSuffix("/models") { return URL(string: base) }
@@ -290,6 +326,7 @@ public enum TranslationEndpoint {
 public enum TranslationProviderError: Error, LocalizedError, Equatable, Sendable {
     case notConfigured
     case http(Int)
+    case network
     case emptyResponse
     case invalidFormat
     case countMismatch
@@ -299,6 +336,7 @@ public enum TranslationProviderError: Error, LocalizedError, Equatable, Sendable
         switch self {
         case .notConfigured: return "번역 서버 설정을 확인해 주세요."
         case .http(let code): return "번역 서버가 응답하지 않았어요. (\(code))"
+        case .network: return "번역 서버에 연결하지 못했어요. 네트워크를 확인해 주세요."
         case .emptyResponse: return "번역 서버가 빈 응답을 보냈어요."
         case .invalidFormat: return "번역 결과 형식이 올바르지 않아요."
         case .countMismatch: return "번역 문장 수가 원문과 맞지 않아요."
@@ -309,7 +347,7 @@ public enum TranslationProviderError: Error, LocalizedError, Equatable, Sendable
     public var code: String {
         switch self {
         case .notConfigured: return "E-MACOS-MODEL-0503"
-        case .http: return "E-MACOS-MODEL-0502"
+        case .http, .network: return "E-MACOS-MODEL-0502"
         case .emptyResponse, .invalidFormat, .countMismatch: return "E-MACOS-MODEL-0504"
         case .modelsUnavailable: return "E-MACOS-MODEL-0505"
         }

@@ -193,6 +193,38 @@
         }
       }
     },
+    "%@에서 열기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 열기"
+          }
+        }
+      }
+    },
+    "%@에서 원문 보기 ↗": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View original on %@ ↗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 원문 보기 ↗"
+          }
+        }
+      }
+    },
     "%d / %d": {
       "localizations": {
         "en": {
@@ -1073,6 +1105,22 @@
         }
       }
     },
+    "API 키 없이 동작하는 비공식 웹 번역이에요. 번역할 문단이 외부 서비스로 전송되고, 서비스 사정에 따라 언제든 막힐 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs without an API key on unofficial web endpoints. Paragraphs are sent to an external service and may stop working at any time."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키 없이 동작하는 비공식 웹 번역이에요. 번역할 문단이 외부 서비스로 전송되고, 서비스 사정에 따라 언제든 막힐 수 있어요."
+          }
+        }
+      }
+    },
     "Apple Translation · 온디바이스": {
       "localizations": {
         "en": {
@@ -1697,38 +1745,6 @@
         }
       }
     },
-    "note.com에서 열기": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open on note.com"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "note.com에서 열기"
-          }
-        }
-      }
-    },
-    "note.com에서 원문 보기 ↗": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View original on note.com ↗"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "note.com에서 원문 보기 ↗"
-          }
-        }
-      }
-    },
     "note.com의 공개 RSS와 공개 기사만 읽어요. /api·/search는 쓰지 않아요.": {
       "localizations": {
         "en": {
@@ -2317,6 +2333,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "관심사"
+          }
+        }
+      }
+    },
+    "구글 웹 번역 (비공식)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google web translate (unofficial)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구글 웹 번역 (비공식)"
+          }
+        }
+      }
+    },
+    "구글 웹 번역 · 비공식": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google web translate · unofficial"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구글 웹 번역 · 비공식"
+          }
+        }
+      }
+    },
+    "구글·엣지·파파고 웹 번역은 API 키 없이 비공식 엔드포인트로 문단을 보내요. 서비스 사정에 따라 언제든 막힐 수 있어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google, Edge and Papago web translation send paragraphs to unofficial endpoints without an API key. They may stop working at any time."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구글·엣지·파파고 웹 번역은 API 키 없이 비공식 엔드포인트로 문단을 보내요. 서비스 사정에 따라 언제든 막힐 수 있어요."
           }
         }
       }
@@ -5489,6 +5553,38 @@
         }
       }
     },
+    "비공식 웹 · API 키 불필요 · 외부 전송": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unofficial web · no API key · sends externally"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비공식 웹 · API 키 불필요 · 외부 전송"
+          }
+        }
+      }
+    },
+    "비공식 웹 · 외부 전송": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unofficial web · external"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비공식 웹 · 외부 전송"
+          }
+        }
+      }
+    },
     "비슷하게 생긴 글자로 하나만 바꿔요.": {
       "localizations": {
         "en": {
@@ -7181,6 +7277,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "엔진"
+          }
+        }
+      }
+    },
+    "엣지 웹 번역 (비공식)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge web translate (unofficial)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "엣지 웹 번역 (비공식)"
+          }
+        }
+      }
+    },
+    "엣지 웹 번역 · 비공식": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge web translate · unofficial"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "엣지 웹 번역 · 비공식"
           }
         }
       }
@@ -10621,6 +10749,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "틀림"
+          }
+        }
+      }
+    },
+    "파파고 (비공식)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papago (unofficial)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파파고 (비공식)"
+          }
+        }
+      }
+    },
+    "파파고 · 비공식": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papago · unofficial"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파파고 · 비공식"
           }
         }
       }

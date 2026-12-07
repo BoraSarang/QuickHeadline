@@ -654,6 +654,31 @@ struct SettingsScreen: View {
                             } label: {
                                 Label(L("OpenAI 호환 (원격)"), systemImage: "network")
                             }
+                            Divider()
+                            Button {
+                                editingProvider = TranslationProvider.newProvider(
+                                    type: .googleWeb,
+                                    existing: model.translationProviders.providers
+                                )
+                            } label: {
+                                Label(L("구글 웹 번역 (비공식)"), systemImage: "globe")
+                            }
+                            Button {
+                                editingProvider = TranslationProvider.newProvider(
+                                    type: .edgeWeb,
+                                    existing: model.translationProviders.providers
+                                )
+                            } label: {
+                                Label(L("엣지 웹 번역 (비공식)"), systemImage: "globe")
+                            }
+                            Button {
+                                editingProvider = TranslationProvider.newProvider(
+                                    type: .papagoWeb,
+                                    existing: model.translationProviders.providers
+                                )
+                            } label: {
+                                Label(L("파파고 (비공식)"), systemImage: "globe")
+                            }
                         } label: {
                             Label(L("프로바이더 추가"), systemImage: "plus")
                                 .font(QNFont.caption(11.5).weight(.medium))
@@ -704,6 +729,13 @@ struct SettingsScreen: View {
                         .font(QNFont.caption(10))
                         .foregroundStyle(QNColor.faint)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    if model.translationProviders.providers.contains(where: { $0.type.isWebEngine }) {
+                        Text(L("구글·엣지·파파고 웹 번역은 API 키 없이 비공식 엔드포인트로 문단을 보내요. 서비스 사정에 따라 언제든 막힐 수 있어요."))
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.gold)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
 
@@ -930,6 +962,8 @@ struct SettingsScreen: View {
             return L("온디바이스 · 무료 · 오프라인")
         case .ollama, .openAICompatible:
             return "\(provider.type.displayTitle) · \(provider.baseURL)"
+        case .googleWeb, .edgeWeb, .papagoWeb:
+            return L("비공식 웹 · 외부 전송")
         }
     }
 
@@ -1422,6 +1456,8 @@ struct SettingsScreen: View {
         case .openAICompatible:
             let model = provider.model.isEmpty ? L("모델 미지정") : provider.model
             return "\(provider.baseURL) · \(model)"
+        case .googleWeb, .edgeWeb, .papagoWeb:
+            return L("비공식 웹 · API 키 불필요 · 외부 전송")
         }
     }
 

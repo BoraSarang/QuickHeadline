@@ -34,7 +34,7 @@ struct ProviderEditorSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     connectionCard
-                    if draft.type == .openAICompatible {
+                    if draft.type.needsAPIKey {
                         keyCard
                     }
                     actionsCard
@@ -91,7 +91,26 @@ struct ProviderEditorSheet: View {
                         .textFieldStyle(.roundedBorder)
                 }
 
-                if draft.type != .appleFM {
+                if draft.type.isWebEngine {
+                    HStack(alignment: .top, spacing: 7) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(QNColor.accent)
+                            .padding(.top, 1)
+                        Text(L("API 키 없이 동작하는 비공식 웹 번역이에요. 번역할 문단이 외부 서비스로 전송되고, 서비스 사정에 따라 언제든 막힐 수 있어요."))
+                            .font(QNFont.caption(10.5))
+                            .foregroundStyle(QNColor.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                            .fill(QNColor.surface2.opacity(0.6))
+                    )
+                }
+
+                if draft.type.needsBaseURL {
                     field(L("주소 (Base URL)")) {
                         VStack(alignment: .leading, spacing: 4) {
                             TextField(draft.type == .ollama ? "http://localhost:11434" : "https://api.openai.com/v1",
@@ -354,6 +373,9 @@ extension TranslationProviderType {
         case .appleFM: return L("Apple Translation · 온디바이스")
         case .ollama: return L("Ollama · 로컬")
         case .openAICompatible: return L("OpenAI 호환 · 원격")
+        case .googleWeb: return L("구글 웹 번역 · 비공식")
+        case .edgeWeb: return L("엣지 웹 번역 · 비공식")
+        case .papagoWeb: return L("파파고 · 비공식")
         }
     }
 
@@ -362,6 +384,9 @@ extension TranslationProviderType {
         case .appleFM: return "apple.logo"
         case .ollama: return "desktopcomputer"
         case .openAICompatible: return "network"
+        case .googleWeb: return "globe"
+        case .edgeWeb: return "globe"
+        case .papagoWeb: return "globe"
         }
     }
 }
