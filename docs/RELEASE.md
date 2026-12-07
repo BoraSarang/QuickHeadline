@@ -1,6 +1,6 @@
 # 릴리스 준비 — macOS
 
-> 대상: QuickHeadline `0.1.0` (Apple Silicon, macOS 26+)
+> 대상: QuickHeadline `0.2.0` (Apple Silicon, macOS 26+)
 > 배포 채널: **GitHub Releases 또는 직접 설치만** — 앱 스토어 배포 금지 [HARD]
 > 현재 상태: Release 빌드·테스트 통과, **ad-hoc 서명**, `origin`
 > `github.com/BoraSarang/QuickHeadline` 연결됨. Developer ID 인증서가 없어
@@ -15,9 +15,9 @@ cd /Users/lee/Documents/Apps/QuickHeadline
 mkdir -p dist
 ditto -c -k --keepParent \
   build/Build/Products/Release/QuickHeadline.app \
-  dist/QuickHeadline-0.1.0-macos-arm64.zip
-shasum -a 256 dist/QuickHeadline-0.1.0-macos-arm64.zip \
-  > dist/QuickHeadline-0.1.0-macos-arm64.zip.sha256
+  dist/QuickHeadline-0.2.0-macos-arm64.zip
+shasum -a 256 dist/QuickHeadline-0.2.0-macos-arm64.zip \
+  > dist/QuickHeadline-0.2.0-macos-arm64.zip.sha256
 ```
 
 `dist/`는 로컬 산출물이며 Git에 커밋하지 않는다.
@@ -31,7 +31,7 @@ file build/Build/Products/Release/QuickHeadline.app/Contents/MacOS/QuickHeadline
 codesign -dv build/Build/Products/Release/QuickHeadline.app 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier'
 ```
 
-기대값: `0.1.0`, `Mach-O 64-bit executable arm64`, `Signature=adhoc`,
+기대값: `0.2.0`, `Mach-O 64-bit executable arm64`, `Signature=adhoc`,
 `TeamIdentifier=not set`.
 
 ## 2. Developer ID 서명 (인증서 필요)
@@ -80,9 +80,9 @@ xcrun notarytool store-credentials QuickHeadlineNotary \
 
 ditto -c -k --keepParent \
   build/Build/Products/Release/QuickHeadline.app \
-  dist/QuickHeadline-0.1.0-macos-arm64.zip
+  dist/QuickHeadline-0.2.0-macos-arm64.zip
 
-xcrun notarytool submit dist/QuickHeadline-0.1.0-macos-arm64.zip \
+xcrun notarytool submit dist/QuickHeadline-0.2.0-macos-arm64.zip \
   --keychain-profile QuickHeadlineNotary --wait
 
 xcrun stapler staple build/Build/Products/Release/QuickHeadline.app
@@ -97,6 +97,13 @@ spctl -a -vvv -t install build/Build/Products/Release/QuickHeadline.app
 정본은 `.github/workflows/release.yml`. `v*.*.*` 태그를 푸시하면 CI가
 `project.yml`의 `MARKETING_VERSION`과 태그를 대조한 뒤 테스트 → Release 빌드
 → ad-hoc 서명 → ZIP/DMG → `gh release create`까지 수행한다.
+
+버전 규칙(1.0 이전):
+
+- 기능이 늘면 minor(`0.2.0`), 수정만 있으면 patch(`0.2.1`)를 올린다.
+- `CURRENT_PROJECT_VERSION`은 릴리스마다 1씩 올린다.
+- 릴리스는 main 머지 후 태그로만 만든다(태그 푸시는 사용자 확인 후).
+- CHANGELOG의 `[Unreleased]`를 `[X.Y.Z] - 날짜`로 바꾸고 새 `[Unreleased]`를 연다.
 
 ```sh
 # 1) 버전 범프: project.yml MARKETING_VERSION / CURRENT_PROJECT_VERSION
