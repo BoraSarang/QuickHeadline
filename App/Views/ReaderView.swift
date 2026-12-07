@@ -90,6 +90,12 @@ struct ReaderView: View {
         speech.isSpeaking && speech.currentArticleID == live.id
     }
 
+    /// 제목을 읽는 중이면 현재 단어 범위, 아니면 nil.
+    private var titleSpokenRange: NSRange? {
+        guard speech.isSpeaking, speech.currentTitleArticleID == live.id else { return nil }
+        return speech.currentSpokenRange
+    }
+
     var body: some View {
         let stats = readerStats
         VStack(spacing: 0) {
@@ -339,7 +345,8 @@ struct ReaderView: View {
                 meaningPending: live.titleMeaning.isEmpty,
                 meaningPendingLabel: model.isPreparingArticle(live.id) ? L("번역 중…") : L("뜻 준비 중"),
                 showPronunciation: showsMiddleLine,
-                showMeaning: showsMeaning
+                showMeaning: showsMeaning,
+                spokenRange: titleSpokenRange
             )
         }
     }

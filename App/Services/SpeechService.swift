@@ -43,6 +43,8 @@ final class SpeechService: NSObject, ObservableObject {
     @Published private(set) var isSpeaking = false
     @Published private(set) var currentSentenceID: UUID?
     @Published private(set) var currentArticleID: UUID?
+    /// 제목을 읽는 중이면 그 글의 ID. 문장을 읽기 시작하면 nil.
+    @Published private(set) var currentTitleArticleID: UUID?
     /// 지금 읽는 단어의 본문 UTF-16 범위. 문장·글이 바뀌면 nil.
     @Published private(set) var currentSpokenRange: NSRange?
 
@@ -134,13 +136,14 @@ final class SpeechService: NSObject, ObservableObject {
 
     // MARK: - Public
 
-    func speakText(_ text: String, configuration: SpeechConfiguration) {
+    func speakText(_ text: String, configuration: SpeechConfiguration, articleID: UUID? = nil) {
         DebugLogger.info(
             "SPEECH",
             "제목 읽기 요청 · \(configuration.usesEdge ? "Edge" : "Apple") · \(text.prefix(24))"
         )
         stopInternal(notify: false)
         self.configuration = configuration
+        currentTitleArticleID = articleID
         if configuration.usesEdge {
             speakEdgeText(text, configuration: configuration)
         } else {
@@ -246,6 +249,7 @@ final class SpeechService: NSObject, ObservableObject {
         let next = queue.removeFirst()
         currentSentenceID = next.sentence?.id
         currentArticleID = next.articleID
+        currentTitleArticleID = next.sentence == nil ? next.articleID : nil
         currentSpokenRange = nil
         itemTextOffset = Self.leadingTrimOffset(of: next.text)
         if let sentence = next.sentence {
@@ -383,6 +387,7 @@ final class SpeechService: NSObject, ObservableObject {
         let next = queue.removeFirst()
         currentSentenceID = next.sentence?.id
         currentArticleID = next.articleID
+        currentTitleArticleID = next.sentence == nil ? next.articleID : nil
         currentSpokenRange = nil
         itemTextOffset = Self.leadingTrimOffset(of: next.text)
         if let sentence = next.sentence {
@@ -581,6 +586,7 @@ final class SpeechService: NSObject, ObservableObject {
         isSpeaking = false
         currentSentenceID = nil
         currentArticleID = nil
+        currentTitleArticleID = nil
         currentSpokenRange = nil
         activeUtterance = nil
         onFinished?()
@@ -613,6 +619,7 @@ final class SpeechService: NSObject, ObservableObject {
         isSpeaking = false
         currentSentenceID = nil
         currentArticleID = nil
+        currentTitleArticleID = nil
         currentSpokenRange = nil
         if notify, wasSpeaking {
             onFinished?()

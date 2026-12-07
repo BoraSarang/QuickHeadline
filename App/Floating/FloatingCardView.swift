@@ -12,6 +12,7 @@ struct FloatingCardView: View {
 
     @State private var remaining: Double
     @State private var hovering = false
+    @ObservedObject private var speech = AppModel.shared.speech
 
     private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -43,6 +44,12 @@ struct FloatingCardView: View {
         }
     }
 
+    /// 이 카드의 제목을 읽는 중이면 현재 단어 범위.
+    private var titleSpokenRange: NSRange? {
+        guard speech.isSpeaking, speech.currentTitleArticleID == article.id else { return nil }
+        return speech.currentSpokenRange
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -60,7 +67,8 @@ struct FloatingCardView: View {
                 meaningPending: meaningPending,
                 showPronunciation: showsMiddleLine,
                 showMeaning: display.showMeaning,
-                maxTitleLines: 3
+                maxTitleLines: 3,
+                spokenRange: titleSpokenRange
             )
 
             Spacer(minLength: 10)

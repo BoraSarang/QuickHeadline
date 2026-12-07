@@ -1896,7 +1896,8 @@ final class AppModel: ObservableObject {
         // 소리를 먼저 시작하고, 글자 기록은 다음 런루프로 미뤄 첫 재생 지연을 줄인다.
         speech.speakText(
             article.title,
-            configuration: speechConfiguration(for: article.language)
+            configuration: speechConfiguration(for: article.language),
+            articleID: article.id
         )
         Task { @MainActor [weak self] in
             self?.recordCharacters(from: article.title, articleID: article.id, reason: .playback)
@@ -1990,7 +1991,8 @@ final class AppModel: ObservableObject {
         }
         speech.speakText(
             article.title,
-            configuration: speechConfiguration(for: article.language)
+            configuration: speechConfiguration(for: article.language),
+            articleID: article.id
         )
     }
 

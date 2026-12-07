@@ -15,6 +15,8 @@ struct RubyText: NSViewRepresentable {
     var lineSpacing: CGFloat? = nil
     var alignment: NSTextAlignment = .left
     var maxLines: Int? = nil
+    /// 지금 읽는 단어의 `text` 기준 UTF-16 범위. 제목 읽기 동기화에 쓴다.
+    var highlightRange: NSRange? = nil
 
     func makeNSView(context: Context) -> RubyNSView {
         let view = RubyNSView()
@@ -30,7 +32,8 @@ struct RubyText: NSViewRepresentable {
             showRuby: showRuby,
             lineSpacing: lineSpacing ?? max(4, size * 0.32),
             alignment: alignment,
-            maxLines: maxLines
+            maxLines: maxLines,
+            highlightRange: highlightRange
         )
     }
 
@@ -59,7 +62,8 @@ final class RubyNSView: NSView {
         showRuby: Bool,
         lineSpacing: CGFloat,
         alignment: NSTextAlignment,
-        maxLines: Int?
+        maxLines: Int?,
+        highlightRange: NSRange? = nil
     ) {
         fontSize = size
         self.lineSpacing = lineSpacing
@@ -92,6 +96,30 @@ final class RubyNSView: NSView {
                 )
             }
             result.append(piece)
+        }
+        if let highlightRange, highlightRange.length > 0 {
+            let length = result.length
+            let start = min(max(0, highlightRange.location), length)
+            let end = min(length, max(start, highlightRange.location + highlightRange.length))
+            if end > start {
+                let range = NSRange(location: start, length: end - start)
+                let gold = NSColor(QNColor.gold)
+                result.addAttribute(
+                    .backgroundColor,
+                    value: gold.withAlphaComponent(0.20),
+                    range: range
+                )
+                result.addAttribute(
+                    .underlineStyle,
+                    value: NSUnderlineStyle.single.rawValue,
+                    range: range
+                )
+                result.addAttribute(
+                    .underlineColor,
+                    value: gold.withAlphaComponent(0.85),
+                    range: range
+                )
+            }
         }
         attributed = result
         invalidateIntrinsicContentSize()
@@ -272,6 +300,8 @@ struct ThreeLineTitle: View {
     var showPronunciation: Bool = true
     var showMeaning: Bool = true
     var maxTitleLines: Int? = nil
+    /// 제목을 읽는 중일 때 현재 단어의 `japanese` 기준 UTF-16 범위.
+    var spokenRange: NSRange? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
@@ -280,7 +310,8 @@ struct ThreeLineTitle: View {
                 size: jpSize,
                 weight: .semibold,
                 showRuby: showFurigana,
-                maxLines: maxTitleLines
+                maxLines: maxTitleLines,
+                highlightRange: spokenRange
             )
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(japanese)
