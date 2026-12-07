@@ -10,7 +10,7 @@
 - [ ] T-011 macos 제품 콘셉트 정렬 — `docs/PRODUCT.md` v0.2. 언어별 표시 형식(일본어 원문+후리가나, 영어 원문만), 리더 `도움 보기`, 3줄 도움 모드 유지 구현·테스트(92개)·Debug 빌드 완료. 남은 일: 새 빌드에서 표시 설정·도움 보기 실제 확인 · bd: qn-bju
 - [ ] T-010 macos 일반 설정 앱 동작·AI 호출 계측·설정 정렬·저장 성능 — Dock/로그인/시작 창 설정, `translation-usage.json` 계측과 AI 호출 카드, 260pt 공통 정렬, compact+백그라운드 저장, 플로팅 자동 읽기 Edge 무응답 폴백(8초 watchdog·15초 타임아웃). 코드·테스트(92개)·Release 빌드·설치 완료. 남은 일: 새 빌드에서 설정 3종·정렬·AI 카드 실제 확인 · bd: qn-pra, qn-eac, qn-bzo, qn-4eo, qn-qpz
 - [ ] T-009 macos 언어별 번역 라우팅·플로팅 언어 방식 — 콘텐츠 언어마다 프로바이더·모델 배정, 플로팅 로테이션/무작위. 코드·테스트(88개)·Debug 빌드·README/CHANGELOG 완료. 남은 일: 설정 화면에서 언어별 선택, 플로팅 로테이션/무작위 실제 확인 · bd: qn-5ft
-- [ ] T-006 macos 릴리스 준비 — Release 빌드·ZIP·체크섬·`docs/RELEASE.md` 완료. 남은 일: Git 원격, Developer ID 서명·공증, GitHub Releases 게시 · bd: qn-9h4
+- [ ] T-006 macos 릴리스 준비 — Release 빌드·ZIP·체크섬·`docs/RELEASE.md` 완료, **v0.2.0 GitHub Releases 게시 완료(2026-12-07)** — ZIP/DMG/체크섬, ad-hoc 서명. CI 태그 워크플로는 macOS arm64 러너 용량 부족으로 취소되어 로컬 산출물로 게시(`RELEASE.md` §4 대체 절차). 남은 일: Developer ID 서명·공증 · bd: qn-9h4
 - [ ] T-008 macos QuickHeadline 전환 P6~P7 — 자동 검증 완료(Release 빌드, `swift test` 77, Edge 캐시 재사용·비우기, 영어 3줄 데이터, 번역 펌프 재시도, NPR 본문 재추출). 남은 일: 화면 스모크(언어 전환·영어 3줄·Edge 폴백 토스트)와 영어 pending 백필(앱이 백그라운드에서 계속 처리) · bd: qn-1rt
 
 ## 향후·보류
