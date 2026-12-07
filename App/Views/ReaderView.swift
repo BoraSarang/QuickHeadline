@@ -15,6 +15,9 @@ struct ReaderView: View {
     /// 리더에서만 도움(발음·뜻·핵심 단어)을 켜고 끄는 임시 상태.
     /// nil이면 언어별 설정을 그대로 따르고, true/false면 설정보다 우선한다.
     @State private var helpOverride: Bool?
+    /// 글마다 한 번 계산하는 숙어 탐지 결과. 문장 카드와 레일 카드가 함께 쓴다.
+    @State private var articleIdioms: [Idiom] = []
+    @State private var sentenceIdioms: [UUID: [IdiomMatch]] = [:]
 
     private var live: Article {
         model.article(with: article.id) ?? article
@@ -204,6 +207,33 @@ struct ReaderView: View {
                 model.prepareBodyTranslation(live.id)
             }
         }
+        .task(id: live.id) {
+            loadIdioms()
+        }
+    }
+
+    /// 숙어는 일본어 글에서만 찾는다. 글 전체를 한 번만 훑어 문장별 결과와
+    /// 레일용 중복 제거 목록을 함께 만든다.
+    private func loadIdioms() {
+        guard live.language == .japanese else {
+            articleIdioms = []
+            sentenceIdioms = [:]
+            return
+        }
+        let dictionary = IdiomDictionary.shared
+        var bySentence: [UUID: [IdiomMatch]] = [:]
+        var seen = Set<String>()
+        var unique: [Idiom] = []
+        for sentence in live.sentences {
+            let matches = dictionary.matches(in: sentence.text)
+            guard !matches.isEmpty else { continue }
+            bySentence[sentence.id] = matches
+            for match in matches where seen.insert(match.idiom.term).inserted {
+                unique.append(match.idiom)
+            }
+        }
+        articleIdioms = unique
+        sentenceIdioms = bySentence
     }
 
     // MARK: - Top bar
@@ -521,6 +551,7 @@ struct ReaderView: View {
                 SentenceCard(
                     articleID: live.id,
                     sentence: sentence,
+                    idioms: sentenceIdioms[sentence.id] ?? [],
                     language: live.language,
                     showsFurigana: showsFurigana,
                     showsMiddleLine: showsMiddleLine,
@@ -650,6 +681,10 @@ struct ReaderView: View {
                 }
             }
 
+            if !articleIdioms.isEmpty {
+                idiomRailCard
+            }
+
             QNCard(padding: 14) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -736,6 +771,48 @@ struct ReaderView: View {
         }
     }
 
+    /// 이 글에서 찾은 표현을 읽기·뜻과 함께 모아 보여 준다. 최대 8개.
+    private var idiomRailCard: some View {
+        QNCard(padding: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(L("이 글의 표현"))
+                        .font(QNFont.caption(11).weight(.semibold))
+                        .foregroundStyle(QNColor.muted)
+                    Spacer()
+                    Text(L("%d개", articleIdioms.count))
+                        .font(.system(size: 10))
+                        .foregroundStyle(QNColor.faint)
+                }
+                ForEach(articleIdioms.prefix(8)) { idiom in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(idiom.term)
+                                .font(QNFont.jp(15, weight: .medium))
+                                .foregroundStyle(QNColor.text)
+                            if !idiom.reading.isEmpty {
+                                Text(idiom.reading)
+                                    .font(QNFont.pron(11))
+                                    .foregroundStyle(QNColor.jade)
+                            }
+                        }
+                        if !idiom.meaning.isEmpty {
+                            Text(idiom.meaning)
+                                .font(QNFont.caption(12))
+                                .foregroundStyle(QNColor.textSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                if articleIdioms.count > 8 {
+                    Text(L("+%d개", articleIdioms.count - 8))
+                        .font(QNFont.caption(10.5))
+                        .foregroundStyle(QNColor.faint)
+                }
+            }
+        }
+    }
+
     // MARK: - Word selection
 
     private func select(_ token: Token) {
@@ -762,6 +839,7 @@ struct ReaderView: View {
 private struct SentenceCard: View, Equatable {
     let articleID: UUID
     let sentence: Sentence
+    let idioms: [IdiomMatch]
     let language: ContentLanguage
     let showsFurigana: Bool
     let showsMiddleLine: Bool
@@ -781,6 +859,7 @@ private struct SentenceCard: View, Equatable {
     static func == (lhs: SentenceCard, rhs: SentenceCard) -> Bool {
         lhs.articleID == rhs.articleID
             && lhs.sentence == rhs.sentence
+            && lhs.idioms == rhs.idioms
             && lhs.language == rhs.language
             && lhs.showsFurigana == rhs.showsFurigana
             && lhs.showsMiddleLine == rhs.showsMiddleLine
@@ -826,6 +905,14 @@ private struct SentenceCard: View, Equatable {
                             onSelect(token)
                         }
                     )
+                }
+            }
+
+            if !idioms.isEmpty {
+                FlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                    ForEach(idioms) { match in
+                        IdiomStaticChip(match: match)
+                    }
                 }
             }
 
@@ -878,6 +965,34 @@ private struct SentenceCard: View, Equatable {
             .accessibilityLabel(L("이 문장 듣기"))
         }
         .onHover { hovering = $0 }
+    }
+}
+
+/// 본문에서 찾은 표현을 알려 주는 정적 칩. 탭 동작은 없다.
+private struct IdiomStaticChip: View {
+    let match: IdiomMatch
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(match.idiom.term)
+                .font(QNFont.jp(12.5, weight: .medium))
+                .foregroundStyle(QNColor.jade)
+            if !match.idiom.meaning.isEmpty {
+                Text(match.idiom.meaning)
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.textSoft)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Capsule(style: .continuous).fill(QNColor.jadeSoft))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilityText))
+    }
+
+    private var accessibilityText: String {
+        let reading = match.idiom.reading.isEmpty ? "" : " (\(match.idiom.reading))"
+        return "\(match.idiom.term)\(reading) — \(match.idiom.meaning)"
     }
 }
 

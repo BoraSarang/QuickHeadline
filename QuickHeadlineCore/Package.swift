@@ -10,7 +10,10 @@ let package = Package(
     targets: [
         .target(
             name: "QuickHeadlineCore",
-            resources: [.copy("Resources/edge_tts_helper.py")]
+            resources: [
+                .copy("Resources/edge_tts_helper.py"),
+                .copy("Resources/idioms.json")
+            ]
         ),
         .testTarget(name: "QuickHeadlineCoreTests", dependencies: ["QuickHeadlineCore"])
     ],

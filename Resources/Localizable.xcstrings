@@ -769,6 +769,22 @@
         }
       }
     },
+    "+%d개": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%d more"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%d개"
+          }
+        }
+      }
+    },
     "/api/*와 /search는 robots.txt에서 disallow라 호출하지 않아요.": {
       "localizations": {
         "en": {
@@ -8077,6 +8093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "이 글의 글자 %d개 중 %d개가 처음이었어요."
+          }
+        }
+      }
+    },
+    "이 글의 표현": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioms in this story"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 글의 표현"
           }
         }
       }
