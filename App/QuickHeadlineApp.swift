@@ -102,6 +102,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         DebugLogger.info("APP", "applicationDidFinishLaunching")
+        // 설정한 주기에 맞춰 조용히 새 버전을 확인한다. 네트워크가 없으면 상태만 남긴다.
+        Task { await AppModel.shared.maybeAutoCheckForUpdate() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

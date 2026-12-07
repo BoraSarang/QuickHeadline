@@ -97,6 +97,22 @@
         }
       }
     },
+    "%@ 사용 가능": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ available"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 사용 가능"
+          }
+        }
+      }
+    },
     "%@, %@": {
       "localizations": {
         "en": {
@@ -1297,6 +1313,22 @@
         }
       }
     },
+    "GitHub Releases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Releases"
+          }
+        }
+      }
+    },
     "Guardian · BBC · NPR · 핵심 단어와 뜻": {
       "localizations": {
         "en": {
@@ -1453,6 +1485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenAI 호환 · 원격"
+          }
+        }
+      }
+    },
+    "QuickHeadline %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuickHeadline %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuickHeadline %@"
           }
         }
       }
@@ -2817,6 +2865,22 @@
         }
       }
     },
+    "나중에": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        }
+      }
+    },
     "나중에 할게요": {
       "localizations": {
         "en": {
@@ -4001,6 +4065,86 @@
         }
       }
     },
+    "릴리스 정보를 받지 못했어요. (HTTP %d)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t get release info. (HTTP %d)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "릴리스 정보를 받지 못했어요. (HTTP %d)"
+          }
+        }
+      }
+    },
+    "릴리스 정보를 읽지 못했어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read the release info."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "릴리스 정보를 읽지 못했어요."
+          }
+        }
+      }
+    },
+    "릴리스 정보를 확인할 수 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t check the release info."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "릴리스 정보를 확인할 수 없어요."
+          }
+        }
+      }
+    },
+    "릴리스 페이지 열기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open release page"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "릴리스 페이지 열기"
+          }
+        }
+      }
+    },
+    "릴리스 페이지에서 변경 사항을 확인해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the release page for what changed."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "릴리스 페이지에서 변경 사항을 확인해 주세요."
+          }
+        }
+      }
+    },
     "마우스를 올리면 멈춰요": {
       "localizations": {
         "en": {
@@ -4961,22 +5105,6 @@
         }
       }
     },
-    "버전": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "버전"
-          }
-        }
-      }
-    },
     "번들": {
       "localizations": {
         "en": {
@@ -5617,6 +5745,54 @@
         }
       }
     },
+    "새 버전 %@ · 릴리스 노트 보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New version %@ · Release notes"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 버전 %@ · 릴리스 노트 보기"
+          }
+        }
+      }
+    },
+    "새 버전이 나왔어요. 내려받아 직접 설치해요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new version is out. Download and install it yourself."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 버전이 나왔어요. 내려받아 직접 설치해요."
+          }
+        }
+      }
+    },
+    "새 버전이 있으면 메뉴 막대에 표시해요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New versions appear in the menu bar"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 버전이 있으면 메뉴 막대에 표시해요"
+          }
+        }
+      }
+    },
     "새 소식": {
       "localizations": {
         "en": {
@@ -5789,6 +5965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정…"
+          }
+        }
+      }
+    },
+    "설치 파일은 릴리스 페이지에서 받아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get the installer from the release page."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치 파일은 릴리스 페이지에서 받아요."
           }
         }
       }
@@ -6369,6 +6561,22 @@
         }
       }
     },
+    "아직 게시된 릴리스가 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No releases published yet."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 게시된 릴리스가 없어요."
+          }
+        }
+      }
+    },
     "아직 고른 놀이가 없어요": {
       "localizations": {
         "en": {
@@ -6525,6 +6733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "아직 호출 기록이 없어요."
+          }
+        }
+      }
+    },
+    "아직 확인하지 않았어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 확인하지 않았어요"
           }
         }
       }
@@ -6705,6 +6929,22 @@
         }
       }
     },
+    "앱을 켤 때마다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every launch"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱을 켤 때마다"
+          }
+        }
+      }
+    },
     "어디서 봤더라": {
       "localizations": {
         "en": {
@@ -6845,6 +7085,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "얼마나 자주, 어떤 언어로 보여줄지 정해요."
+          }
+        }
+      }
+    },
+    "업데이트": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트"
+          }
+        }
+      }
+    },
+    "업데이트를 확인하지 못했어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t check for updates."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트를 확인하지 못했어요."
           }
         }
       }
@@ -8365,6 +8637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "일시정지 중이에요"
+          }
+        }
+      }
+    },
+    "일주일에 한 번": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once a week"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일주일에 한 번"
           }
         }
       }
@@ -9969,6 +10257,22 @@
         }
       }
     },
+    "최신 버전을 쓰고 있어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re up to date"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최신 버전을 쓰고 있어요"
+          }
+        }
+      }
+    },
     "추가": {
       "localizations": {
         "en": {
@@ -10465,6 +10769,22 @@
         }
       }
     },
+    "하루에 한 번": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once a day"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하루에 한 번"
+          }
+        }
+      }
+    },
     "한 번 더": {
       "localizations": {
         "en": {
@@ -10641,22 +10961,6 @@
         }
       }
     },
-    "호버 중 — 유지 시간이 멈췄어요": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hovering — hold time paused"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "호버 중 — 유지 시간이 멈췄어요"
-          }
-        }
-      }
-    },
     "화면 위치": {
       "localizations": {
         "en": {
@@ -10701,6 +11005,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "확인 간격"
+          }
+        }
+      }
+    },
+    "확인 주기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check frequency"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 주기"
+          }
+        }
+      }
+    },
+    "확인 중…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 중…"
+          }
+        }
+      }
+    },
+    "확인하지 않음": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인하지 않음"
           }
         }
       }

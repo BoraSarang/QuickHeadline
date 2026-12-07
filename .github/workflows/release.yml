@@ -1,0 +1,90 @@
+name: Release
+
+# v0.2.0 같은 태그를 푸시하면 Release 빌드 → ad-hoc 서명 → ZIP/DMG → GitHub Release.
+# 인앱 자동 설치(Sparkle)는 쓰지 않는다. 앱은 releases/latest 만 확인하고
+# 사용자가 릴리스 페이지에서 직접 내려받는다(docs/plans/PLAN_UPDATE.md).
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    # QuickHeadline은 배포 대상 macOS 26 / Xcode 26이 필요하다.
+    # macos-latest가 아직 26이 아니면 이 줄을 runs-on: macos-26 으로 고정한다.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # 태그(v0.2.0)와 project.yml MARKETING_VERSION(0.2.0)이 다르면 조기 실패.
+      - name: Verify tag matches MARKETING_VERSION
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          EXPECTED="${TAG#v}"
+          ACTUAL="$(grep -E '^[[:space:]]*MARKETING_VERSION:' project.yml \
+            | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          echo "tag=$EXPECTED project.yml=$ACTUAL"
+          test "$EXPECTED" = "$ACTUAL"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Test core
+        run: swift test --package-path QuickHeadlineCore
+
+      - name: Build Release
+        run: ./Scripts/build.sh Release
+
+      # Developer ID가 없으므로 ad-hoc 서명. 첫 실행은 우클릭 → 열기 안내를 노트에 둔다.
+      - name: Ad-hoc sign
+        run: |
+          APP="build/Build/Products/Release/QuickHeadline.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+      - name: Package ZIP
+        run: |
+          APP="build/Build/Products/Release/QuickHeadline.app"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP" "QuickHeadline-${GITHUB_REF_NAME}-macos.zip"
+
+      - name: Package DMG
+        run: |
+          STAGE="$(mktemp -d)"
+          cp -R "build/Build/Products/Release/QuickHeadline.app" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "QuickHeadline ${GITHUB_REF_NAME#v}" \
+            -srcfolder "$STAGE" -ov -format UDZO \
+            "QuickHeadline-${GITHUB_REF_NAME}-macos.dmg"
+          rm -rf "$STAGE"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ASSETS=(
+            "QuickHeadline-${TAG}-macos.zip"
+            "QuickHeadline-${TAG}-macos.dmg"
+          )
+          # release-notes/<tag>.md가 있으면 그것을 본문으로, 없으면 자동 생성.
+          if [ -f "release-notes/${TAG}.md" ]; then
+            gh release create "$TAG" \
+              --title "QuickHeadline ${TAG#v}" \
+              --notes-file "release-notes/${TAG}.md" \
+              "${ASSETS[@]}"
+          else
+            gh release create "$TAG" \
+              --title "QuickHeadline ${TAG#v}" \
+              --generate-notes \
+              "${ASSETS[@]}"
+          fi

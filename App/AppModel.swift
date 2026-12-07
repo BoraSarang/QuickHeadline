@@ -123,6 +123,14 @@ final class AppModel: ObservableObject {
     @Published var showingAddSource = false
     @Published var showingDebugPanel = false
 
+    // MARK: - Update state
+
+    /// GitHub Releases 확인 결과. 인앱 설치 없이 새 버전 안내만 한다.
+    @Published private(set) var updateState: UpdateState = .idle
+    /// 앱이 실행된 시각. `atLaunch` 주기 판정에 쓴다.
+    private let launchDate = Date()
+    private static let updateCheckedAtKey = "qh.update.checkedAt"
+
     /// Cached game material. Invalidated whenever reading data or settings change.
     private var gameContentCache: GameContent?
 
@@ -783,6 +791,103 @@ final class AppModel: ObservableObject {
         if settings.hasOnboarded, settings.collectIntervalMinutes != lastCollectInterval {
             lastCollectInterval = settings.collectIntervalMinutes
             scheduleNextCollection(after: TimeInterval(max(5, settings.collectIntervalMinutes) * 60))
+        }
+    }
+
+    // MARK: - Update
+
+    /// 번들에 박힌 표시용 버전. `project.yml`의 MARKETING_VERSION이 정본이다.
+    var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
+    }
+
+    /// 새 버전을 찾았을 때만 값이 있다.
+    var availableUpdate: AvailableUpdate? {
+        if case .updateAvailable(let update) = updateState { return update }
+        return nil
+    }
+
+    /// 수동 확인. 확인 중이면 중복 요청을 보내지 않는다.
+    func checkForUpdate() async {
+        if case .checking = updateState { return }
+        updateState = .checking
+        do {
+            let release = try await ReleaseChecker.fetchLatest(currentVersion: currentVersion)
+            updateCheckedAt = Date()
+            if ReleaseChecker.isNewer(tag: release.tagName, than: currentVersion) {
+                let notes = (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let update = AvailableUpdate(
+                    tag: ReleaseChecker.normalizedVersion(release.tagName),
+                    htmlURL: release.htmlURL,
+                    notes: notes
+                )
+                updateState = .updateAvailable(update)
+                DebugLogger.info("UPDATE", "새 버전 \(update.version) 발견 · 설치 \(currentVersion)")
+            } else {
+                updateState = .upToDate
+            }
+        } catch let error as ReleaseCheckError {
+            // 릴리스가 아직 없는 것도 확인을 마친 상태로 기록한다.
+            if case .noPublishedRelease = error {
+                updateCheckedAt = Date()
+            }
+            updateState = .unavailable(Self.updateMessage(for: error))
+            DebugLogger.warn("UPDATE", "업데이트 확인 실패 · \(error)", code: "E-UPDATE-0101")
+        } catch {
+            updateState = .unavailable(L("업데이트를 확인하지 못했어요."))
+            DebugLogger.warn("UPDATE", "업데이트 확인 실패 · \(error.localizedDescription)", code: "E-UPDATE-0101")
+        }
+    }
+
+    /// 설정한 주기에 맞춰 조용히 확인한다. 앱 시작과 메뉴바 팝오버가 열릴 때 호출.
+    func maybeAutoCheckForUpdate() async {
+        guard settings.updateCheckFrequency != .never else { return }
+        if case .checking = updateState { return }
+        if case .updateAvailable = updateState { return }
+        let now = Date()
+        let due: Bool
+        switch settings.updateCheckFrequency {
+        case .never:
+            due = false
+        case .atLaunch:
+            due = updateCheckedAt.map { $0 < launchDate } ?? true
+        case .daily:
+            due = updateCheckedAt.map { now.timeIntervalSince($0) >= 86_400 } ?? true
+        case .weekly:
+            due = updateCheckedAt.map { now.timeIntervalSince($0) >= 604_800 } ?? true
+        }
+        guard due else { return }
+        await checkForUpdate()
+    }
+
+    /// 릴리스 페이지를 기본 브라우저로 연다. 다운로드는 사용자가 직접 고른다.
+    func openReleasePage(_ update: AvailableUpdate) {
+        guard let url = URL(string: update.htmlURL) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Core 에러는 한국어 문자열을 들고 있지 않고, UI 언어에 맞춰 여기서 번역한다.
+    private static func updateMessage(for error: ReleaseCheckError) -> String {
+        switch error {
+        case .noPublishedRelease:
+            return L("아직 게시된 릴리스가 없어요.")
+        case .httpStatus(let code):
+            return L("릴리스 정보를 받지 못했어요. (HTTP %d)", code)
+        case .invalidResponse:
+            return L("릴리스 정보를 확인할 수 없어요.")
+        case .decodingFailed:
+            return L("릴리스 정보를 읽지 못했어요.")
+        }
+    }
+
+    private var updateCheckedAt: Date? {
+        get { UserDefaults.standard.object(forKey: Self.updateCheckedAtKey) as? Date }
+        set {
+            if let newValue {
+                UserDefaults.standard.set(newValue, forKey: Self.updateCheckedAtKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.updateCheckedAtKey)
+            }
         }
     }
 
