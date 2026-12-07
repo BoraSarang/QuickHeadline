@@ -310,6 +310,7 @@ struct TokenChip: View {
     var size: CGFloat = 20
     var showFurigana: Bool = true
     var highlightNew: Bool = false
+    var highlightSpoken: Bool = false
     var onTap: (() -> Void)?
     @State private var hovering = false
 
@@ -358,6 +359,11 @@ struct TokenChip: View {
         token.surface.count == 1 && token.surface.rangeOfCharacter(from: .punctuationCharacters) != nil
     }
 
+    /// 읽는 중인 단어는 은은한 금색 배경으로 표시한다.
+    private var spokenFill: Color {
+        highlightSpoken ? QNColor.gold.opacity(0.20) : Color.clear
+    }
+
     var body: some View {
         if isPunctuation {
             Text(token.surface)
@@ -365,6 +371,12 @@ struct TokenChip: View {
                 .foregroundStyle(QNColor.text.opacity(0.8))
                 .padding(.top, showFurigana ? 15 : 0)
                 .padding(.horizontal, 0.5)
+                .background {
+                    // 배경만 넓혀 하이라이트가 켜질 때 글자가 밀리지 않게 한다.
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(spokenFill)
+                        .padding(.horizontal, -2.5)
+                }
         } else {
             Button(action: { onTap?() }) {
                 VStack(spacing: 1) {
@@ -382,10 +394,15 @@ struct TokenChip: View {
                 .padding(.vertical, 1)
                 .background(
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(hovering ? QNColor.surface2 : Color.clear)
+                        .fill(highlightSpoken ? spokenFill : (hovering ? QNColor.surface2 : Color.clear))
                 )
                 .overlay(alignment: .bottom) {
-                    if highlightNew {
+                    if highlightSpoken {
+                        Rectangle()
+                            .fill(QNColor.gold.opacity(0.85))
+                            .frame(height: 2)
+                            .offset(y: 2)
+                    } else if highlightNew {
                         Rectangle()
                             .fill(QNColor.gold.opacity(0.55))
                             .frame(height: 2)

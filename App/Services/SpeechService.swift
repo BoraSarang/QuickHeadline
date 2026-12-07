@@ -43,6 +43,8 @@ final class SpeechService: NSObject, ObservableObject {
     @Published private(set) var isSpeaking = false
     @Published private(set) var currentSentenceID: UUID?
     @Published private(set) var currentArticleID: UUID?
+    /// 지금 읽는 단어의 본문 UTF-16 범위. 문장·글이 바뀌면 nil.
+    @Published private(set) var currentSpokenRange: NSRange?
 
     /// Called when a queued sentence actually starts. The app records characters here.
     var onSentenceStarted: ((Sentence, UUID) -> Void)?
@@ -80,6 +82,14 @@ final class SpeechService: NSObject, ObservableObject {
     private var edgeSingleShotConfiguration: SpeechConfiguration?
     private var edgeCurrent: QueueItem?
     private var prefetchTask: Task<Void, Never>?
+
+    /// 문장 원문과 합성에 쓴 trim 문자열 사이의 UTF-16 오프셋.
+    /// Apple delegate와 Edge cue 범위를 카드의 `Sentence.text` 좌표로 되돌린다.
+    private var itemTextOffset = 0
+    private var spokenCues: [SpeechCue] = []
+    private var spokenCueRanges: [NSRange?] = []
+    private var cueTask: Task<Void, Never>?
+    private var cueIndex = -1
 
     var availableVoices: [VoiceChoice] {
         availableVoices(for: configuration.language)
@@ -215,6 +225,8 @@ final class SpeechService: NSObject, ObservableObject {
         activeUtterance = utterance
         isSpeaking = true
         currentSentenceID = nil
+        currentSpokenRange = nil
+        itemTextOffset = Self.leadingTrimOffset(of: text)
         synthesizer.speak(utterance)
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
@@ -234,6 +246,8 @@ final class SpeechService: NSObject, ObservableObject {
         let next = queue.removeFirst()
         currentSentenceID = next.sentence?.id
         currentArticleID = next.articleID
+        currentSpokenRange = nil
+        itemTextOffset = Self.leadingTrimOffset(of: next.text)
         if let sentence = next.sentence {
             onSentenceStarted?(sentence, next.articleID)
         } else {
@@ -270,6 +284,11 @@ final class SpeechService: NSObject, ObservableObject {
         edgeTask = nil
         edgeWatchdogTask?.cancel()
         edgeWatchdogTask = nil
+        cueTask?.cancel()
+        cueTask = nil
+        spokenCues = []
+        spokenCueRanges = []
+        cueIndex = -1
         edgePlayer?.stop()
         edgePlayer = nil
         edgeSingleShotText = nil
@@ -311,6 +330,8 @@ final class SpeechService: NSObject, ObservableObject {
     private func speakEdgeText(_ text: String, configuration: SpeechConfiguration) {
         isSpeaking = true
         currentSentenceID = nil
+        currentSpokenRange = nil
+        itemTextOffset = Self.leadingTrimOffset(of: text)
         edgeSingleShot = true
         edgeCurrent = nil
         let generation = beginEdgeGeneration()
@@ -332,7 +353,13 @@ final class SpeechService: NSObject, ObservableObject {
                     ratePercent: configuration.edgeRatePercent
                 )
                 guard self.edgeGeneration == generation else { return }
-                try self.playEdge(url: url, generation: generation, singleShot: true)
+                try self.playEdge(
+                    url: url,
+                    generation: generation,
+                    singleShot: true,
+                    text: text,
+                    configuration: configuration
+                )
             } catch {
                 guard self.edgeGeneration == generation else { return }
                 self.edgeWatchdogTask?.cancel()
@@ -356,6 +383,8 @@ final class SpeechService: NSObject, ObservableObject {
         let next = queue.removeFirst()
         currentSentenceID = next.sentence?.id
         currentArticleID = next.articleID
+        currentSpokenRange = nil
+        itemTextOffset = Self.leadingTrimOffset(of: next.text)
         if let sentence = next.sentence {
             onSentenceStarted?(sentence, next.articleID)
         } else {
@@ -380,7 +409,13 @@ final class SpeechService: NSObject, ObservableObject {
                     ratePercent: configuration.edgeRatePercent
                 )
                 guard self.edgeGeneration == generation else { return }
-                try self.playEdge(url: url, generation: generation, singleShot: false)
+                try self.playEdge(
+                    url: url,
+                    generation: generation,
+                    singleShot: false,
+                    text: next.text,
+                    configuration: configuration
+                )
             } catch {
                 guard self.edgeGeneration == generation else { return }
                 self.edgeWatchdogTask?.cancel()
@@ -395,7 +430,13 @@ final class SpeechService: NSObject, ObservableObject {
         }
     }
 
-    private func playEdge(url: URL, generation: Int, singleShot: Bool) throws {
+    private func playEdge(
+        url: URL,
+        generation: Int,
+        singleShot: Bool,
+        text: String,
+        configuration: SpeechConfiguration
+    ) throws {
         DebugLogger.info("SPEECH", "Edge MP3 재생 · \(url.lastPathComponent.prefix(10)) · gen=\(generation)")
         edgeWatchdogTask?.cancel()
         edgeWatchdogTask = nil
@@ -415,6 +456,14 @@ final class SpeechService: NSObject, ObservableObject {
             player.stop()
             throw SpeechServiceError.playbackFailed
         }
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cues = EdgeTTSClient.shared.cues(
+            text: clean,
+            voice: configuration.edgeVoice,
+            ratePercent: configuration.edgeRatePercent
+        )
+        startCueTracking(player: player, text: clean, cues: cues)
+        DebugLogger.info("SPEECH", "Edge 단어 타이밍 · cue=\(cues.count)")
         // play()가 true여도 출력 장치가 준비되지 않아 실제로 시작하지 않는 경우가 있다.
         // 0.6초 뒤에도 재생 위치가 0이면 Apple 음성으로 넘어간다.
         Task { @MainActor [weak self, weak player] in
@@ -442,15 +491,74 @@ final class SpeechService: NSObject, ObservableObject {
 
     private func fallbackToApple(message: String) {
         onEdgeFallback?(message)
-        var pending = queue
+        let pending = queue
+        var resumed = pending
         if let current = edgeCurrent {
-            pending.insert(current, at: 0)
+            resumed.insert(current, at: 0)
         }
-        queue = pending
+        queue = resumed
         edgeCurrent = nil
+        cueTask?.cancel()
+        cueTask = nil
+        spokenCues = []
+        spokenCueRanges = []
+        cueIndex = -1
+        currentSpokenRange = nil
         edgePlayer?.stop()
         edgePlayer = nil
         advanceAppleQueue()
+    }
+
+    // MARK: - Cue tracking
+
+    /// Edge 오디오의 재생 위치를 0.1초 간격으로 단어 cue 에 맞춘다.
+    /// cue 가 없으면(구버전 캐시·CLI 폴백) 아무 것도 하지 않는다.
+    private func startCueTracking(player: AVAudioPlayer, text: String, cues: [SpeechCue]) {
+        cueTask?.cancel()
+        cueTask = nil
+        spokenCues = cues
+        spokenCueRanges = cues.isEmpty ? [] : SpeechCueMapper.ranges(cues: cues, in: text)
+        cueIndex = -1
+        currentSpokenRange = nil
+        guard !cues.isEmpty else { return }
+        cueTask = Task { @MainActor [weak self, weak player] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                guard let self, let player, self.edgePlayer === player else { return }
+                self.updateCue(at: player.currentTime)
+            }
+        }
+    }
+
+    private func updateCue(at time: TimeInterval) {
+        guard !spokenCues.isEmpty else { return }
+        var index = -1
+        for (offset, cue) in spokenCues.enumerated() {
+            guard cue.start <= time + 0.02 else { break }
+            index = offset
+        }
+        guard index != cueIndex else { return }
+        cueIndex = index
+        guard index >= 0, index < spokenCueRanges.count,
+              let range = spokenCueRanges[index] else {
+            currentSpokenRange = nil
+            return
+        }
+        currentSpokenRange = NSRange(
+            location: range.location + itemTextOffset,
+            length: range.length
+        )
+    }
+
+    /// `trimmingCharacters` 가 지운 앞쪽 공백의 UTF-16 길이.
+    /// Apple delegate·Edge cue 범위를 카드의 `Sentence.text` 좌표로 되돌린다.
+    private static func leadingTrimOffset(of text: String) -> Int {
+        var offset = 0
+        for character in text {
+            guard character.isWhitespace else { break }
+            offset += character.utf16.count
+        }
+        return offset
     }
 
     // MARK: - Finish
@@ -460,6 +568,11 @@ final class SpeechService: NSObject, ObservableObject {
         edgeTask = nil
         edgeWatchdogTask?.cancel()
         edgeWatchdogTask = nil
+        cueTask?.cancel()
+        cueTask = nil
+        spokenCues = []
+        spokenCueRanges = []
+        cueIndex = -1
         edgePlayer?.stop()
         edgePlayer = nil
         edgeCurrent = nil
@@ -468,6 +581,7 @@ final class SpeechService: NSObject, ObservableObject {
         isSpeaking = false
         currentSentenceID = nil
         currentArticleID = nil
+        currentSpokenRange = nil
         activeUtterance = nil
         onFinished?()
     }
@@ -479,6 +593,11 @@ final class SpeechService: NSObject, ObservableObject {
         edgeTask = nil
         edgeWatchdogTask?.cancel()
         edgeWatchdogTask = nil
+        cueTask?.cancel()
+        cueTask = nil
+        spokenCues = []
+        spokenCueRanges = []
+        cueIndex = -1
         prefetchTask?.cancel()
         prefetchTask = nil
         edgePlayer?.stop()
@@ -494,6 +613,7 @@ final class SpeechService: NSObject, ObservableObject {
         isSpeaking = false
         currentSentenceID = nil
         currentArticleID = nil
+        currentSpokenRange = nil
         if notify, wasSpeaking {
             onFinished?()
         }
@@ -523,6 +643,22 @@ extension SpeechService: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         Task { @MainActor in
             DebugLogger.info("SPEECH", "Apple 발화 시작 · \(utterance.speechString.prefix(24))")
+        }
+    }
+
+    /// Apple 음성이 지금 읽는 단어 범위. utterance 문자열은 trim 된 상태라
+    /// 카드 원문 좌표로 되돌려 `currentSpokenRange` 에 넣는다.
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer,
+        willSpeakRangeOfSpeechString characterRange: NSRange,
+        utterance: AVSpeechUtterance
+    ) {
+        Task { @MainActor in
+            guard self.activeUtterance === utterance else { return }
+            self.currentSpokenRange = NSRange(
+                location: characterRange.location + self.itemTextOffset,
+                length: characterRange.length
+            )
         }
     }
 

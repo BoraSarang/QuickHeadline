@@ -509,6 +509,7 @@ struct ReaderView: View {
                     newCharacters: model.recentlyNewCharacters,
                     currentSentenceID: speech.currentSentenceID,
                     isSpeaking: speech.isSpeaking,
+                    spokenRange: speech.currentSentenceID == sentence.id ? speech.currentSpokenRange : nil,
                     onSelect: { select($0) },
                     onTogglePlay: {
                         if speech.currentSentenceID == sentence.id && speech.isSpeaking {
@@ -748,6 +749,8 @@ private struct SentenceCard: View, Equatable {
     let newCharacters: Set<String>
     let currentSentenceID: UUID?
     let isSpeaking: Bool
+    /// 지금 읽는 단어의 `sentence.text` UTF-16 범위. 이 카드가 읽는 중일 때만 값이 있다.
+    let spokenRange: NSRange?
     let onSelect: (Token) -> Void
     let onTogglePlay: () -> Void
 
@@ -765,15 +768,31 @@ private struct SentenceCard: View, Equatable {
             && lhs.newCharacters == rhs.newCharacters
             && lhs.currentSentenceID == rhs.currentSentenceID
             && lhs.isSpeaking == rhs.isSpeaking
+            && lhs.spokenRange == rhs.spokenRange
     }
 
     private var isCurrent: Bool { currentSentenceID == sentence.id }
     private var isPlaying: Bool { isSpeaking && isCurrent }
 
+    /// 발화 범위와 겹치는 토큰 인덱스. 읽는 중이 아니면 빈 집합이다.
+    private var spokenTokenOffsets: Set<Int> {
+        guard isSpeaking, let spokenRange, spokenRange.length > 0 else { return [] }
+        let ranges = SpeechCueMapper.tokenRanges(in: sentence.text, tokens: sentence.tokens)
+        var offsets: Set<Int> = []
+        for (offset, range) in ranges.enumerated() {
+            guard range.length > 0 else { continue }
+            if NSIntersectionRange(range, spokenRange).length > 0 {
+                offsets.insert(offset)
+            }
+        }
+        return offsets
+    }
+
     var body: some View {
+        let spokenTokens = spokenTokenOffsets
         VStack(alignment: .leading, spacing: 8) {
             FlowLayout(horizontalSpacing: 1, verticalSpacing: 8) {
-                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { _, token in
+                ForEach(Array(sentence.tokens.enumerated()), id: \.offset) { offset, token in
                     TokenChip(
                         token: token,
                         size: 20,
@@ -781,6 +800,7 @@ private struct SentenceCard: View, Equatable {
                         highlightNew: language == .japanese && token.surface.unicodeScalars.contains { scalar in
                             newCharacters.contains(String(Character(scalar)))
                         },
+                        highlightSpoken: spokenTokens.contains(offset),
                         onTap: {
                             onSelect(token)
                         }
