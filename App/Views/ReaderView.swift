@@ -23,6 +23,15 @@ struct ReaderView: View {
         model.article(with: article.id) ?? article
     }
 
+    /// 원문 링크 문구에 쓸 사이트 이름. note.com 전용이던 표기를 실제 글
+    /// 주소의 host로 바꾼다. 주소를 읽지 못하면 note.com으로 물러난다.
+    private var sourceHost: String {
+        guard let host = URL(string: live.url)?.host?.lowercased(), !host.isEmpty else {
+            return "note.com"
+        }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
     private var display: LanguageDisplay {
         model.settings.display(for: live.language)
     }
@@ -629,7 +638,7 @@ struct ReaderView: View {
                 .font(QNFont.caption(10.5))
             Spacer()
             if let url = URL(string: live.url) {
-                Link(L("note.com에서 원문 보기 ↗"), destination: url)
+                Link(L("%@에서 원문 보기 ↗", sourceHost), destination: url)
                     .font(QNFont.caption(10.5).weight(.medium))
                     .foregroundStyle(QNColor.accent)
             }
@@ -723,7 +732,7 @@ struct ReaderView: View {
                     if let url = URL(string: live.url) {
                         Link(destination: url) {
                             HStack(spacing: 4) {
-                                Text(L("note.com에서 열기"))
+                                Text(L("%@에서 열기", sourceHost))
                                 Image(systemName: "arrow.up.right")
                                     .font(.system(size: 8))
                             }

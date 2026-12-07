@@ -66,6 +66,8 @@ TRANSLATIONS = {
     "note.com 공개 콘텐츠": "Public note.com content",
     "note.com 주소를 확인해 주세요.": "Check the note.com address.",
     "note.com/hikari_tabi": "note.com/hikari_tabi",
+    "%@에서 열기": "Open on %@",
+    "%@에서 원문 보기 ↗": "View original on %@ ↗",
     "note.com에서 열기": "Open on note.com",
     "note.com에서 원문 보기 ↗": "View original on note.com ↗",
     "note.com의 공개 RSS 또는 공개 글 주소를 넣어 주세요.": "Paste a public note.com RSS feed or story address.",

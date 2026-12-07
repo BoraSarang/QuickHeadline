@@ -193,6 +193,38 @@
         }
       }
     },
+    "%@에서 열기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 열기"
+          }
+        }
+      }
+    },
+    "%@에서 원문 보기 ↗": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View original on %@ ↗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 원문 보기 ↗"
+          }
+        }
+      }
+    },
     "%d / %d": {
       "localizations": {
         "en": {
@@ -1693,38 +1725,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "note.com/hikari_tabi"
-          }
-        }
-      }
-    },
-    "note.com에서 열기": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open on note.com"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "note.com에서 열기"
-          }
-        }
-      }
-    },
-    "note.com에서 원문 보기 ↗": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View original on note.com ↗"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "note.com에서 원문 보기 ↗"
           }
         }
       }
