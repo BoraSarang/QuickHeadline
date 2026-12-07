@@ -244,7 +244,10 @@ struct KanaListenView: View {
                     HankoStamp(text: "見事", size: 46)
                 }
                 HStack(spacing: 8) {
-                    if solvedCount < rounds {
+                    // Free play is one puzzle per round; keep the next-puzzle
+                    // button available so practice can continue without leaving
+                    // the board. Curated rounds still stop at the last puzzle.
+                    if rounds == 1 || solvedCount < rounds {
                         Button(L("다음 글자")) { nextPuzzle() }
                             .buttonStyle(QNGamePrimaryButtonStyle())
                     }
@@ -313,6 +316,13 @@ struct KanaListenView: View {
 
     private func nextPuzzle() {
         guard let made = KanaListenGenerator.make(pairs: pairs) else { return }
+        // A free-play round is exactly one puzzle: clear the tally so the next
+        // solve counts as a fresh round (and records a finish) even when the
+        // generator happens to pick a kana that was already solved.
+        if rounds == 1 {
+            solvedTargets.removeAll()
+            solvedCount = 0
+        }
         withAnimation(.easeOut(duration: 0.18)) {
             puzzle = made
             session = KanaListenSession(puzzle: made)
