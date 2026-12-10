@@ -664,7 +664,7 @@ struct ReaderView: View {
                 if loadingRetranslateModels {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini).scaleEffect(0.7)
-                        Text(L("모델 목록을 불러오는 중…"))
+                        Text(L("모델 목록을 불러오는 중"))
                             .font(QNFont.caption(10))
                             .foregroundStyle(QNColor.faint)
                     }

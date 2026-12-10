@@ -3089,6 +3089,22 @@
         }
       }
     },
+    "네트워크와 번역 서버 상태를 확인한 뒤 다시 시도해 주세요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your network and translation server, then try again."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네트워크와 번역 서버 상태를 확인한 뒤 다시 시도해 주세요."
+          }
+        }
+      }
+    },
     "노출": {
       "localizations": {
         "en": {
@@ -3185,6 +3201,22 @@
         }
       }
     },
+    "다른 프로바이더·모델로 이 글을 다시 번역": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslate this article with another provider or model"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 프로바이더·모델로 이 글을 다시 번역"
+          }
+        }
+      }
+    },
     "다시 듣기": {
       "localizations": {
         "en": {
@@ -3245,6 +3277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "다시 섞기"
+          }
+        }
+      }
+    },
+    "다시 시도": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 시도"
           }
         }
       }
@@ -4061,6 +4109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "뜻 준비 중"
+          }
+        }
+      }
+    },
+    "뜻을 찾지 못했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meaning unavailable"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뜻을 찾지 못했어요"
           }
         }
       }
@@ -5249,6 +5313,22 @@
         }
       }
     },
+    "번역 실패": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation failed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 실패"
+          }
+        }
+      }
+    },
     "번역 언어팩이 없어 뜻 준비 중으로 표시돼요.": {
       "localizations": {
         "en": {
@@ -5405,6 +5485,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "본문 뜻과 발음 펼치기"
+          }
+        }
+      }
+    },
+    "본문 번역에 실패했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body translation failed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본문 번역에 실패했어요"
+          }
+        }
+      }
+    },
+    "본문 번역에 실패했어요. 다시 시도": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body translation failed. Try again"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본문 번역에 실패했어요. 다시 시도"
           }
         }
       }
@@ -8221,6 +8333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "이 글 읽기 비율"
+          }
+        }
+      }
+    },
+    "이 글만 선택한 프로바이더·모델로 다시 번역해요. 읽기 설정은 바뀌지 않아요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retranslates only this article with the selected provider and model. Your reading settings stay the same."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 글만 선택한 프로바이더·모델로 다시 번역해요. 읽기 설정은 바뀌지 않아요."
           }
         }
       }
