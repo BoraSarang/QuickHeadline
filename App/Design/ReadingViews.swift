@@ -228,9 +228,13 @@ enum QNPronunciation {
     private static let cache = NSCache<NSString, NSString>()
 
     static func title(_ article: Article) -> String {
-        let key = article.title as NSString
+        // 일본어가 아닌 글은 가나 변환을 하지 않는다. 일본어 토크나이저는 라틴
+        // 문자에도 LatinTranscription을 주기 때문에, 영어 제목이 히라가나로
+        // 바뀐 뒤 일본어 발음처럼 표시되는 버그가 있었다.
+        guard article.language.usesFurigana else { return article.titleReading }
+        let key = "ja|\(article.title)" as NSString
         if let hit = cache.object(forKey: key) { return hit as String }
-        let tokens = FuriganaEngine.tokenize(article.title)
+        let tokens = FuriganaEngine.tokenize(article.title, language: article.language)
         let value = KanaHangul.transcribe(tokens: tokens)
         cache.setObject(value as NSString, forKey: key)
         return value
