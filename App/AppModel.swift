@@ -114,6 +114,9 @@ final class AppModel: ObservableObject {
     @Published var isTranslating = false
     /// 본문 뜻·glossary를 준비 중인 글. 리더의 도움 상태에 쓴다.
     @Published private(set) var preparingArticleIDs: Set<UUID> = []
+    /// 리더에서 프로바이더를 골라 다시 번역 중인 글. 기본 번역의 정리 작업이
+    /// 이 글의 진행 상태를 지우지 않도록 따로 표시한다.
+    @Published private(set) var retranslateArticleIDs: Set<UUID> = []
     /// 본문 번역을 시도했지만 여전히 뜻이 비어 있는 글. 리더에서 실패 표시와
     /// '다시 시도' 버튼을 보여 주는 데 쓴다. 번역이 채워지면 자동으로 무시된다.
     @Published private(set) var failedArticleTranslations: Set<UUID> = []
@@ -1407,9 +1410,12 @@ final class AppModel: ObservableObject {
     private func translateTexts(
         _ texts: [String],
         language: ContentLanguage,
-        purpose: String = "other"
+        purpose: String = "other",
+        provider override: TranslationProvider? = nil
     ) async -> [String: String] {
-        guard let provider = translationProviders.effectiveProvider(for: language) else { return [:] }
+        guard let provider = override ?? translationProviders.effectiveProvider(for: language) else {
+            return [:]
+        }
 
         // Apple·원격 모두 `data.translations`를 먼저 본다. 캐시된 문장은
         // 엔진을 부르지 않으므로 호출 수와 메모리 사용이 함께 줄어든다.
@@ -1477,9 +1483,15 @@ final class AppModel: ObservableObject {
                     "번역 프로바이더 실패 · \(provider.name) · \(language.rawValue) · \(error.localizedDescription)",
                     code: code
                 )
-                // 원격 서버가 꺼져 있어도 읽기는 막히지 않도록 언어별 Apple 폴백으로
-                // 한 번만 넘어간다. 사용자는 설정에서 안내를 본다.
-                if translationProviders.appleFallback(for: language) != nil,
+                // 재번역으로 고른 프로바이더가 실패해도 읽기는 막히지 않도록
+                // Apple 폴백을 한 번만 시도한다. 언어별 설정 대신 이번 요청의
+                // override를 기준으로 폴백 가능 여부를 판단한다.
+                let appleFallback: TranslationProvider? = override == nil
+                    ? translationProviders.appleFallback(for: language)
+                    : translationProviders.providers.first {
+                        $0.id == TranslationProvider.appleID && $0.enabled
+                    }
+                if appleFallback != nil,
                    await translator.isAvailable(for: language) {
                     TranslationUsageStore.shared.record(
                         kind: purpose,
@@ -1525,7 +1537,10 @@ final class AppModel: ObservableObject {
 
     /// 문맥을 포함해 단어 뜻을 번역한다. 원격 프로바이더가 실패하면
     /// 온디바이스 번역으로 단어만이라도 채운다.
-    private func translateGlossaryItems(_ requests: [GlossaryRequest]) async -> [String: String] {
+    private func translateGlossaryItems(
+        _ requests: [GlossaryRequest],
+        provider override: TranslationProvider? = nil
+    ) async -> [String: String] {
         var output: [String: String] = [:]
         var missing: [GlossaryRequest] = []
         var seen = Set<String>()
@@ -1541,7 +1556,8 @@ final class AppModel: ObservableObject {
         }
         guard !missing.isEmpty else { return output }
 
-        if let provider = translationProviders.effectiveProvider(for: .english),
+        let provider = override ?? translationProviders.effectiveProvider(for: .english)
+        if let provider,
            provider.type != .appleFM,
            !provider.type.isWebEngine {
             do {
@@ -1572,8 +1588,17 @@ final class AppModel: ObservableObject {
             }
         }
 
-        if translationProviders.appleFallback(for: .english) != nil
-            || translationProviders.effectiveProvider(for: .english)?.type == .appleFM,
+        let appleAllowed: Bool
+        if let override {
+            appleAllowed = override.type == .appleFM
+                || translationProviders.providers.contains {
+                    $0.id == TranslationProvider.appleID && $0.enabled
+                }
+        } else {
+            appleAllowed = translationProviders.appleFallback(for: .english) != nil
+                || translationProviders.effectiveProvider(for: .english)?.type == .appleFM
+        }
+        if appleAllowed,
            await translator.isAvailable(for: .english) {
             let terms = missing.map(\.term)
             TranslationUsageStore.shared.record(
@@ -1673,7 +1698,10 @@ final class AppModel: ObservableObject {
     }
 
     /// 한 글의 제목·문장·glossary를 번역하고 데이터에 한 번만 반영한다.
-    private func translateArticleBody(_ article: Article) async {
+    private func translateArticleBody(
+        _ article: Article,
+        provider override: TranslationProvider? = nil
+    ) async {
         let language = article.language
         var texts = [article.title] + article.sentences.map(\.text)
         texts = texts.filter {
@@ -1682,7 +1710,12 @@ final class AppModel: ObservableObject {
 
         var translations: [String: String] = [:]
         if !texts.isEmpty {
-            translations = await translateTexts(texts, language: language, purpose: "body")
+            translations = await translateTexts(
+                texts,
+                language: language,
+                purpose: "body",
+                provider: override
+            )
         }
         // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 문맥과 함께 번역하고 캐시를 우선한다.
         var glossary: [String: String] = [:]
@@ -1691,7 +1724,7 @@ final class AppModel: ObservableObject {
             // 리더 첫 프레임을 막는다. 글당 한 번만 백그라운드에서 뽑아 캐시한다.
             let requests = await Self.glossaryRequests(for: article)
             articleGlossaryTerms[article.id] = Set(requests.map(\.term))
-            glossary = await translateGlossaryItems(requests)
+            glossary = await translateGlossaryItems(requests, provider: override)
         }
 
         var next = data
@@ -1758,12 +1791,18 @@ final class AppModel: ObservableObject {
 
     /// 독자가 연 글만 문장 뜻과 glossary를 번역한다.
     /// 같은 글을 두 번 요청하지 않고, 이미 다 번역된 글은 즉시 돌아간다.
-    func translateArticleOnDemand(_ articleID: UUID) async {
+    func translateArticleOnDemand(
+        _ articleID: UUID,
+        provider: TranslationProvider? = nil,
+        force: Bool = false
+    ) async {
         if let running = articleTranslationTasks[articleID] {
             await running.value
-            return
+            if !force { return }
         }
-        let task = Task { await performArticleTranslation(articleID) }
+        let task = Task {
+            await performArticleTranslation(articleID, provider: provider, force: force)
+        }
         articleTranslationTasks[articleID] = task
         await task.value
         articleTranslationTasks[articleID] = nil
@@ -1807,8 +1846,11 @@ final class AppModel: ObservableObject {
         DebugLogger.info("READER", "도움 번역 시작 · \(article.noteKey) · 문장 \(pending)개")
         Task {
             await translateArticleOnDemand(articleID)
-            preparingArticleIDs.remove(articleID)
-            bodyTranslationPending[articleID] = nil
+            // 같은 글을 다시 번역하는 중이면 그쪽에서 상태를 관리한다.
+            if !retranslateArticleIDs.contains(articleID) {
+                preparingArticleIDs.remove(articleID)
+                bodyTranslationPending[articleID] = nil
+            }
             // 본문 번역이 끝나면 밀려 있던 제목 번역을 이어서 처리한다.
             scheduleTranslationPumpIfNeeded(progressed: true)
         }
@@ -1819,15 +1861,21 @@ final class AppModel: ObservableObject {
         bodyTranslationPending[articleID] ?? 0
     }
 
-    private func performArticleTranslation(_ articleID: UUID) async {
+    private func performArticleTranslation(
+        _ articleID: UUID,
+        provider: TranslationProvider? = nil,
+        force: Bool = false
+    ) async {
         guard let article = data.articles.first(where: { $0.id == articleID }) else { return }
-        guard article.titleMeaning.isEmpty || bodyTranslationPending(for: article) else { return }
+        guard force || article.titleMeaning.isEmpty || bodyTranslationPending(for: article) else {
+            return
+        }
 
         let started = Date()
         beginTranslating()
         defer { endTranslating() }
         translationAvailable = true
-        await translateArticleBody(article)
+        await translateArticleBody(article, provider: provider)
         // 프로바이더 오류는 translateTexts 안에서 삼켜지므로, 결과가 실제로
         // 채워졌는지로 성패를 판정한다. 실패하면 리더가 멈춘 것처럼 보이지 않게
         // 실패 상태를 남겨 '다시 시도' 경로를 제공한다.
@@ -1856,7 +1904,7 @@ final class AppModel: ObservableObject {
     }
 
     func isPreparingArticle(_ articleID: UUID) -> Bool {
-        preparingArticleIDs.contains(articleID)
+        preparingArticleIDs.contains(articleID) || retranslateArticleIDs.contains(articleID)
     }
 
     /// 리더가 화면에 붙을 때 호출한다. `open`부터 리더 표시까지의 지연을 남겨
@@ -1887,6 +1935,74 @@ final class AppModel: ObservableObject {
         failedArticleTranslations.remove(articleID)
         translationAvailable = true
         prepareBodyTranslation(articleID)
+    }
+
+    /// 리더에서 고른 프로바이더·모델로 이 글만 다시 번역한다. 선택 조합은
+    /// 이번 요청에만 쓰고 언어별 설정은 바꾸지 않는다. 기존 제목·문장·glossary
+    /// 캐시를 지운 뒤 같은 키에 새 결과를 덮어쓴다.
+    func retranslateArticle(_ articleID: UUID, providerID: String, model overrideModel: String) {
+        guard let article = article(with: articleID),
+              var provider = translationProviders.providers.first(where: { $0.id == providerID }) else {
+            return
+        }
+        let model = overrideModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !model.isEmpty { provider.model = model }
+        guard retranslateArticleIDs.insert(articleID).inserted else { return }
+        // 재번역이 끝날 때까지 기본 번역 경로가 같은 글을 다시 시작하지 않게 막는다.
+        preparingArticleIDs.insert(articleID)
+        failedArticleTranslations.remove(articleID)
+        translationAvailable = true
+        DebugLogger.info(
+            "MODEL",
+            "다시 번역 · \(article.noteKey) · \(provider.name)\(model.isEmpty ? "" : " · \(model)")"
+        )
+        Task {
+            // 진행 중인 기본 번역이 있으면 먼저 끝내고 캐시를 비운다.
+            // 순서를 지키지 않으면 이전 결과가 새 캐시를 덮어쓸 수 있다.
+            if let running = articleTranslationTasks[articleID] {
+                await running.value
+            }
+            let terms = await Self.glossaryTerms(for: article)
+            articleGlossaryTerms[articleID] = terms
+            invalidateArticleTranslations(article, glossaryTerms: terms)
+            bodyTranslationPending[articleID] = article.sentences.count + 1
+            await translateArticleOnDemand(articleID, provider: provider, force: true)
+            retranslateArticleIDs.remove(articleID)
+            preparingArticleIDs.remove(articleID)
+            bodyTranslationPending[articleID] = nil
+            scheduleTranslationPumpIfNeeded(progressed: true)
+        }
+    }
+
+    /// 한 글의 제목·문장·glossary 캐시와 화면에 채워진 뜻을 비운다.
+    /// 다른 글의 캐시는 건드리지 않는다.
+    private func invalidateArticleTranslations(_ article: Article, glossaryTerms: Set<String>) {
+        var next = data
+        let language = article.language
+        let cacheKeys = TranslationCache.articleCacheKeys(
+            title: article.title,
+            sentences: article.sentences.map(\.text),
+            glossaryTerms: glossaryTerms,
+            language: language
+        )
+        for cacheKey in cacheKeys {
+            next.translations.removeValue(forKey: cacheKey)
+        }
+        if let index = next.articles.firstIndex(where: { $0.id == article.id }) {
+            next.articles[index].titleMeaning = ""
+            next.articles[index].needsTranslation = true
+            if language == .english {
+                next.articles[index].titleReading = ""
+            }
+            for sentenceIndex in next.articles[index].sentences.indices {
+                next.articles[index].sentences[sentenceIndex].meaning = ""
+                if language == .english {
+                    next.articles[index].sentences[sentenceIndex].glossary = []
+                }
+            }
+        }
+        data = next
+        scheduleSave()
     }
 
     /// 선택한 언어를 먼저, 나머지 사용 언어를 번갈아 처리한다.

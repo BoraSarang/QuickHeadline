@@ -56,6 +56,10 @@ stories are never deleted just because you have not read them.
   and model per language, so Japanese can use Apple's on-device model while
   English uses a local Ollama server or any OpenAI-compatible endpoint. Remote
   failures fall back to Apple Translation once and show a quiet notice.
+- **Retranslate** in the reader re-does just the open article: pick a provider
+  and, for remote model providers, a model, and the title, sentences, and
+  glossary are translated again with that combination. The per-language route
+  in Settings stays as it is.
 - Edge TTS with a local MP3 cache, prefetching, 0.8× / 1.0× / 1.2× rates, and
   automatic Apple voice fallback. Cache size can be checked and cleared in
   Settings → Reading → Voice.
@@ -277,6 +281,9 @@ macOS 메뉴바에 조용히 머무는 일본어·영어 읽기 앱입니다. �
   일본어는 Apple 온디바이스, 영어는 로컬 Ollama나 OpenAI 호환 엔드포인트로 나눌 수
   있습니다. 원격 프로바이더가 실패하면 Apple 번역으로 한 번 대체하고 조용한 안내를
   보여줍니다.
+- 리더의 `다시 번역`은 지금 연 글만 선택한 프로바이더·모델로 새로 번역합니다.
+  제목·문장·glossary를 다시 요청해 기존 캐시에 덮어쓰고, 설정의 언어별 경로는
+  바꾸지 않습니다. 원격 모델형(Ollama·OpenAI 호환)만 모델 목록을 보여 줍니다.
 - Edge TTS MP3 캐시, 다음 문장 미리 합성, 0.8× / 1.0× / 1.2× 배속, Apple 음성
   자동 폴백을 지원합니다. 설정 → 읽기 → 음성에서 캐시 크기를 확인하고 비울 수
   있습니다.
