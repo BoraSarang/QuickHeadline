@@ -2114,11 +2114,15 @@ final class AppModel: ObservableObject {
             guard data.translations.count > before else { break }
             guardCount += 1
         }
-        let remaining = data.articles.filter {
+        let remainingArticles = data.articles.filter {
             (language == nil || $0.language == language)
                 && ($0.needsTranslation || $0.titleMeaning.isEmpty)
-        }.count
-        DebugLogger.info("MODEL", "다시 번역 · \(language?.rawValue ?? "all") · 남은 글 \(remaining)편")
+        }
+        // 일괄 재번역이 끝났는데도 뜻이 비어 있으면 실패로 남긴다. 실패 표시는
+        // 번역이 나중에 채워지면 자동으로 풀리므로(isArticleTranslationFailed),
+        // 리더가 '뜻 준비 중'에 머무는 대신 '다시 시도'를 보여 줄 수 있다.
+        failedArticleTranslations.formUnion(remainingArticles.map(\.id))
+        DebugLogger.info("MODEL", "다시 번역 · \(language?.rawValue ?? "all") · 남은 글 \(remainingArticles.count)편")
     }
 
     private func beginTranslating() {
