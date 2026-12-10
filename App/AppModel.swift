@@ -114,6 +114,9 @@ final class AppModel: ObservableObject {
     @Published var isTranslating = false
     /// 본문 뜻·glossary를 준비 중인 글. 리더의 도움 상태에 쓴다.
     @Published private(set) var preparingArticleIDs: Set<UUID> = []
+    /// 본문 번역을 시도했지만 여전히 뜻이 비어 있는 글. 리더에서 실패 표시와
+    /// '다시 시도' 버튼을 보여 주는 데 쓴다. 번역이 채워지면 자동으로 무시된다.
+    @Published private(set) var failedArticleTranslations: Set<UUID> = []
     /// 본문 번역을 기다리는 문장 수. 리더의 ‘번역 중’ 배너에 보여 준다.
     @Published private(set) var bodyTranslationPending: [UUID: Int] = [:]
     @Published var toast: QNToast?
@@ -1776,6 +1779,16 @@ final class AppModel: ObservableObject {
         defer { endTranslating() }
         translationAvailable = true
         await translateArticleBody(article)
+        // 프로바이더 오류는 translateTexts 안에서 삼켜지므로, 결과가 실제로
+        // 채워졌는지로 성패를 판정한다. 실패하면 리더가 멈춘 것처럼 보이지 않게
+        // 실패 상태를 남겨 '다시 시도' 경로를 제공한다.
+        if let updated = data.articles.first(where: { $0.id == articleID }),
+           bodyTranslationPending(for: updated) || updated.titleMeaning.isEmpty {
+            failedArticleTranslations.insert(articleID)
+            DebugLogger.info("MODEL", "글 번역 미완료 · \(article.noteKey)")
+        } else {
+            failedArticleTranslations.remove(articleID)
+        }
         DebugLogger.info(
             "MODEL",
             "글 번역 완료 · \(article.noteKey) · \(Int(Date().timeIntervalSince(started) * 1000))ms"
@@ -1797,6 +1810,21 @@ final class AppModel: ObservableObject {
 
     func isPreparingArticle(_ articleID: UUID) -> Bool {
         preparingArticleIDs.contains(articleID)
+    }
+
+    /// 번역을 시도했는데도 뜻이 남아 있는 글인지. 번역 캐시가 나중에 채워지면
+    /// (백그라운드 펌프 등) 자동으로 false가 되어 실패 표시가 사라진다.
+    func isArticleTranslationFailed(_ articleID: UUID) -> Bool {
+        guard failedArticleTranslations.contains(articleID),
+              let article = article(with: articleID) else { return false }
+        return bodyTranslationPending(for: article) || article.titleMeaning.isEmpty
+    }
+
+    /// 리더의 '다시 시도'. 실패 표시를 지우고 번역을 새로 요청한다.
+    func retryBodyTranslation(_ articleID: UUID) {
+        failedArticleTranslations.remove(articleID)
+        translationAvailable = true
+        prepareBodyTranslation(articleID)
     }
 
     /// 선택한 언어를 먼저, 나머지 사용 언어를 번갈아 처리한다.

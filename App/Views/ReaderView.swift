@@ -135,6 +135,10 @@ struct ReaderView: View {
                             if wantsBodyHelp && model.isPreparingArticle(live.id) {
                                 helpPreparing
                             }
+                            if wantsBodyHelp && model.isArticleTranslationFailed(live.id)
+                                && !model.isPreparingArticle(live.id) {
+                                helpFailed
+                            }
                             listenHeader
                             sentenceList
                             readingSummary(stats: stats)
@@ -396,7 +400,9 @@ struct ReaderView: View {
                 spacing: 5,
                 showFurigana: showsFurigana,
                 meaningPending: live.titleMeaning.isEmpty,
-                meaningPendingLabel: model.isPreparingArticle(live.id) ? L("번역 중…") : L("뜻 준비 중"),
+                meaningPendingLabel: model.isPreparingArticle(live.id)
+                    ? L("번역 중…")
+                    : (model.isArticleTranslationFailed(live.id) ? L("번역 실패") : L("뜻 준비 중")),
                 showPronunciation: showsMiddleLine,
                 showMeaning: showsMeaning,
                 spokenRange: titleSpokenRange
@@ -432,6 +438,40 @@ struct ReaderView: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(L("본문을 번역하고 있어요"))
+    }
+
+    /// 번역이 실패해 뜻이 비어 있을 때. 스피너를 계속 보여 주면 멈춘 것처럼
+    /// 보이므로 실패를 분명히 밝히고 재시도 버튼을 제공한다.
+    private var helpFailed: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 12))
+                .foregroundStyle(QNColor.gold)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("본문 번역에 실패했어요"))
+                    .font(QNFont.caption(11.5).weight(.semibold))
+                    .foregroundStyle(QNColor.textSoft)
+                Text(model.translationNotice
+                     ?? L("네트워크와 번역 서버 상태를 확인한 뒤 다시 시도해 주세요."))
+                    .font(QNFont.caption(10.5))
+                    .foregroundStyle(QNColor.faint)
+            }
+            Spacer(minLength: 0)
+            Button(L("다시 시도")) {
+                model.retryBodyTranslation(live.id)
+            }
+            .buttonStyle(.plain)
+            .font(QNFont.caption(11).weight(.semibold))
+            .foregroundStyle(QNColor.accent)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: QN.rMD, style: .continuous)
+                .fill(QNColor.gold.opacity(0.07))
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L("본문 번역에 실패했어요. 다시 시도"))
     }
 
     private var translationNotice: some View {
@@ -567,6 +607,7 @@ struct ReaderView: View {
                     showsMiddleLine: showsMiddleLine,
                     showsMeaning: showsMeaning,
                     meaningPending: model.isPreparingArticle(live.id),
+                    translationFailed: model.isArticleTranslationFailed(live.id),
                     newCharacters: model.recentlyNewCharacters,
                     currentSentenceID: speech.currentSentenceID,
                     isSpeaking: speech.isSpeaking,
@@ -858,6 +899,7 @@ private struct SentenceCard: View, Equatable {
     let showsMiddleLine: Bool
     let showsMeaning: Bool
     let meaningPending: Bool
+    let translationFailed: Bool
     let newCharacters: Set<String>
     let currentSentenceID: UUID?
     let isSpeaking: Bool
@@ -878,6 +920,7 @@ private struct SentenceCard: View, Equatable {
             && lhs.showsMiddleLine == rhs.showsMiddleLine
             && lhs.showsMeaning == rhs.showsMeaning
             && lhs.meaningPending == rhs.meaningPending
+            && lhs.translationFailed == rhs.translationFailed
             && lhs.newCharacters == rhs.newCharacters
             && lhs.currentSentenceID == rhs.currentSentenceID
             && lhs.isSpeaking == rhs.isSpeaking
@@ -942,7 +985,9 @@ private struct SentenceCard: View, Equatable {
 
             if showsMeaning {
                 Text(sentence.meaning.isEmpty
-                     ? (meaningPending ? L("번역 중…") : L("뜻 준비 중"))
+                     ? (meaningPending
+                        ? L("번역 중…")
+                        : (translationFailed ? L("번역 실패") : L("뜻 준비 중")))
                      : sentence.meaning)
                     .font(QNFont.meaning(13.5))
                     .foregroundStyle(sentence.meaning.isEmpty ? QNColor.faint : QNColor.textSoft)
@@ -1052,7 +1097,7 @@ private struct WordCard: View {
                     Text("·")
                         .foregroundStyle(QNColor.faint)
                 }
-                Text(meaning ?? L("뜻 준비 중"))
+                Text(meaning ?? (loading ? L("뜻 준비 중") : L("뜻을 찾지 못했어요")))
                     .font(QNFont.meaning(13))
                     .foregroundStyle(meaning == nil ? QNColor.faint : QNColor.textSoft)
                 if loading {
