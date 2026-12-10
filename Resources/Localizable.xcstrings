@@ -481,6 +481,22 @@
         }
       }
     },
+    "%d건": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d calls"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d건"
+          }
+        }
+      }
+    },
     "%d건 · %d개": {
       "localizations": {
         "en": {
@@ -6605,6 +6621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "시작하기"
+          }
+        }
+      }
+    },
+    "실패·폴백": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failures & fallbacks"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실패·폴백"
           }
         }
       }
