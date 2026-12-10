@@ -115,4 +115,13 @@ public enum TranslationCache {
     public static func glossaryLookup(_ translations: [String: String], term: String) -> String? {
         translations[Self.glossaryKey(term)]
     }
+
+    /// glossary 후보 중 아직 뜻이 캐시되지 않은 단어가 있는지.
+    /// 리더를 열 때마다 `NLTagger`를 다시 돌리지 않도록 후보 집합과 함께 쓴다.
+    public static func hasMissingGlossary(
+        _ terms: Set<String>,
+        translations: [String: String]
+    ) -> Bool {
+        terms.contains { glossaryLookup(translations, term: $0) == nil }
+    }
 }

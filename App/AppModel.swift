@@ -168,6 +168,9 @@ final class AppModel: ObservableObject {
     private var translatingCount = 0
     private var translationBatchRunning = false
     private var articleTranslationTasks: [UUID: Task<Void, Never>] = [:]
+    /// 글별 영어 glossary 후보. `NLTagger`는 문장마다 새로 만들면 비용이 커서
+    /// 리더를 열 때마다 돌리지 않고, 글당 한 번만 계산해 재사용한다.
+    private var articleGlossaryTerms: [UUID: Set<String>] = [:]
     /// 글 열기 → 리더 표시까지 걸린 시간을 재기 위한 기준 시각. 진단용.
     private(set) var lastOpenStartedAt: Date?
     private var translationPumpScheduled = false
@@ -1684,11 +1687,10 @@ final class AppModel: ObservableObject {
         // 영어 3줄의 가운데 줄 — 문장당 최대 3단어, 문맥과 함께 번역하고 캐시를 우선한다.
         var glossary: [String: String] = [:]
         if language == .english {
-            var requests: [GlossaryRequest] = []
-            for sentence in article.sentences {
-                requests.append(contentsOf: GlossaryBuilder.requests(in: sentence.text))
-            }
-            requests.append(contentsOf: GlossaryBuilder.requests(in: article.title))
+            // NLTagger 후보 추출은 문장마다 비용이 들어 메인 액터에서 돌리면
+            // 리더 첫 프레임을 막는다. 글당 한 번만 백그라운드에서 뽑아 캐시한다.
+            let requests = await Self.glossaryRequests(for: article)
+            articleGlossaryTerms[article.id] = Set(requests.map(\.term))
             glossary = await translateGlossaryItems(requests)
         }
 
@@ -1714,6 +1716,23 @@ final class AppModel: ObservableObject {
             }
         }
         if changed { data = next }
+    }
+
+    /// 글의 제목·문장에서 glossary 후보를 뽑는다. `NLTagger`는 비용이 커서
+    /// 메인 액터 밖에서 실행한다.
+    nonisolated private static func glossaryRequests(for article: Article) async -> [GlossaryRequest] {
+        await Task.detached(priority: .utility) {
+            var requests: [GlossaryRequest] = []
+            for sentence in article.sentences {
+                requests.append(contentsOf: GlossaryBuilder.requests(in: sentence.text))
+            }
+            requests.append(contentsOf: GlossaryBuilder.requests(in: article.title))
+            return requests
+        }.value
+    }
+
+    nonisolated private static func glossaryTerms(for article: Article) async -> Set<String> {
+        Set(await glossaryRequests(for: article).map(\.term))
     }
 
     /// 여러 글의 뜻을 한 번에 반영한다. 글마다 `data` 를 갱신하면 리더가
@@ -1751,9 +1770,36 @@ final class AppModel: ObservableObject {
     }
 
     /// 리더에서 도움을 펼 때 호출한다. 번역이 이미 있으면 아무 일도 하지 않는다.
+    /// 무거운 glossary 후보 계산은 메인 액터에서 돌리지 않는다.
     func prepareBodyTranslation(_ articleID: UUID) {
         guard let article = article(with: articleID) else { return }
-        guard bodyTranslationPending(for: article) || article.titleMeaning.isEmpty else { return }
+        let bodyMissing = article.titleMeaning.isEmpty
+            || article.sentences.contains { $0.meaning.isEmpty }
+        if bodyMissing || bodyTranslationPending(for: article) {
+            startBodyTranslation(articleID, article: article)
+            return
+        }
+        // 뜻은 이미 있는데 glossary 후보를 아직 계산하지 않은 영어 글.
+        // 리더가 뜨는 런루프에서 `NLTagger`를 돌리면 진입이 느려지므로
+        // 백그라운드로 미루고, 실제로 비어 있을 때만 번역을 시작한다.
+        guard article.language == .english,
+              articleGlossaryTerms[articleID] == nil,
+              preparingArticleIDs.insert(articleID).inserted else { return }
+        Task { [weak self] in
+            let terms = await Self.glossaryTerms(for: article)
+            guard let self else { return }
+            self.articleGlossaryTerms[articleID] = terms
+            self.preparingArticleIDs.remove(articleID)
+            let translations = self.data.translations
+            guard TranslationCache.hasMissingGlossary(terms, translations: translations) else {
+                return
+            }
+            self.startBodyTranslation(articleID, article: article)
+        }
+    }
+
+    /// `prepareBodyTranslation`의 실제 시작 경로. 같은 글을 이미 준비 중이면 무시한다.
+    private func startBodyTranslation(_ articleID: UUID, article: Article) {
         guard preparingArticleIDs.insert(articleID).inserted else { return }
         let pending = article.sentences.filter { $0.meaning.isEmpty }.count
             + (article.titleMeaning.isEmpty ? 1 : 0)
@@ -1799,16 +1845,14 @@ final class AppModel: ObservableObject {
     }
 
     /// 리더의 도움 보기에 문장 뜻과 영어 glossary를 그리려면 번역이 더 필요한지.
-    /// 문장 뜻이 비었거나, 영어 문장·제목의 glossary 후보가 캐시에 없으면 true.
+    /// 문장 뜻이 비었으면 즉시 true. 영어 glossary는 후보 추출이 무거우므로
+    /// (`NLTagger`) 캐시된 후보로만 판정하고, 아직 계산 전이면 false로 둔다.
+    /// 실제 glossary 확인은 `prepareBodyTranslation`이 백그라운드에서 한 번 한다.
     func bodyTranslationPending(for article: Article) -> Bool {
         if article.sentences.contains(where: { $0.meaning.isEmpty }) { return true }
-        guard article.language == .english else { return false }
-        let texts = [article.title] + article.sentences.map(\.text)
-        return texts.contains { text in
-            GlossaryBuilder.candidates(in: text).contains { term in
-                TranslationCache.glossaryLookup(data.translations, term: term) == nil
-            }
-        }
+        guard article.language == .english,
+              let terms = articleGlossaryTerms[article.id] else { return false }
+        return TranslationCache.hasMissingGlossary(terms, translations: data.translations)
     }
 
     func isPreparingArticle(_ articleID: UUID) -> Bool {
