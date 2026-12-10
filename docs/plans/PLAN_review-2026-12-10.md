@@ -61,6 +61,7 @@
 
 ## 진행 결과 (2026-12-10)
 - P0-2·P1-1 핵심·P1-2 일부·P2-1을 구현·검증했다. `swift test` **223개 0실패**, `./Scripts/build.sh Debug` **BUILD SUCCEEDED**.
+- 변경분은 브랜치 `chore/review-2026-12-10` 커밋 `03d8708`, [PR #5](https://github.com/BoraSarang/QuickHeadline/pull/5)로 게시.
 - P0-1 체크리스트 `docs/plans/SMOKE_CHECK_2026-12-10.md` 작성 — 화면·버튼 판정은 사용자 몫.
 - 나머지(P2-2·P2-3·P3)는 제품 판단/실측이 필요해 bd에만 등록하고 동결.
 
