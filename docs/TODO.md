@@ -19,8 +19,8 @@
 - [x] T-023 macos P1-1/P1-2 Core 추출 — `AppQueries.swift`(다음 글·노출 선택·진행률·카테고리 집계) 신규, `AppModel` 위임, `AppQueriesTests` 12개 추가. `swift test` 223개 0실패, Debug 빌드 성공. 남은 일: App 레이어 UI/서비스 회귀 테스트 확대 · bd: qn-sph, qn-u39
 - [x] T-024 macos P2-1 웹 번역 엔진 실패 계측 — `TranslationUsageStore.recordFailure`(실패·폴백 버킷·최근 실패 200건), 번역·glossary·연결 테스트 catch 기록, 설정 `AI 호출` 카드에 `실패·폴백` 줄, 리포트 복사에 실패 섹션. Debug 빌드 성공. 남은 일: 실기 확인(체크리스트 §0) · bd: qn-l1b
 - [x] T-025 macos P0-1 실기 확인 체크리스트 — `docs/plans/SMOKE_CHECK_2026-12-10.md` 작성. 사용자 확인 대기 · bd: qn-o4z
-- [ ] T-026 macos P2-2 게임 확장 동결 판단 — 플레이 데이터(로비 진입·완주) 먼저 보고 계속/중단 결정 · bd: qn-5fx
-- [ ] T-027 macos P2-3 소스 첫 추가 온보딩 — 추천 팩 원클릭 추가 검토 · bd: qn-yoa
+- [ ] T-026 macos P2-2 게임 확장 동결 판단 — **대기(사용자 결정 2026-12-10: 착수하지 않음)**. 플레이 데이터(로비 진입·완주) 먼저 보고 계속/중단 결정 · bd: qn-5fx
+- [ ] T-027 macos P2-3 소스 첫 추가 온보딩 — **대기(사용자 결정 2026-12-10: 착수하지 않음)**. 추천 팩 원클릭 추가 검토 · bd: qn-yoa
 - [ ] T-028 macos P3 성능 기준선 — 콜드 스타트·메모리 1회 실측 후 Perf 이슈에 기록 · bd: qn-nqk
 - [ ] T-029 macos XS 정리 — 원격 `fix/tts-highlight-hover` 삭제(사용자 확인 대기), TODO T-008 중복 정리(완료) · bd: qn-es7
 
