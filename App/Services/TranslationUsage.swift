@@ -27,6 +27,19 @@ final class TranslationUsageStore: ObservableObject {
         var language: String
     }
 
+    /// 원격·웹 엔진이 실패해 Apple 폴백으로 넘어간 사건. 호출 합계와 섞지 않고
+    /// 별도 버킷에 남겨 엔진별 실패율을 리포트에서 볼 수 있게 한다.
+    struct Failure: Codable, Identifiable, Sendable {
+        var id: UUID = UUID()
+        var date: Date
+        var kind: String
+        var count: Int
+        var provider: String
+        var providerType: String
+        var language: String
+        var reason: String
+    }
+
     struct Snapshot: Codable, Sendable {
         var version: Int = 1
         var byKind: [String: Bucket] = [:]
@@ -37,6 +50,11 @@ final class TranslationUsageStore: ObservableObject {
         var byHour: [String: Bucket] = [:]
         var byDay: [String: Bucket] = [:]
         var recent: [Call] = []
+        /// 프로바이더별 실패 건수. `calls`는 실패 횟수, `items`는 영향받은 항목 수.
+        var byFailure: [String: Bucket] = [:]
+        /// "프로바이더|yyyy-MM-dd" 키. 오늘 실패를 최근 목록 길이와 무관하게 센다.
+        var byFailureDay: [String: Bucket] = [:]
+        var recentFailures: [Failure] = []
 
         init() {}
 
@@ -50,6 +68,9 @@ final class TranslationUsageStore: ObservableObject {
             byHour = try c.decodeIfPresent([String: Bucket].self, forKey: .byHour) ?? [:]
             byDay = try c.decodeIfPresent([String: Bucket].self, forKey: .byDay) ?? [:]
             recent = try c.decodeIfPresent([Call].self, forKey: .recent) ?? []
+            byFailure = try c.decodeIfPresent([String: Bucket].self, forKey: .byFailure) ?? [:]
+            byFailureDay = try c.decodeIfPresent([String: Bucket].self, forKey: .byFailureDay) ?? [:]
+            recentFailures = try c.decodeIfPresent([Failure].self, forKey: .recentFailures) ?? []
         }
     }
 
@@ -123,11 +144,56 @@ final class TranslationUsageStore: ObservableObject {
         scheduleSave()
     }
 
+    /// 원격·웹 엔진 실패를 기록한다. Apple 폴백이 성공해도 실패는 남겨
+    /// 어떤 엔진이 자주 끊기는지 사용자가 리포트에서 확인할 수 있게 한다.
+    func recordFailure(
+        kind: String,
+        count: Int,
+        provider: String,
+        providerType: String,
+        language: String,
+        reason: String,
+        date: Date = Date()
+    ) {
+        guard count > 0 else { return }
+        let normalized = Self.kindOrder.contains(kind) ? kind : "other"
+        let name = provider.isEmpty ? providerType : provider
+        var copy = snapshot
+        copy.byFailure[name, default: Bucket()].add(count)
+        copy.byFailureDay["\(name)|\(QNDate.dayKey(date))", default: Bucket()].add(count)
+        copy.recentFailures.insert(
+            Failure(
+                date: date,
+                kind: normalized,
+                count: count,
+                provider: name,
+                providerType: providerType,
+                language: language,
+                reason: reason
+            ),
+            at: 0
+        )
+        if copy.recentFailures.count > 200 {
+            copy.recentFailures.removeLast(copy.recentFailures.count - 200)
+        }
+        snapshot = copy
+        scheduleSave()
+    }
+
     // MARK: - Queries
 
     var todayTotals: (calls: Int, items: Int) {
         let bucket = snapshot.byDay[QNDate.dayKey()] ?? Bucket()
         return (bucket.calls, bucket.items)
+    }
+
+    var todayFailureTotals: (calls: Int, items: Int) {
+        let day = QNDate.dayKey()
+        return snapshot.byFailureDay.reduce(into: (0, 0)) { totals, entry in
+            guard entry.key.hasSuffix("|\(day)") else { return }
+            totals.calls += entry.value.calls
+            totals.items += entry.value.items
+        }
     }
 
     var totalTotals: (calls: Int, items: Int) {
@@ -156,6 +222,13 @@ final class TranslationUsageStore: ObservableObject {
 
     var providerRows: [Row] {
         snapshot.byProvider
+            .filter { $0.value.calls > 0 }
+            .map { Row(id: $0.key, calls: $0.value.calls, items: $0.value.items) }
+            .sorted { $0.calls > $1.calls }
+    }
+
+    var failureRows: [Row] {
+        snapshot.byFailure
             .filter { $0.value.calls > 0 }
             .map { Row(id: $0.key, calls: $0.value.calls, items: $0.value.items) }
             .sorted { $0.calls > $1.calls }
@@ -214,6 +287,14 @@ final class TranslationUsageStore: ObservableObject {
                 lines.append("  \(row.id): \(row.calls)건 · \(row.items)개")
             }
         }
+        if !failureRows.isEmpty {
+            let today = todayFailureTotals
+            lines.append("")
+            lines.append("실패·폴백 (오늘 \(today.calls)건)")
+            for row in failureRows {
+                lines.append("  \(row.id): \(row.calls)건 · \(row.items)개")
+            }
+        }
         lines.append("")
         lines.append("최근 7일")
         for row in dayRows {
@@ -230,6 +311,15 @@ final class TranslationUsageStore: ObservableObject {
             for call in snapshot.recent.prefix(20) {
                 lines.append(
                     "  \(Self.reportDate.string(from: call.date)) · \(kindTitle(call.kind)) \(call.count)개 · \(call.provider) · \(call.language)"
+                )
+            }
+        }
+        if !snapshot.recentFailures.isEmpty {
+            lines.append("")
+            lines.append("최근 실패")
+            for failure in snapshot.recentFailures.prefix(10) {
+                lines.append(
+                    "  \(Self.reportDate.string(from: failure.date)) · \(kindTitle(failure.kind)) \(failure.count)개 · \(failure.provider) · \(failure.language) · \(failure.reason)"
                 )
             }
         }
@@ -282,6 +372,10 @@ final class TranslationUsageStore: ObservableObject {
             let dayCutoff = QNDate.dayKey(dayCutoffDate)
             snapshot.byDay = snapshot.byDay.filter { $0.key >= dayCutoff }
             snapshot.byKindDay = snapshot.byKindDay.filter { entry in
+                guard let day = entry.key.split(separator: "|").last else { return true }
+                return day >= dayCutoff[...]
+            }
+            snapshot.byFailureDay = snapshot.byFailureDay.filter { entry in
                 guard let day = entry.key.split(separator: "|").last else { return true }
                 return day >= dayCutoff[...]
             }

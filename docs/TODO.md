@@ -11,7 +11,18 @@
 - [ ] T-010 macos 일반 설정 앱 동작·AI 호출 계측·설정 정렬·저장 성능 — Dock/로그인/시작 창 설정, `translation-usage.json` 계측과 AI 호출 카드, 260pt 공통 정렬, compact+백그라운드 저장, 플로팅 자동 읽기 Edge 무응답 폴백(8초 watchdog·15초 타임아웃). 코드·테스트(92개)·Release 빌드·설치 완료. 남은 일: 새 빌드에서 설정 3종·정렬·AI 카드 실제 확인 · bd: qn-pra, qn-eac, qn-bzo, qn-4eo, qn-qpz
 - [ ] T-009 macos 언어별 번역 라우팅·플로팅 언어 방식 — 콘텐츠 언어마다 프로바이더·모델 배정, 플로팅 로테이션/무작위. 코드·테스트(88개)·Debug 빌드·README/CHANGELOG 완료. 남은 일: 설정 화면에서 언어별 선택, 플로팅 로테이션/무작위 실제 확인 · bd: qn-5ft
 - [ ] T-006 macos 릴리스 준비 — Release 빌드·ZIP·체크섬·`docs/RELEASE.md` 완료, **v0.2.0 GitHub Releases 게시 완료(2026-12-07)** — ZIP/DMG/체크섬, ad-hoc 서명. CI 태그 워크플로는 macOS arm64 러너 용량 부족으로 취소되어 로컬 산출물로 게시(`RELEASE.md` §4 대체 절차). 남은 일: Developer ID 서명·공증 · bd: qn-9h4
-- [ ] T-008 macos QuickHeadline 전환 P6~P7 — 자동 검증 완료(Release 빌드, `swift test` 77, Edge 캐시 재사용·비우기, 영어 3줄 데이터, 번역 펌프 재시도, NPR 본문 재추출). 남은 일: 화면 스모크(언어 전환·영어 3줄·Edge 폴백 토스트)와 영어 pending 백필(앱이 백그라운드에서 계속 처리) · bd: qn-1rt
+- [ ] T-008-g macos QuickHeadline 전환 P6~P7 — 자동 검증 완료(Release 빌드, `swift test` 77, Edge 캐시 재사용·비우기, 영어 3줄 데이터, 번역 펌프 재시도, NPR 본문 재추출). 남은 일: 화면 스모크(언어 전환·영어 3줄·Edge 폴백 토스트)와 영어 pending 백필(앱이 백그라운드에서 계속 처리) · bd: qn-1rt. 하위 T-008-a~f는 완료(아래 완료 절).
+
+## 리뷰 개선 (2026-12-10)
+> 근거·실측: `docs/plans/PLAN_review-2026-12-10.md`. 실기 확인은 `docs/plans/SMOKE_CHECK_2026-12-10.md`.
+- [x] T-022 macos P0-2 PR CI·릴리스 보강 — `.github/workflows/ci.yml`(PR/main: Core 테스트 + Debug 빌드, concurrency, 30분 제한), `release.yml`에 `workflow_dispatch`·concurrency·60분 제한·Developer ID 조건부 서명/공증, `Scripts/sign-release.sh`. YAML·스크립트 문법 검증 완료. 남은 일: 원격 PR에서 CI 첫 실행 확인 · bd: qn-jsr
+- [x] T-023 macos P1-1/P1-2 Core 추출 — `AppQueries.swift`(다음 글·노출 선택·진행률·카테고리 집계) 신규, `AppModel` 위임, `AppQueriesTests` 12개 추가. `swift test` 223개 0실패, Debug 빌드 성공. 남은 일: App 레이어 UI/서비스 회귀 테스트 확대 · bd: qn-sph, qn-u39
+- [x] T-024 macos P2-1 웹 번역 엔진 실패 계측 — `TranslationUsageStore.recordFailure`(실패·폴백 버킷·최근 실패 200건), 번역·glossary·연결 테스트 catch 기록, 설정 `AI 호출` 카드에 `실패·폴백` 줄, 리포트 복사에 실패 섹션. Debug 빌드 성공. 남은 일: 실기 확인(체크리스트 §0) · bd: qn-l1b
+- [x] T-025 macos P0-1 실기 확인 체크리스트 — `docs/plans/SMOKE_CHECK_2026-12-10.md` 작성. 사용자 확인 대기 · bd: qn-o4z
+- [ ] T-026 macos P2-2 게임 확장 동결 판단 — 플레이 데이터(로비 진입·완주) 먼저 보고 계속/중단 결정 · bd: qn-5fx
+- [ ] T-027 macos P2-3 소스 첫 추가 온보딩 — 추천 팩 원클릭 추가 검토 · bd: qn-yoa
+- [ ] T-028 macos P3 성능 기준선 — 콜드 스타트·메모리 1회 실측 후 Perf 이슈에 기록 · bd: qn-nqk
+- [ ] T-029 macos XS 정리 — 원격 `fix/tts-highlight-hover` 삭제(사용자 확인 대기), TODO T-008 중복 정리(완료) · bd: qn-es7
 
 ## 향후·보류
 - [ ] T-012 macos 소스 확장 v0.1 — `docs/plans/FUTURE_SOURCES_v0.1.md`. 현재 12개 소스 전부 시드, 사용자 추가 0. 검증된 note.com·RSS 소스 추가, 언어 명시 선택, 고정 카테고리, 소스 상한·회차 예산, 소스별 상태/백오프. **콘셉트 확정 후, 지금 구현하지 않음** · bd: qn-lfm

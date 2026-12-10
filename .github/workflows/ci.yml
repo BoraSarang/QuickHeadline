@@ -1,0 +1,39 @@
+name: CI
+
+# PR·main 푸시마다 Core 테스트와 앱 빌드를 확인한다.
+# 릴리스(태그)는 release.yml이 담당하고, 이 워크플로는 서명·배포를 하지 않는다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    # 앱 배포 대상이 macOS 26 / Xcode 26이라 러너도 macOS 26이 필요하다.
+    # macos-latest가 아직 26이 아니면 runs-on: macos-26 으로 고정한다.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Test core
+        run: swift test --package-path QuickHeadlineCore
+
+      - name: Build app (Debug)
+        run: ./Scripts/build.sh Debug

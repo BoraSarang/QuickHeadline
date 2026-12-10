@@ -796,6 +796,30 @@ struct SettingsScreen: View {
                             .foregroundStyle(QNColor.textSoft)
                     }
 
+                    if !usage.failureRows.isEmpty {
+                        Divider().overlay(QNColor.line)
+                        HStack(spacing: 8) {
+                            Text(L("실패·폴백"))
+                                .font(QNFont.caption(10).weight(.semibold))
+                                .foregroundStyle(QNColor.muted)
+                            Spacer()
+                            Text(L("오늘 %d건", usage.todayFailureTotals.calls))
+                                .font(QNFont.caption(10.5).monospacedDigit())
+                                .foregroundStyle(QNColor.faint)
+                        }
+                        ForEach(usage.failureRows.prefix(3), id: \.id) { row in
+                            HStack(spacing: 8) {
+                                Text(row.id)
+                                    .font(QNFont.caption(10.5))
+                                    .foregroundStyle(QNColor.textSoft)
+                                Spacer()
+                                Text(L("%d건", row.calls))
+                                    .font(QNFont.caption(10.5).monospacedDigit())
+                                    .foregroundStyle(QNColor.faint)
+                            }
+                        }
+                    }
+
                     if !usage.dayRows.isEmpty {
                         Divider().overlay(QNColor.line)
                         Text(L("최근 7일"))

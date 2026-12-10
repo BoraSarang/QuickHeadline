@@ -592,16 +592,11 @@ final class AppModel: ObservableObject {
     }
 
     var topCategory: String {
-        let counts = categoryCounts
-        return counts.max { $0.value < $1.value }?.key ?? "—"
+        CategoryTally.top(articles: articles)
     }
 
     var categoryCounts: [String: Int] {
-        var counts: [String: Int] = [:]
-        for article in articles {
-            counts[article.category, default: 0] += 1
-        }
-        return counts
+        CategoryTally.counts(articles: articles)
     }
 
     var isPaused: Bool { settings.isPaused() }
@@ -657,14 +652,9 @@ final class AppModel: ObservableObject {
            cache.articleCount == data.articles.count {
             return (cache.percent, cache.collected, cache.known)
         }
-        var collected: Set<String> = []
-        for article in data.articles {
-            collected.formUnion(article.uniqueCharacters)
-        }
-        let known = collected.intersection(knownSet)
-        let percent = collected.isEmpty ? 0 : Double(known.count) / Double(collected.count) * 100
-        overallCache = (knownRevision, data.articles.count, collected.count, known.count, percent)
-        return (percent, collected.count, known.count)
+        let summary = CoverageCalculator.summary(articles: data.articles, known: knownSet)
+        overallCache = (knownRevision, data.articles.count, summary.collected, summary.known, summary.percent)
+        return (summary.percent, summary.collected, summary.known)
     }
 
     func categoryCount(_ category: String) -> Int {
@@ -675,12 +665,7 @@ final class AppModel: ObservableObject {
         // 리더는 피드에서 고른 글뿐 아니라 플로팅 카드·최근 글에서도 열린다.
         // 이때 `articles`(현재 탭 언어)를 쓰면 읽는 글과 다른 언어의 다음 글이
         // 나온다. 읽는 글의 언어를 기준으로 같은 언어 안에서만 넘긴다.
-        let sorted = data.sortedArticles.filter {
-            $0.language == article.language && !$0.titleMeaning.isEmpty
-        }
-        guard let index = sorted.firstIndex(where: { $0.id == article.id }) else { return sorted.first }
-        if index + 1 < sorted.count { return sorted[index + 1] }
-        return nil
+        ArticleQueue.next(after: article, in: data.sortedArticles)
     }
 
     // MARK: - Navigation
@@ -1395,6 +1380,14 @@ final class AppModel: ObservableObject {
             }
             return .success(Date().timeIntervalSince(started))
         } catch {
+            TranslationUsageStore.shared.recordFailure(
+                kind: "test",
+                count: 1,
+                provider: provider.name,
+                providerType: provider.type.rawValue,
+                language: language.rawValue,
+                reason: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
+            )
             return .failure(error)
         }
     }
@@ -1461,10 +1454,19 @@ final class AppModel: ObservableObject {
                 translationNotice = nil
                 return out
             } catch {
+                let code = (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
+                TranslationUsageStore.shared.recordFailure(
+                    kind: purpose,
+                    count: pending.count,
+                    provider: provider.name,
+                    providerType: provider.type.rawValue,
+                    language: language.rawValue,
+                    reason: code
+                )
                 DebugLogger.error(
                     "MODEL",
                     "번역 프로바이더 실패 · \(provider.name) · \(language.rawValue) · \(error.localizedDescription)",
-                    code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0502"
+                    code: code
                 )
                 // 원격 서버가 꺼져 있어도 읽기는 막히지 않도록 언어별 Apple 폴백으로
                 // 한 번만 넘어간다. 사용자는 설정에서 안내를 본다.
@@ -1544,10 +1546,19 @@ final class AppModel: ObservableObject {
                 }
                 return output
             } catch {
+                let code = (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0505"
+                TranslationUsageStore.shared.recordFailure(
+                    kind: "glossary",
+                    count: missing.count,
+                    provider: provider.name,
+                    providerType: provider.type.rawValue,
+                    language: ContentLanguage.english.rawValue,
+                    reason: code
+                )
                 DebugLogger.error(
                     "MODEL",
                     "단어 뜻 번역 실패 · \(provider.name) · \(error.localizedDescription)",
-                    code: (error as? TranslationProviderError)?.code ?? "E-MACOS-MODEL-0505"
+                    code: code
                 )
             }
         }
@@ -1940,24 +1951,12 @@ final class AppModel: ObservableObject {
 
     func nextArticleForExposure() -> Article? {
         let language = nextFloatingLanguage()
-        let categories = settings.categories(for: language)
-        let inCategory = data.sortedArticles.filter {
-            $0.language == language && categories.contains($0.category)
-        }
-        let ready = data.sortedArticles.filter {
-            $0.language == language && !$0.titleMeaning.isEmpty
-        }
-        // 제목 뜻이 준비된 글을 먼저 쓰고, 없으면 같은 언어의 글으로 넓힌다.
-        let pools = [
-            inCategory.filter { !$0.titleMeaning.isEmpty },
-            ready,
-            inCategory,
-            data.sortedArticles.filter { $0.language == language }
-        ]
-        guard let candidates = pools.first(where: { !$0.isEmpty }) else { return nil }
-        let cutoff = Date().addingTimeInterval(-7 * 86_400)
-        let recent = Set(data.exposures.filter { $0.shownAt > cutoff }.map(\.articleID))
-        return candidates.first(where: { !recent.contains($0.id) })
+        return ExposurePicker.nextArticle(
+            language: language,
+            categories: settings.categories(for: language),
+            articles: data.sortedArticles,
+            exposures: data.exposures
+        )
     }
 
     @discardableResult
