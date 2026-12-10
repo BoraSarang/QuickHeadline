@@ -305,3 +305,37 @@ final class TranslationPromptTests: XCTestCase {
         XCTAssertNil(TranslationCache.lookup(legacy, text: "同じ", language: .english))
     }
 }
+
+/// 영어 글에 일본어 독음이 붙던 회귀 방지.
+/// 예전에는 언어 구분 없이 일본어 토크나이저를 돌려 라틴 문자의
+/// LatinTranscription을 히라가나로 바꾼 뒤 한글 발음처럼 표시했다.
+final class PronunciationLanguageTests: XCTestCase {
+    func testEnglishTokensKeepSurfaceAsReading() {
+        let tokens = FuriganaEngine.tokenize("The quiet coastal walk", language: .english)
+        XCTAssertFalse(tokens.isEmpty)
+        for token in tokens {
+            XCTAssertEqual(token.reading, token.surface)
+            XCTAssertFalse(token.reading.unicodeScalars.contains { scalar in
+                (0x3040...0x30FF).contains(scalar.value)
+            }, "영어 토큰에 가나가 섞임: \(token.surface) → \(token.reading)")
+        }
+    }
+
+    func testEnglishReadingIsEmpty() {
+        XCTAssertEqual(FuriganaEngine.reading(for: "The quiet coastal walk", language: .english), "")
+        XCTAssertEqual(FuriganaEngine.reading(for: "京都", language: .english), "")
+    }
+
+    func testEnglishRubyRunsHaveNoRuby() {
+        let runs = FuriganaEngine.rubyRuns(for: "The quiet coastal walk", language: .english)
+        XCTAssertEqual(runs.map(\.text).joined(), "The quiet coastal walk")
+        XCTAssertTrue(runs.allSatisfy { $0.ruby == nil })
+    }
+
+    func testJapaneseStillProducesKanaReading() {
+        let tokens = FuriganaEngine.tokenize("京都", language: .japanese)
+        XCTAssertTrue(tokens.contains { token in
+            token.reading.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }
+        })
+    }
+}

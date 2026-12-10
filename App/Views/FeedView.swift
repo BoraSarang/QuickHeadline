@@ -324,7 +324,9 @@ private struct FeedRow: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(
-            L("%@, %@, %@", article.title, QNPronunciation.title(article), article.titleMeaning)
+            [article.title, article.middleLineText, article.titleMeaning]
+                .filter { !$0.isEmpty }
+                .joined(separator: ", ")
         )
     }
 }

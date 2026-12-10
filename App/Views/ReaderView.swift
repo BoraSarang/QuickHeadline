@@ -166,6 +166,7 @@ struct ReaderView: View {
                     reading: model.tokenReading(token),
                     meaning: wordMeaning,
                     loading: loadingMeaning,
+                    showRuby: live.language == .japanese,
                     onSpeak: {
                         let spoken = live.language == .japanese ? model.tokenReading(token) : token.surface
                         speech.speakText(
@@ -768,10 +769,13 @@ struct ReaderView: View {
                                 .font(QNFont.jp(14, weight: .semibold))
                                 .foregroundStyle(QNColor.text)
                                 .lineLimit(2)
-                            Text(QNPronunciation.title(next))
-                                .font(QNFont.pron(10.5))
-                                .foregroundStyle(QNColor.jade)
-                                .lineLimit(1)
+                            let nextMiddle = next.middleLineText
+                            if !nextMiddle.isEmpty {
+                                Text(nextMiddle)
+                                    .font(QNFont.pron(10.5))
+                                    .foregroundStyle(QNColor.jade)
+                                    .lineLimit(1)
+                            }
                         }
                     }
                 }
@@ -1012,6 +1016,9 @@ private struct WordCard: View {
     let reading: String
     let meaning: String?
     let loading: Bool
+    /// 일본어 단어에만 후리가나를 붙인다. 영어 단어에 일본어 토크나이저를
+    /// 적용하면 라틴 문자의 발음을 히라가나로 만들어 잘못 표시된다.
+    let showRuby: Bool
     var onSpeak: () -> Void
     var onSave: () -> Void
     var onClose: () -> Void
@@ -1034,15 +1041,17 @@ private struct WordCard: View {
                 .accessibilityLabel(L("닫기"))
             }
 
-            RubyText(text: token.surface, size: 24, weight: .semibold, showRuby: true)
+            RubyText(text: token.surface, size: 24, weight: .semibold, showRuby: showRuby)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 5) {
-                Text(reading)
-                    .font(QNFont.pron(13))
-                    .foregroundStyle(QNColor.jade)
-                Text("·")
-                    .foregroundStyle(QNColor.faint)
+                if !reading.isEmpty, reading != token.surface {
+                    Text(reading)
+                        .font(QNFont.pron(13))
+                        .foregroundStyle(QNColor.jade)
+                    Text("·")
+                        .foregroundStyle(QNColor.faint)
+                }
                 Text(meaning ?? L("뜻 준비 중"))
                     .font(QNFont.meaning(13))
                     .foregroundStyle(meaning == nil ? QNColor.faint : QNColor.textSoft)
