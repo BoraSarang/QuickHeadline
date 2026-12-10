@@ -200,6 +200,7 @@ struct ReaderView: View {
         }
         .animation(.easeOut(duration: 0.18), value: selectedToken?.id)
         .onAppear {
+            model.noteReaderAppeared(live.id)
             if wantsBodyHelp { model.prepareBodyTranslation(live.id) }
         }
         .onChange(of: helpOverride) { _, override in
@@ -213,6 +214,7 @@ struct ReaderView: View {
             if needsTranslation { model.prepareBodyTranslation(live.id) }
         }
         .onChange(of: live.id) {
+            model.noteReaderAppeared(live.id)
             selectedToken = nil
             wordMeaning = nil
             helpOverride = nil

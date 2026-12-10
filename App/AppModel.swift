@@ -168,6 +168,8 @@ final class AppModel: ObservableObject {
     private var translatingCount = 0
     private var translationBatchRunning = false
     private var articleTranslationTasks: [UUID: Task<Void, Never>] = [:]
+    /// 글 열기 → 리더 표시까지 걸린 시간을 재기 위한 기준 시각. 진단용.
+    private(set) var lastOpenStartedAt: Date?
     private var translationPumpScheduled = false
     private var translationPumpFailures = 0
     private var didFallbackToApple = false
@@ -679,6 +681,7 @@ final class AppModel: ObservableObject {
 
     func open(articleID: UUID) {
         guard let article = article(with: articleID) else { return }
+        lastOpenStartedAt = Date()
         // 다른 글을 여는 순간 이전 글의 읽기는 멈춘다.
         if readingArticleID != articleID {
             speech.stop()
@@ -1810,6 +1813,21 @@ final class AppModel: ObservableObject {
 
     func isPreparingArticle(_ articleID: UUID) -> Bool {
         preparingArticleIDs.contains(articleID)
+    }
+
+    /// 리더가 화면에 붙을 때 호출한다. `open`부터 리더 표시까지의 지연을 남겨
+    /// '본문 진입이 느리다'는 제보를 추측 없이 좁힌다.
+    /// onAppear 시점과 그 다음 런루프 시점을 따로 남겨, 지연이 모델 작업인지
+    /// 첫 레이아웃인지 구분한다.
+    func noteReaderAppeared(_ articleID: UUID) {
+        guard let started = lastOpenStartedAt else { return }
+        lastOpenStartedAt = nil
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        DebugLogger.perf("READER", "리더 onAppear \(ms)ms · \(articleID.uuidString.prefix(8))")
+        DispatchQueue.main.async {
+            let firstLayout = Int(Date().timeIntervalSince(started) * 1000)
+            DebugLogger.perf("READER", "리더 첫 런루프 \(firstLayout)ms · \(articleID.uuidString.prefix(8))")
+        }
     }
 
     /// 번역을 시도했는데도 뜻이 남아 있는 글인지. 번역 캐시가 나중에 채워지면
