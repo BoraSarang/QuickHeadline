@@ -116,6 +116,28 @@ public enum TranslationCache {
         translations[Self.glossaryKey(term)]
     }
 
+    /// 한 글을 다시 번역할 때 지워야 하는 캐시 키. 제목·문장과 (영어면)
+    /// glossary만 포함하고 다른 글의 캐시는 건드리지 않는다.
+    public static func articleCacheKeys(
+        title: String,
+        sentences: [String],
+        glossaryTerms: Set<String>,
+        language: ContentLanguage
+    ) -> [String] {
+        var keys = [key(title, language: language)]
+        keys.append(contentsOf: sentences.map { key($0, language: language) })
+        if language == .japanese {
+            // 예전 캐시는 언어 접두사 없이 원문을 키로 썼다. `lookup`이 그 키로도
+            // 찾으므로 함께 지워야 다시 번역한 글이 예전 뜻으로 되돌아가지 않는다.
+            keys.append(title)
+            keys.append(contentsOf: sentences)
+        }
+        if language == .english {
+            keys.append(contentsOf: glossaryTerms.map { glossaryKey($0) })
+        }
+        return keys
+    }
+
     /// glossary 후보 중 아직 뜻이 캐시되지 않은 단어가 있는지.
     /// 리더를 열 때마다 `NLTagger`를 다시 돌리지 않도록 후보 집합과 함께 쓴다.
     public static func hasMissingGlossary(

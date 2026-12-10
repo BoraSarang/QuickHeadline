@@ -18,6 +18,14 @@ struct ReaderView: View {
     /// 글마다 한 번 계산하는 숙어 탐지 결과. 문장 카드와 레일 카드가 함께 쓴다.
     @State private var articleIdioms: [Idiom] = []
     @State private var sentenceIdioms: [UUID: [IdiomMatch]] = [:]
+    /// 리더에서 이 글만 다른 프로바이더·모델로 다시 번역하는 팝오버 상태.
+    @State private var showingRetranslate = false
+    @State private var retranslateProviderID = ""
+    @State private var retranslateModel = ""
+    @State private var retranslateModels: [String] = []
+    @State private var loadingRetranslateModels = false
+    /// 프로바이더를 빠르게 바꿀 때 늦게 도착한 모델 목록이 새 선택을 덮지 않게 한다.
+    @State private var retranslateModelRequest = 0
 
     private var live: Article {
         model.article(with: article.id) ?? article
@@ -561,6 +569,8 @@ struct ReaderView: View {
                 .foregroundStyle(QNColor.faint)
 
             Spacer()
+
+            retranslateButton
         }
     }
 
@@ -591,6 +601,157 @@ struct ReaderView: View {
 
     private var rateOptions: [Double] {
         usesEdge ? [0.8, 1.0, 1.2] : [0.7, 0.85, 1.0]
+    }
+
+    // MARK: - Retranslate
+
+    /// 이 글만 다른 번역 프로바이더·모델로 다시 번역한다. 설정의 언어별
+    /// 경로는 건드리지 않고, 결과는 기존 제목·문장 캐시에 덮어쓴다.
+    private var retranslateButton: some View {
+        Button {
+            openRetranslate()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 9, weight: .semibold))
+                Text(L("다시 번역"))
+            }
+            .font(QNFont.caption(11.5))
+            .foregroundStyle(QNColor.textSoft)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(QNColor.surface2))
+        }
+        .buttonStyle(.plain)
+        .disabled(
+            model.isPreparingArticle(live.id)
+                || model.translationProviders.enabledProviders.isEmpty
+        )
+        .help(L("다른 프로바이더·모델로 이 글을 다시 번역"))
+        .popover(isPresented: $showingRetranslate, arrowEdge: .bottom) {
+            retranslateForm
+        }
+    }
+
+    private var retranslateForm: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("다시 번역"))
+                .font(QNFont.caption(12.5).weight(.semibold))
+                .foregroundStyle(QNColor.text)
+
+            Text(L("이 글만 선택한 프로바이더·모델로 다시 번역해요. 읽기 설정은 바뀌지 않아요."))
+                .font(QNFont.caption(10.5))
+                .foregroundStyle(QNColor.faint)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Picker(L("프로바이더"), selection: $retranslateProviderID) {
+                ForEach(model.translationProviders.enabledProviders) { provider in
+                    Text(provider.name).tag(provider.id)
+                }
+            }
+            .onChange(of: retranslateProviderID) { _, _ in
+                retranslateModel = ""
+                loadRetranslateModels()
+            }
+
+            if retranslateSupportsModel {
+                Picker(L("모델"), selection: $retranslateModel) {
+                    Text(retranslateDefaultModelTitle).tag("")
+                    ForEach(retranslateModelOptions, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                }
+                if loadingRetranslateModels {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini).scaleEffect(0.7)
+                        Text(L("모델 목록을 불러오는 중…"))
+                            .font(QNFont.caption(10))
+                            .foregroundStyle(QNColor.faint)
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button(L("취소")) {
+                    showingRetranslate = false
+                }
+                .buttonStyle(.plain)
+                .font(QNFont.caption(11.5))
+                .foregroundStyle(QNColor.textSoft)
+
+                Button(L("다시 번역")) {
+                    showingRetranslate = false
+                    model.retranslateArticle(
+                        live.id,
+                        providerID: retranslateProviderID,
+                        model: retranslateModel
+                    )
+                }
+                .buttonStyle(QNPrimaryButtonStyle())
+                .disabled(retranslateProviderID.isEmpty)
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(16)
+        .frame(width: 300)
+    }
+
+    private var retranslateProvider: TranslationProvider? {
+        model.translationProviders.providers.first { $0.id == retranslateProviderID }
+    }
+
+    /// 웹 번역 엔진은 모델을 고르지 않는다. 원격 모델형만 선택지를 보여 준다.
+    private var retranslateSupportsModel: Bool {
+        guard let type = retranslateProvider?.type else { return false }
+        return type == .ollama || type == .openAICompatible
+    }
+
+    private var retranslateDefaultModelTitle: String {
+        guard let provider = retranslateProvider else { return L("프로바이더 기본값") }
+        return provider.model.isEmpty
+            ? L("프로바이더 기본값")
+            : L("기본값 · %@", provider.model)
+    }
+
+    /// 불러온 목록에 없는 현재 모델도 선택지에 남긴다.
+    private var retranslateModelOptions: [String] {
+        let current = retranslateModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !current.isEmpty, !retranslateModels.contains(current) else {
+            return retranslateModels
+        }
+        return [current] + retranslateModels
+    }
+
+    private func openRetranslate() {
+        let provider = model.translationProvider(for: live.language)
+            ?? model.translationProviders.enabledProviders.first
+        retranslateProviderID = provider?.id ?? ""
+        // 언어별로 저장된 모델 재정의만 채운다. 없으면 ''(= 프로바이더 기본값).
+        retranslateModel = model.translationProviders.route(for: live.language).model
+        loadRetranslateModels()
+        showingRetranslate = true
+    }
+
+    private func loadRetranslateModels() {
+        guard retranslateSupportsModel, let provider = retranslateProvider else {
+            retranslateModelRequest += 1
+            loadingRetranslateModels = false
+            retranslateModels = []
+            return
+        }
+        retranslateModelRequest += 1
+        let request = retranslateModelRequest
+        loadingRetranslateModels = true
+        Task {
+            let result = await model.fetchModels(for: provider)
+            // 그사이 다른 프로바이더를 골랐으면 이 결과는 버린다.
+            guard request == retranslateModelRequest else { return }
+            loadingRetranslateModels = false
+            if case .success(let names) = result {
+                retranslateModels = names
+            }
+        }
     }
 
     // MARK: - Sentences
